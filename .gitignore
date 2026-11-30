@@ -32,3 +32,7 @@ Voice Originals/
 # Your own music for the car radio (songs belong to the artists)
 Assets/Resources/Radio/
 Assets/Resources/Radio.meta
+
+# Bought / third-party assets: their licenses do not allow sharing the files in a public repo
+Assets/ThirdParty/
+Assets/ThirdParty.meta
