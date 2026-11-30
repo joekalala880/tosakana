@@ -54,6 +54,16 @@ public class GombeSnapshotTaker : MonoBehaviour
 		Save(cam, rt, folder, "64_gombe_driving");
 		bp.car.testThrottle = 0f;
 
+		// A busy street: traffic, taxis, people, vendors
+		GombeLife life = FindObjectOfType<GombeLife>();
+		bp.ToggleCar();
+		yield return null;
+		bp.rig.SetYaw(bp.player.transform.eulerAngles.y - 25f);
+		bp.rig.SetPitch(4f);
+		yield return new WaitForSeconds(3f);
+		Save(cam, rt, folder, "66_gombe_busy_street");
+		if (life != null) Debug.Log("TOSAKANA-GOMBE-LIFE cars " + life.CarCount + ", people " + life.PeopleCount + ", vendors " + life.Vendors + ", recycled " + life.Recycled);
+
 		// At night
 		dn.SetHour(21f);
 		yield return new WaitForSeconds(0.5f);

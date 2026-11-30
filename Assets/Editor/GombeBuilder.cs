@@ -265,7 +265,10 @@ public static partial class CityBuilder
 				float w = RoadWidthOf(kind);
 				if (w <= 0f) { Ribbon(Part("Footways", sidewalk, false), pts, 2.4f, 0.08f); continue; }
 				int rank = kind == "trunk" ? 4 : kind == "primary" ? 3 : kind == "secondary" ? 2 : kind == "tertiary" ? 1 : 0;
-				gombeRoads.Add(new RoadInfo { pts = pts, w = w, rank = rank, kind = kind, name = tags.ContainsKey("name") ? (string)tags["name"] : "" });
+				object ow, jn;
+				bool oneway = (tags.TryGetValue("oneway", out ow) && (ow.ToString() == "yes" || ow.ToString() == "1" || ow.ToString() == "true")) ||
+					(tags.TryGetValue("junction", out jn) && jn.ToString() == "roundabout");
+				gombeRoads.Add(new RoadInfo { pts = pts, w = w, rank = rank, kind = kind, oneway = oneway, name = tags.ContainsKey("name") ? (string)tags["name"] : "" });
 			}
 			else if (tags.ContainsKey("building"))
 				buildingWays.Add(new KeyValuePair<List<Vector3>, Dictionary<string, object>>(pts, tags));
@@ -287,7 +290,7 @@ public static partial class CityBuilder
 
 		// 4. Palms and street lamps along the big avenues; where you start
 		Vector3 spawn = Vector3.zero, spawnDir = Vector3.right;
-		float bestSpawn = float.MaxValue;
+		float bestSpawn = float.MaxValue, spawnWidth = 17f, spawnWalk = 4.5f;
 		int palms = 0;
 		foreach (RoadInfo r in gombeRoads)
 		{
@@ -310,7 +313,7 @@ public static partial class CityBuilder
 				for (int i = 1; i < pts.Count; i++)
 				{
 					float dist = pts[i].magnitude;
-					if (dist < bestSpawn && !r.nearJunction[i]) { bestSpawn = dist; spawn = pts[i]; spawnDir = (pts[i] - pts[i - 1]).normalized; }
+					if (dist < bestSpawn && !r.nearJunction[i]) { bestSpawn = dist; spawn = pts[i]; spawnDir = (pts[i] - pts[i - 1]).normalized; spawnWidth = r.w; spawnWalk = SidewalkWidth(r.rank); }
 				}
 		}
 		FlushParts(city);
@@ -318,9 +321,10 @@ public static partial class CityBuilder
 		// You, your car and the camera
 		Vector3 side0 = new Vector3(-spawnDir.z, 0, spawnDir.x);
 		PlayerController player = MakePlayer();
-		player.transform.SetPositionAndRotation(spawn + side0 * 12f + Vector3.up * 0.2f, Quaternion.LookRotation(spawnDir));
+		// you on the sidewalk on the right, your car in the right-hand lane (Kinshasa drives on the right)
+		player.transform.SetPositionAndRotation(spawn - side0 * (spawnWidth / 2f + spawnWalk * 0.5f) + Vector3.up * 0.3f, Quaternion.LookRotation(spawnDir));
 		Transform cars = new GameObject("Cars").transform;
-		CarController car = MakeCar(cars, "Your Car", spawn + side0 * 5f + spawnDir * 6f + Vector3.up * 0.1f, Quaternion.LookRotation(spawnDir).eulerAngles.y, false,
+		CarController car = MakeCar(cars, "Your Car", spawn - side0 * (spawnWidth * 0.25f) + spawnDir * 6f + Vector3.up * 0.15f, Quaternion.LookRotation(spawnDir).eulerAngles.y, false,
 			Mat("Luxury Black", new Color(0.04f, 0.04f, 0.05f), 0.92f));
 		Camera cam = Camera.main;
 		cam.farClipPlane = 2500f;
@@ -336,6 +340,7 @@ public static partial class CityBuilder
 		dn.streetLights = lampLights.ToArray();
 		dn.hour = 10f;
 		BenchmarkPlay bp = play.AddComponent<BenchmarkPlay>();
+		MakeGombeLife(play, street);
 		bp.player = player;
 		bp.car = car;
 		bp.rig = rig;

@@ -6,7 +6,7 @@ using UnityEngine;
 // (floor ledges, water tanks and AC units on the roofs, shop awnings).
 public static partial class CityBuilder
 {
-	class RoadInfo { public List<Vector3> pts; public float w; public int rank; public string name; public string kind; public List<bool> nearJunction; }
+	class RoadInfo { public List<Vector3> pts; public float w; public int rank; public string name; public string kind; public bool oneway; public List<bool> nearJunction; }
 	static List<RoadInfo> gombeRoads;
 	static List<Vector4> junctions;     // x, z, radius
 	static bool[,] occ;
@@ -390,5 +390,95 @@ public static partial class CityBuilder
 				}
 			}
 		}
+	}
+
+	// ---------- Life: lanes for the cars, sidewalk paths for people, vendors with their stalls ----------
+	static void MakeGombeLife(GameObject play, Transform street)
+	{
+		GameObject carPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/TrafficCar.prefab");
+		GameObject personPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Pedestrian.prefab");
+		if (carPrefab == null || personPrefab == null) { Debug.LogWarning("TOSAKANA-GOMBE: build the main city first (it makes the car and people templates)"); return; }
+		List<Vector3> lp = new List<Vector3>(), wp = new List<Vector3>();
+		List<int> ls = new List<int>(), ll = new List<int>(), ws = new List<int>(), wl = new List<int>();
+		List<float> speed = new List<float>();
+		List<Vector3> vendors = new List<Vector3>();
+		List<float> vendorYaw = new List<float>();
+		foreach (RoadInfo r in gombeRoads)
+		{
+			if (r.kind == "service" || r.pts.Count < 4) continue;
+			float sp = r.rank >= 3 ? 15f : r.rank == 2 ? 13f : r.rank == 1 ? 11f : 8f;   // m/s (54, 47, 40, 29 km/h)
+			// Lanes: on the right (two-way streets get one lane each way)
+			if (r.oneway)
+				AddPath(lp, ls, ll, r.pts, 0f, false);
+			else
+			{
+				AddPath(lp, ls, ll, r.pts, -r.w * 0.25f, false);
+				AddPath(lp, ls, ll, r.pts, r.w * 0.25f, true);
+			}
+			speed.Add(sp);
+			if (!r.oneway) speed.Add(sp);
+			// Sidewalk paths (the same pieces as the raised sidewalks)
+			float off = r.w / 2f + SidewalkWidth(r.rank) * 0.5f;
+			int start = -1;
+			for (int i = 0; i <= r.pts.Count; i++)
+			{
+				bool ok = i < r.pts.Count && !r.nearJunction[i];
+				if (ok && start < 0) start = i;
+				if (!ok && start >= 0)
+				{
+					if (i - 1 - start >= 5)
+					{
+						List<Vector3> run = r.pts.GetRange(start, i - start);
+						AddPath(wp, ws, wl, run, off, false, SidewalkY);
+						AddPath(wp, ws, wl, run, -off, false, SidewalkY);
+						// a vendor with a stall now and then on the busy avenues
+						if (r.rank >= 1 && vendors.Count < 45 && rng.NextDouble() < 0.5)
+						{
+							int k = start + (i - start) / 2;
+							Vector3 side = SideAt(r.pts, k) * (rng.NextDouble() < 0.5 ? 1f : -1f);
+							Vector3 at = r.pts[k] + side * (r.w / 2f + SidewalkWidth(r.rank) - 1.1f) + Vector3.up * SidewalkY;
+							if (Inside(at, -15f))
+							{
+								Stall(street, at, side);
+								vendors.Add(at - side * 1.2f);
+								vendorYaw.Add(Quaternion.LookRotation(-side).eulerAngles.y);
+							}
+						}
+					}
+					start = -1;
+				}
+			}
+		}
+		GombeLife life = play.AddComponent<GombeLife>();
+		life.lanePoints = lp.ToArray(); life.laneStart = ls.ToArray(); life.laneLength = ll.ToArray(); life.laneSpeed = speed.ToArray();
+		life.walkPoints = wp.ToArray(); life.walkStart = ws.ToArray(); life.walkLength = wl.ToArray();
+		life.vendorSpots = vendors.ToArray(); life.vendorYaw = vendorYaw.ToArray();
+		life.carPrefab = carPrefab;
+		life.personPrefab = personPrefab;
+		life.carColors = carMats;
+		life.taxiColor = yellow;
+		Debug.Log("TOSAKANA-GOMBE life: " + ls.Count + " lanes, " + ws.Count + " sidewalk paths, " + vendors.Count + " vendors");
+	}
+
+	static void AddPath(List<Vector3> all, List<int> starts, List<int> counts, List<Vector3> pts, float offset, bool reverse, float y = RoadY)
+	{
+		starts.Add(all.Count);
+		int n = pts.Count;
+		for (int k = 0; k < n; k++)
+		{
+			int i = reverse ? n - 1 - k : k;
+			all.Add(pts[i] + SideAt(pts, i) * offset + Vector3.up * y);
+		}
+		counts.Add(n);
+	}
+
+	// A vendor's stall: a small table with goods and a big umbrella
+	static void Stall(Transform parent, Vector3 at, Vector3 side)
+	{
+		Material cloth = Pick(stallMats);
+		Shape(parent, PrimitiveType.Cube, "Stall Table", wood, at + Vector3.up * 0.45f, new Vector3(1.6f, 0.9f, 0.9f), Quaternion.LookRotation(side).eulerAngles, false);
+		Shape(parent, PrimitiveType.Cube, "Stall Goods", Pick(fruitMats), at + Vector3.up * 0.98f, new Vector3(1.3f, 0.16f, 0.65f), Quaternion.LookRotation(side).eulerAngles, false);
+		Shape(parent, PrimitiveType.Cylinder, "Umbrella Pole", darkMetal, at + Vector3.up * 1.2f, new Vector3(0.06f, 1.2f, 0.06f), Vector3.zero, false);
+		Shape(parent, PrimitiveType.Cylinder, "Umbrella", cloth, at + Vector3.up * 2.4f, new Vector3(2.6f, 0.05f, 2.6f), Vector3.zero, false);
 	}
 }
