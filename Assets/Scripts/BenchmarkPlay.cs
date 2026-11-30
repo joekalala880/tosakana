@@ -11,6 +11,7 @@ public class BenchmarkPlay : MonoBehaviour
 	public CameraRig rig;
 	public Text info;
 	public bool aerial;
+	public bool cameraOverride;   // (for pictures: someone else places the camera)
 	public Vector3 aerialCenter;
 
 	public bool InCar { get; private set; }
@@ -44,6 +45,7 @@ public class BenchmarkPlay : MonoBehaviour
 
 	void LateUpdate()
 	{
+		if (cameraOverride) { rig.enabled = false; return; }
 		rig.enabled = !aerial;
 		if (!aerial) return;
 		Transform focus = InCar ? car.transform : player.transform;

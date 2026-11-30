@@ -256,6 +256,12 @@ public class GombeLife : MonoBehaviour
 			float ahead = Vector3.Dot(d, fwd);
 			if (ahead > 0f && ahead < 14f && Mathf.Abs(Vector3.Dot(d, m.t.right)) < 2.5f) target = Mathf.Min(target, (ahead - 6f) * 1.2f);
 		}
+		// Red light ahead: stop at the line
+		if (TrafficSignals.Instance != null)
+		{
+			float toLine = TrafficSignals.Instance.StopDistance(pos, fwd);
+			if (toLine >= 0f) target = Mathf.Min(target, (toLine - 2f) * 1.1f);
+		}
 		target = Mathf.Max(0f, target);
 		m.speed = Mathf.MoveTowards(m.speed, target, (target < m.speed ? 9f : 3f) * dt);
 		m.dist += m.speed * dt;

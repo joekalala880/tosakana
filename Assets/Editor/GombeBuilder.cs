@@ -277,8 +277,10 @@ public static partial class CityBuilder
 		street.SetParent(city);
 
 		ledgeMat = Mat("Ledge Concrete", new Color(0.78f, 0.76f, 0.72f), 0.1f);
+		ledgeMat.SetFloat("_Cull", 0f);   // roof walls and ledges: both sides
 		paintMat = Mat("Road Paint", new Color(0.92f, 0.91f, 0.86f), 0.35f);
 		tankMat = Mat("Water Tank", new Color(0.12f, 0.12f, 0.13f), 0.3f);
+		RiverAndSignalMaterials();
 		var root = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText("Assets/Data/OSM/kinshasa_gombe.json"));
 		gombeRoads = new List<RoadInfo>();
 		var buildingWays = new List<KeyValuePair<List<Vector3>, Dictionary<string, object>>>();
@@ -320,6 +322,8 @@ public static partial class CityBuilder
 			foreach (Vector3 p in r.pts) OccMarkCircle(p, r.w / 2f + SidewalkWidth(r.rank) + 0.5f);
 			GombeRoads++;
 		}
+		// The Fleuve Congo (before the buildings, so nothing is built in the water)
+		BuildRiverFromMap();
 		// 2. The real buildings (OpenStreetMap outlines)
 		foreach (var bw in buildingWays) OsmBuilding(bw.Key, bw.Value);
 		// 3. Buildings along every street where the map has none
@@ -379,6 +383,7 @@ public static partial class CityBuilder
 		BenchmarkPlay bp = play.AddComponent<BenchmarkPlay>();
 		MakeGombeLife(play, street);
 		WorldStreamer streamer = play.AddComponent<WorldStreamer>();
+		BuildSignals(play.AddComponent<TrafficSignals>());
 		bp.player = player;
 		bp.car = car;
 		bp.rig = rig;
@@ -419,6 +424,6 @@ public static partial class CityBuilder
 		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");
 		EditorBuildSettings.scenes = buildScenes.ToArray();
 		AssetDatabase.SaveAssets();
-		Debug.Log("TOSAKANA-GOMBE done: " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		Debug.Log("TOSAKANA-GOMBE done: river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
 	}
 }

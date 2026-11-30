@@ -1,5 +1,6 @@
-kinshasa_gombe.json: map data © OpenStreetMap contributors.
+kinshasa_gombe.json and kinshasa_river.json: map data © OpenStreetMap contributors.
 Available under the Open Database License (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/
 More information: https://www.openstreetmap.org/copyright
 Downloaded with the Overpass API (area: lat -4.335 to -4.288, lon 15.255 to 15.340).
 The game shows "© OpenStreetMap contributors" on the start screen and in the credits.
+kinshasa_river.json: the water outlines (Fleuve Congo banks) of lat -4.335 to -4.250, lon 15.255 to 15.340.

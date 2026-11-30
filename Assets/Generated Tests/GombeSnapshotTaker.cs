@@ -30,12 +30,12 @@ public class GombeSnapshotTaker : MonoBehaviour
 		Save(cam, rt, folder, "60_gombe_street_level");
 
 		// The character, seen from the front
-		bp.rig.enabled = false;
+		bp.cameraOverride = true;
 		Transform p = bp.player.transform;
 		cam.transform.SetPositionAndRotation(p.position + p.forward * 3.2f + Vector3.up * 1.5f, Quaternion.LookRotation(-p.forward + Vector3.down * 0.12f));
 		yield return null;
 		Save(cam, rt, folder, "61_gombe_character");
-		bp.rig.enabled = true;
+		bp.cameraOverride = false;
 
 		// From the sky
 		bp.aerial = true;
@@ -43,11 +43,11 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return null;
 		Save(cam, rt, folder, "62_gombe_aerial");
 		bp.aerial = false;
-		bp.rig.enabled = false;
+		bp.cameraOverride = true;
 		cam.transform.SetPositionAndRotation(new Vector3(-520f, 520f, -620f), Quaternion.LookRotation(new Vector3(520f, -470f, 620f)));
 		yield return null;
 		Save(cam, rt, folder, "63_gombe_aerial_wide");
-		bp.rig.enabled = true;
+		bp.cameraOverride = false;
 
 		// Driving on Boulevard du 30 Juin
 		bp.player.Teleport(bp.car.transform.position - bp.car.transform.right * 2.4f, bp.car.transform.eulerAngles.y);
@@ -68,6 +68,35 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return new WaitForSeconds(3f);
 		Save(cam, rt, folder, "66_gombe_busy_street");
 		if (life != null) Debug.Log("TOSAKANA-GOMBE-LIFE cars " + life.CarCount + ", people " + life.PeopleCount + ", vendors " + life.Vendors + ", recycled " + life.Recycled);
+
+		// A crossroad with traffic lights, and the Fleuve Congo
+		TrafficSignals ts = FindObjectOfType<TrafficSignals>();
+		if (ts != null && ts.centers.Length > 0)
+		{
+			int best = 0;
+			for (int i = 1; i < ts.centers.Length; i++)
+				if ((ts.centers[i] - bp.player.transform.position).sqrMagnitude < (ts.centers[best] - bp.player.transform.position).sqrMagnitude) best = i;
+			Vector3 c = ts.centers[best];
+			bp.cameraOverride = true;
+			cam.transform.SetPositionAndRotation(c - ts.axis[best] * 38f + Vector3.up * 5f, Quaternion.LookRotation(ts.axis[best] * 38f - Vector3.up * 3.5f));
+			yield return new WaitForSeconds(1f);
+			Save(cam, rt, folder, "67_gombe_traffic_lights");
+			Debug.Log("TOSAKANA-GOMBE-SIGNALS " + ts.centers.Length + " crossroads with lights");
+		}
+		bp.cameraOverride = true;
+		bp.aerial = true;   // load a wide area first
+		yield return new WaitForSeconds(4f);
+		bp.aerial = false;
+		cam.transform.SetPositionAndRotation(new Vector3(300f, 90f, 350f), Quaternion.LookRotation(new Vector3(0.3f, -0.35f, 1f)));
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "68_gombe_fleuve_congo");
+		// Kinshasa houses with sloped tin and tile roofs (south of Gombe)
+		cam.transform.SetPositionAndRotation(new Vector3(-300f, 70f, -1500f), Quaternion.LookRotation(new Vector3(0.6f, -0.55f, 1f)));
+		bp.player.Teleport(new Vector3(-150f, 1f, -1300f), 0f);
+		yield return new WaitForSeconds(5f);
+		cam.transform.SetPositionAndRotation(new Vector3(-300f, 70f, -1500f), Quaternion.LookRotation(new Vector3(0.6f, -0.55f, 1f)));
+		Save(cam, rt, folder, "69_gombe_houses_roofs");
+		bp.cameraOverride = false;
 
 		// At night
 		dn.SetHour(21f);

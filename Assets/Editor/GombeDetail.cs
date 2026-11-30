@@ -305,6 +305,22 @@ public static partial class CityBuilder
 		curTile = TileOf(c);
 		string cell = "";
 		MeshPart p = Part("Buildings " + m.name, m, true);
+		// Small houses (most of Kinshasa): a sloped roof of rusty tin or orange tiles instead of a flat roof
+		if (floors <= 2 && poly.Count == 4 && Area(poly) < 260f && rng.NextDouble() < 0.8)
+		{
+			for (int i = 0; i < poly.Count; i++)
+			{
+				Vector3 a = poly[i], b = poly[(i + 1) % poly.Count];
+				Quad(p, a, a + Vector3.up * h, b + Vector3.up * h, b);
+			}
+			if (GableRoof(poly, h, p)) return;
+			// (not a rectangle after all: give it a flat roof below)
+			int s0 = p.v.Count;
+			List<int> t0 = Triangulate(poly);
+			foreach (Vector3 v in poly) p.v.Add(v + Vector3.up * h);
+			for (int k = 0; k + 2 < t0.Count; k += 3) p.t.AddRange(new[] { s0 + t0[k], s0 + t0[k + 2], s0 + t0[k + 1] });
+			return;
+		}
 		float top = h + (h > 6f ? 1f : 0.5f);
 		MeshPart parapet = Part("Parapets " + cell, ledgeMat, false);
 		for (int i = 0; i < poly.Count; i++)

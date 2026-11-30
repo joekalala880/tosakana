@@ -10,6 +10,7 @@ Shader "Tosakana/Ground"
 		_BumpScale ("Normal Strength", Float) = 1
 		_Scale ("Texture Size (1/meters)", Float) = 0.25
 		_Smoothness ("Smoothness", Range(0, 1)) = 0.1
+		[Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
 	}
 	SubShader
 	{
@@ -20,6 +21,7 @@ Shader "Tosakana/Ground"
 		{
 			Name "ForwardLit"
 			Tags { "LightMode"="UniversalForward" }
+			Cull [_Cull]
 
 			HLSLPROGRAM
 			#pragma target 3.0

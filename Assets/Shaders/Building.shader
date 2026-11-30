@@ -23,6 +23,7 @@ Shader "Tosakana/Building"
 		{
 			Name "ForwardLit"
 			Tags { "LightMode"="UniversalForward" }
+			Cull Off   // Version 17: some map outlines are drawn the other way round: show both sides
 
 			HLSLPROGRAM
 			#pragma target 3.0
