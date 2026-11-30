@@ -467,6 +467,93 @@ public class GombeLife : MonoBehaviour
 		foreach (Mover m in people) if (m.t == t && !m.down) { KnockDown(m, false); return; }
 	}
 
+	// ---------- The story's chase: a car that runs away from you on the streets ----------
+	Mover runnerCar;
+	bool runnerStopped;
+
+	public Transform SpawnRunner(Vector3 near)
+	{
+		RemoveRunner();
+		GameObject go = Instantiate(carPrefab, transform);
+		go.name = "Bozi's Car";
+		foreach (MonoBehaviour mb in go.GetComponents<MonoBehaviour>()) mb.enabled = false;
+		Rigidbody rb = go.GetComponent<Rigidbody>();
+		if (rb != null) rb.isKinematic = true;
+		Material dark = new Material(carColors[0]) { color = new Color(0.35f, 0.04f, 0.05f) };
+		foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+			if (r.name == "Body" || r.name == "Cabin" || r.name == "Pillar") r.sharedMaterial = dark;
+		runnerCar = new Mover { t = go.transform, car = true };
+		runnerStopped = false;
+		for (int tries = 0; tries < 40; tries++)
+		{
+			Vector2 pick;
+			if (!PickNearPos(laneCells, near, 25f, 70f, out pick)) continue;
+			Vector3 dir;
+			Vector3 p = Sample(lanePoints, laneStart[(int)pick.x], laneLen[(int)pick.x], pick.y, out dir);
+			runnerCar.path = (int)pick.x; runnerCar.dist = pick.y; runnerCar.speed = 0f;
+			go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(dir));
+			break;
+		}
+		return go.transform;
+	}
+
+	public void StopRunner() { runnerStopped = true; }
+	public void RemoveRunner() { if (runnerCar != null && runnerCar.t != null) Destroy(runnerCar.t.gameObject); runnerCar = null; }
+
+	void DriveRunner(Mover m, float dt, Transform f)
+	{
+		if (runnerStopped) { m.speed = Mathf.MoveTowards(m.speed, 0f, 12f * dt); }
+		else m.speed = Mathf.MoveTowards(m.speed, 13f, 4f * dt);
+		m.dist += m.speed * dt;
+		float[] len = laneLen[m.path];
+		if (m.dist >= len[len.Length - 1])
+		{
+			List<int> next = laneNext[m.path];
+			if (next.Count == 0) { m.dist = len[len.Length - 1]; m.speed = 0f; return; }
+			// at each crossroad: the street that goes away from you
+			int best = next[0];
+			float bestD = -1f;
+			foreach (int n in next)
+			{
+				float d = (LanePoint(n, laneLength[n] - 1) - f.position).sqrMagnitude + Random.Range(0f, 300f);
+				if (d > bestD) { bestD = d; best = n; }
+			}
+			m.dist -= len[len.Length - 1];
+			m.path = best;
+			len = laneLen[m.path];
+		}
+		Vector3 dir;
+		Vector3 q = Sample(lanePoints, laneStart[m.path], len, m.dist, out dir);
+		m.t.position = q;
+		if (dir.sqrMagnitude > 0.01f) m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f));
+	}
+
+	// Bozi is stronger than his boys
+	public void MakeBoss(Transform t)
+	{
+		foreach (Mover m in people) if (m.t == t) { m.health = 160; m.attackTimer = 0.6f; }
+	}
+
+	bool PickNearPos(Dictionary<Vector2Int, List<Vector2>> cells, Vector3 c, float minD, float maxD, out Vector2 pick)
+	{
+		pick = Vector2.zero;
+		int reach = Mathf.CeilToInt(maxD / Cell);
+		for (int tries = 0; tries < 20; tries++)
+		{
+			Vector2Int cell = new Vector2Int(Mathf.FloorToInt(c.x / Cell) + Random.Range(-reach, reach + 1), Mathf.FloorToInt(c.z / Cell) + Random.Range(-reach, reach + 1));
+			List<Vector2> list;
+			if (!cells.TryGetValue(cell, out list) || list.Count == 0) continue;
+			Vector2 e = list[Random.Range(0, list.Count)];
+			Vector3 dir;
+			Vector3 p = Sample(lanePoints, laneStart[(int)e.x], laneLen[(int)e.x], e.y, out dir);
+			float d = Vector3.Distance(new Vector3(c.x, 0, c.z), new Vector3(p.x, 0, p.z));
+			if (d < minD || d > maxD) continue;
+			pick = e;
+			return true;
+		}
+		return false;
+	}
+
 	public void CalmEveryone()
 	{
 		foreach (Mover m in people) if (m.mood != 0 && !m.down) { m.mood = 0; PlacePerson(m, false); }
@@ -661,6 +748,7 @@ public class GombeLife : MonoBehaviour
 		foreach (Mover m in cars) DriveCar(m, dt, f);
 		foreach (Mover m in people) WalkPerson(m, dt);
 		if (f != null) foreach (Mover m in police) DrivePolice(m, dt, f);
+		if (f != null && runnerCar != null && runnerCar.t != null) DriveRunner(runnerCar, dt, f);
 		// Far away: come back near you
 		if (f == null) return;
 		float r2 = radius * radius;

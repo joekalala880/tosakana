@@ -246,14 +246,34 @@ public class GombeSnapshotTaker : MonoBehaviour
 			if (story != null)
 			{
 				if (bp.InCar) bp.ToggleCar();
+				for (int mission = 0; mission < GombeStory.Titles.Length; mission++)
+				{
 				int moneyBeforeStory = gg.Money;
-				story.Begin();
+				story.Begin(mission);
 				string log = "";
-				bool talkShot = false, beatShot = false;
+				bool talkShot = mission > 0, beatShot = mission > 0, chaseShot = false;
 				for (int guard = 0; guard < 40 && story.Running; guard++)
 				{
 					GombeStory.Kind k = story.CurrentKind;
 					log += k + " ";
+					if (k == GombeStory.Kind.Chase && !chaseShot)
+					{
+						chaseShot = true;
+						if (!bp.InCar) { bp.player.Teleport(bp.car.transform.position - bp.car.transform.right * 2.4f, bp.car.transform.eulerAngles.y); bp.ToggleCar(); }
+						Transform rc = GameObject.Find("Bozi's Car").transform;
+						yield return new WaitForSeconds(1.5f);
+						bp.car.Teleport(rc.position - rc.forward * 16f + Vector3.up * 0.3f, rc.eulerAngles.y);
+						bp.rig.SetYaw(rc.eulerAngles.y);
+						bp.rig.SetPitch(8f);
+						WorldStreamer ws = FindObjectOfType<WorldStreamer>();
+						float wWait = Time.realtimeSinceStartup + 40f;
+						yield return new WaitForSeconds(0.6f);
+						while (ws != null && !ws.Settled && Time.realtimeSinceStartup < wWait) yield return null;
+						yield return new WaitForSeconds(0.5f);
+						bp.car.Teleport(rc.position - rc.forward * 16f + Vector3.up * 0.3f, rc.eulerAngles.y);
+						yield return new WaitForSeconds(0.3f);
+						Save(cam, rt, folder, "80_story_chase_bozi");
+					}
 					if (k == GombeStory.Kind.Talk && !talkShot) { yield return new WaitForSeconds(0.5f); talkShot = true; Save(cam, rt, folder, "78_story_cutscene"); }
 					if (k == GombeStory.Kind.Beat && !beatShot)
 					{
@@ -268,7 +288,8 @@ public class GombeSnapshotTaker : MonoBehaviour
 					story.TestSkipStep();
 					yield return new WaitForSeconds(0.6f);
 				}
-				Debug.Log("TOSAKANA-GOMBE-STORY steps: " + log + "| passed " + story.Done + ", money " + moneyBeforeStory + " -> " + gg.Money + ", fails " + story.Fails);
+				Debug.Log("TOSAKANA-GOMBE-STORY mission " + (mission + 1) + " steps: " + log + "| missions done " + story.MissionsDone + ", money " + moneyBeforeStory + " -> " + gg.Money + ", fails " + story.Fails);
+				}
 			}
 
 			gg.SaveGame();

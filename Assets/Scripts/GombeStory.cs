@@ -15,7 +15,7 @@ public class GombeStory : MonoBehaviour
 	public GameObject subtitlePanel;
 	public Text speakerText, lingalaText, frenchText, englishText, objectiveText;
 
-	public enum Kind { GoTo, Talk, Drive, Beat, LosePolice, End }
+	public enum Kind { GoTo, Talk, Drive, Beat, LosePolice, Chase, End }
 
 	[System.Serializable]
 	public class Line { public string who, lingala, french, english; public Line(string w, string l, string f, string e) { who = w; lingala = l; french = f; english = e; } }
@@ -41,11 +41,15 @@ public class GombeStory : MonoBehaviour
 	BenchmarkPlay play;
 	GombeGame game;
 	GombeLife life;
-	Transform kasongo, nzola;
+	Transform kasongo, nzola, bozi, runner;
+	public int Mission { get; private set; }
+	public int MissionsDone { get; private set; }
+	public static readonly string[] Titles = { "Ebandeli  ·  The beginning", "Bozi azongi  ·  Bozi comes back" };
+	static readonly int[] Rewards = { 1000, 1500 };
 	readonly List<Transform> enemies = new List<Transform>();
 	int line;
 	float lineTimer, startTimer = 4f;
-	const string SaveKey = "Tosakana.Story.Ch1M1";
+	const string SaveKey = "Tosakana.Story.Progress";
 
 	void Awake() { Instance = this; }
 
@@ -55,13 +59,14 @@ public class GombeStory : MonoBehaviour
 		game = FindObjectOfType<GombeGame>();
 		life = FindObjectOfType<GombeLife>();
 		if (subtitlePanel != null) subtitlePanel.SetActive(false);
-		Done = !Application.isBatchMode && PlayerPrefs.GetInt(SaveKey, 0) == 1;
-		BuildMission();
+		MissionsDone = Application.isBatchMode ? 0 : PlayerPrefs.GetInt(SaveKey, 0);
+		Done = MissionsDone >= Titles.Length;
 	}
 
-	void BuildMission()
+	void BuildMission(int m)
 	{
 		steps.Clear();
+		if (m == 1) { BuildMission2(); return; }
 		string meet = "Place du Soldat Congolais", market = "Grand Marché de Kinshasa";
 		steps.Add(new Step { kind = Kind.GoTo, place = meet, objective = "Go and meet <b>Ya Kasongo</b> at <b>" + meet + "</b>" });
 		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
@@ -86,6 +91,33 @@ public class GombeStory : MonoBehaviour
 		steps.Add(new Step { kind = Kind.End });
 	}
 
+	// Mission 2: Bozi comes back. He took Mama Nzola's truck of pagnes: chase him, then fight him and his boys.
+	void BuildMission2()
+	{
+		string meet = "Marché municipal de Kalembelembe";
+		steps.Add(new Step { kind = Kind.GoTo, place = meet, objective = "Ya Kasongo called you: meet him at the <b>Kalembelembe market</b>" });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
+		{
+			new Line("Ya Kasongo", "Mwana, Bozi azongi! Ayibi kamio ya bilamba ya Mama Nzola.", "Petit, Bozi est revenu! Il a volé le camion de pagnes de Mama Nzola.", "Kid, Bozi is back! He stole Mama Nzola's truck of pagnes."),
+			new Line("Ya Kasongo", "Tala, motuka wana ezali kokima! Landa ye!", "Regarde, la voiture là-bas s'enfuit! Suis-la!", "Look, that car is getting away! Follow it!"),
+		}});
+		steps.Add(new Step { kind = Kind.Chase, objective = "Get a car and <b>catch Bozi's car</b> (the dark red one)" });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Bozi", lines = new[]
+		{
+			new Line("Bozi", "Ozali nani yo? Kende!", "T'es qui toi? Dégage!", "Who are you? Get lost!"),
+			new Line("You", "Zongisa biloko ya Mama Nzola.", "Rends les affaires de Mama Nzola.", "Give back Mama Nzola's things."),
+			new Line("Bozi", "Bana! Bobeta ye!", "Les gars! Frappez-le!", "Boys! Beat him!"),
+		}});
+		steps.Add(new Step { kind = Kind.Beat, enemies = 4, objective = "Beat <b>Bozi</b> and his boys" });
+		steps.Add(new Step { kind = Kind.LosePolice, objective = "The police are coming! <b>Lose the police</b>" });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
+		{
+			new Line("Ya Kasongo", "Bozi akozonga lisusu te. Ozali mobali ya solo!", "Bozi ne reviendra plus. Tu es un vrai homme!", "Bozi won't come back again. You are a real man!"),
+			new Line("Ya Kasongo", "Mama Nzola apesi yo mbongo. Kin ebandi koyeba yo.", "Mama Nzola te donne de l'argent. Kin commence à te connaître.", "Mama Nzola gives you money. Kin is starting to know you."),
+		}});
+		steps.Add(new Step { kind = Kind.End });
+	}
+
 	int Place(string name)
 	{
 		for (int i = 0; i < game.placeNames.Length; i++) if (game.placeNames[i] == name) return i;
@@ -93,16 +125,20 @@ public class GombeStory : MonoBehaviour
 		return 0;
 	}
 
-	public void Begin()
+	public void Begin() { Begin(Mathf.Min(MissionsDone, Titles.Length - 1)); }
+
+	public void Begin(int mission)
 	{
 		if (game == null || play == null) return;
+		Mission = mission;
+		BuildMission(mission);
 		Running = true;
 		StepIndex = 0;
 		game.Paused = true;
 		game.CancelJob();
 		// Ya Kasongo waits at the meeting place in his best sapeur suit
 		kasongo = MakePerson("Ya Kasongo", game.placeSpots[Place(steps[0].place)], new Color(0.95f, 0.9f, 0.3f), new Color(0.15f, 0.15f, 0.2f));
-		game.Big("CHAPTER 1", "Ebandeli  ·  The beginning", new Color(1f, 0.85f, 0.3f));
+		game.Big("CHAPTER 1  ·  MISSION " + (mission + 1), Titles[mission], new Color(1f, 0.85f, 0.3f));
 		EnterStep();
 	}
 
@@ -129,12 +165,23 @@ public class GombeStory : MonoBehaviour
 		line = 0;
 		lineTimer = 0f;
 		if (objectiveText != null) objectiveText.text = s.objective ?? "";
-		if (s.kind == Kind.Talk) { ShowLine(); return; }
+		if (s.kind == Kind.Talk)
+		{
+			// whoever talks comes close (Ya Kasongo walks over after a fight)
+			Transform t = s.speaker == "Nzola" ? nzola : s.speaker == "Bozi" ? bozi : kasongo;
+			if (t != null && Flat(t.position - play.player.transform.position) > 12f)
+				t.position = play.player.transform.position + play.player.transform.right * 2.5f + play.player.transform.forward * 1.5f;
+			ShowLine();
+			return;
+		}
+		if (s.kind == Kind.Chase && life != null) runner = life.SpawnRunner(play.player.transform.position);
 		if (s.kind == Kind.Beat)
 		{
 			enemies.Clear();
 			Vector3 c = play.player.transform.position;
 			if (life != null) enemies.AddRange(life.SpawnEnemies(c + play.player.transform.forward * 6f, s.enemies));
+			if (bozi != null) { Destroy(bozi.gameObject); bozi = null; }
+			if (Mission == 1 && enemies.Count > 0) { enemies[0].name = "Bozi"; life.MakeBoss(enemies[0]); }
 			return;
 		}
 		if (s.kind == Kind.LosePolice && GombePolice.Instance != null) GombePolice.Instance.ReportCrime(2, "Fighting at the Grand Marché!");
@@ -185,6 +232,21 @@ public class GombeStory : MonoBehaviour
 				FaceSpeaker(s);
 				if (lineTimer > 4.5f || Input.GetKeyDown(KeyCode.Space)) { line++; lineTimer = 0f; if (line >= s.lines.Length) EndTalk(); else ShowLine(); }
 				break;
+			case Kind.Chase:
+			{
+				if (runner == null) { Next(); break; }
+				game.ShowTarget(runner.position, "Bozi's car");
+				bool caught = play.InCar && Flat(you.position - runner.position) < 10f;
+				if (caught)
+				{
+					game.HideTarget();
+					life.StopRunner();
+					if (play.InCar) play.ToggleCar();
+					bozi = MakePerson("Bozi", runner.position - runner.right * 2.2f, new Color(0.08f, 0.08f, 0.08f), new Color(0.2f, 0.2f, 0.25f));
+					Next();
+				}
+				break;
+			}
 			case Kind.Beat:
 			{
 				int standing = 0;
@@ -226,7 +288,7 @@ public class GombeStory : MonoBehaviour
 	// The cutscene camera: over your shoulder, looking at the one who talks
 	void FaceSpeaker(Step s)
 	{
-		Transform other = s.speaker == "Nzola" && nzola != null ? nzola : kasongo;
+		Transform other = s.speaker == "Nzola" && nzola != null ? nzola : s.speaker == "Bozi" && bozi != null ? bozi : kasongo;
 		if (other == null) return;
 		Transform me = play.player.transform;
 		bool youTalk = s.lines[Mathf.Min(line, s.lines.Length - 1)].who == "You";
@@ -260,10 +322,13 @@ public class GombeStory : MonoBehaviour
 	void Finish()
 	{
 		Running = false;
-		Done = true;
-		game.AddMoney(1000);
-		game.Big("MISSION PASSED  +$1,000", "Chapter 1  ·  Ebandeli  ·  Okomi mwana ya Kin", new Color(0.3f, 1f, 0.45f));
-		if (!Application.isBatchMode) { PlayerPrefs.SetInt(SaveKey, 1); PlayerPrefs.Save(); }
+		int reward = Rewards[Mission];
+		game.AddMoney(reward);
+		game.Big("MISSION PASSED  +$" + reward.ToString("N0"), "Chapter 1  ·  " + Titles[Mission], new Color(0.3f, 1f, 0.45f));
+		MissionsDone = Mathf.Max(MissionsDone, Mission + 1);
+		Done = MissionsDone >= Titles.Length;
+		startTimer = 40f;   // the next mission comes a little later (do some jobs meanwhile)
+		if (!Application.isBatchMode) { PlayerPrefs.SetInt(SaveKey, MissionsDone); PlayerPrefs.Save(); }
 		Cleanup();
 		game.SaveGame();
 	}
@@ -277,6 +342,9 @@ public class GombeStory : MonoBehaviour
 		game.Paused = false;
 		if (kasongo != null) Destroy(kasongo.gameObject);
 		if (nzola != null) Destroy(nzola.gameObject);
+		if (bozi != null) Destroy(bozi.gameObject);
+		if (life != null) life.RemoveRunner();
+		runner = null;
 	}
 
 	static float Flat(Vector3 v) { v.y = 0; return v.magnitude; }
@@ -297,6 +365,11 @@ public class GombeStory : MonoBehaviour
 			else play.player.Teleport(t + Vector3.up * 0.5f, 0f);
 		}
 		else if (s.kind == Kind.Talk) { line = s.lines.Length - 1; lineTimer = 99f; }
+		else if (s.kind == Kind.Chase && runner != null)
+		{
+			if (!play.InCar) { play.player.Teleport(play.car.transform.position - play.car.transform.right * 2.4f, play.car.transform.eulerAngles.y); play.ToggleCar(); }
+			play.car.Teleport(runner.position - runner.forward * 7f + Vector3.up * 0.3f, runner.eulerAngles.y);
+		}
 		else if (s.kind == Kind.Beat)
 		{
 			foreach (Transform e in enemies) if (e != null) life.KnockDownTransform(e);
