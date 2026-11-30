@@ -194,6 +194,7 @@ before time runs out. Every job pays money.
 - **Street fights in the real city**: punch (click / R, a jab-cross-hook combo), kick (G), block (B); people fight back, call a friend or run away; fighting gives a wanted star; knocked out = lose $100. Your look from the "Your look" screen is your character here too
 - **Story, Chapter 1 "Ebandeli" (The beginning)**: meet Ya Kasongo, an old sapeur, at Place du Soldat Congolais, drive him to the Grand Marché, defend Mama Nzola from Bozi's boys, lose the police. Cutscenes with subtitles in Lingala, French and English (Space = next). Starts by itself the first time
 - **Chapter 1, mission 2 "Bozi azongi" (Bozi comes back)**: meet Ya Kasongo at the Kalembelembe market, **chase Bozi's car** through the real streets, then beat Bozi (tougher than his boys) and lose the police. Story progress is saved
+- **Chapter 1, mission 3 "Sape na Kin" (The sapeur's suit)**: Ya Kasongo's famous suit is stolen from the tailor Papa Mpiana at the Marché des Valeurs; chase the thief (sent by Bozi), beat him and his friends, and get Ya Kasongo to the sapeurs' contest at Place du Soldat Congolais
 - **Steal any car from the traffic** (E next to it): the driver is pulled out and runs or fights; a wanted star
 - Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
 - The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)

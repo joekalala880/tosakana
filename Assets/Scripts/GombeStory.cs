@@ -28,6 +28,9 @@ public class GombeStory : MonoBehaviour
 		public Line[] lines;          // Talk
 		public string speaker;        // Talk: who you are talking to (Kasongo / Nzola)
 		public int enemies;           // Beat
+		public string boss;           // Beat: the person who talked becomes the strongest enemy
+		public string spawn, spawnLabel;   // Drive (on arrival) / Chase (the driver): a person who appears
+		public Color spawnTop = Color.white, spawnLegs = new Color(0.2f, 0.2f, 0.25f);
 	}
 
 	public bool Running { get; private set; }
@@ -41,11 +44,13 @@ public class GombeStory : MonoBehaviour
 	BenchmarkPlay play;
 	GombeGame game;
 	GombeLife life;
-	Transform kasongo, nzola, bozi, runner;
+	Transform kasongo, runner;
+	readonly Dictionary<string, Transform> cast = new Dictionary<string, Transform>();
+	Transform Who(string name) { Transform t; return name == null || name == "Kasongo" || !cast.TryGetValue(name, out t) || t == null ? kasongo : t; }
 	public int Mission { get; private set; }
 	public int MissionsDone { get; private set; }
-	public static readonly string[] Titles = { "Ebandeli  ·  The beginning", "Bozi azongi  ·  Bozi comes back" };
-	static readonly int[] Rewards = { 1000, 1500 };
+	public static readonly string[] Titles = { "Ebandeli  ·  The beginning", "Bozi azongi  ·  Bozi comes back", "Sape na Kin  ·  The sapeur's suit" };
+	static readonly int[] Rewards = { 1000, 1500, 2000 };
 	readonly List<Transform> enemies = new List<Transform>();
 	int line;
 	float lineTimer, startTimer = 4f;
@@ -67,6 +72,7 @@ public class GombeStory : MonoBehaviour
 	{
 		steps.Clear();
 		if (m == 1) { BuildMission2(); return; }
+		if (m == 2) { BuildMission3(); return; }
 		string meet = "Place du Soldat Congolais", market = "Grand Marché de Kinshasa";
 		steps.Add(new Step { kind = Kind.GoTo, place = meet, objective = "Go and meet <b>Ya Kasongo</b> at <b>" + meet + "</b>" });
 		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
@@ -75,7 +81,8 @@ public class GombeStory : MonoBehaviour
 			new Line("You", "Mbote Ya Kasongo. Nazali na mosala te...", "Bonjour Ya Kasongo. Je n'ai pas de travail...", "Hello Ya Kasongo. I have no job..."),
 			new Line("Ya Kasongo", "Mosala ezali! Mama Nzola na zando azali na mobulu. Kende na ngai.", "Du travail, il y en a! Mama Nzola au marché a des ennuis. Emmène-moi.", "There is work! Mama Nzola at the market is in trouble. Take me there."),
 		}});
-		steps.Add(new Step { kind = Kind.Drive, place = market, objective = "Get a car and drive <b>Ya Kasongo</b> to the <b>Grand Marché</b>" });
+		steps.Add(new Step { kind = Kind.Drive, place = market, objective = "Get a car and drive <b>Ya Kasongo</b> to the <b>Grand Marché</b>",
+			spawn = "Nzola", spawnLabel = "Mama Nzola", spawnTop = new Color(0.9f, 0.4f, 0.1f), spawnLegs = new Color(0.9f, 0.4f, 0.1f) });
 		steps.Add(new Step { kind = Kind.Talk, speaker = "Nzola", lines = new[]
 		{
 			new Line("Mama Nzola", "Kasongo! Bana ya Bozi bazali kozwa mbongo na ngai mokolo nyonso.", "Kasongo! Les garçons de Bozi me prennent mon argent chaque jour.", "Kasongo! Bozi's boys take my money every day."),
@@ -101,19 +108,55 @@ public class GombeStory : MonoBehaviour
 			new Line("Ya Kasongo", "Mwana, Bozi azongi! Ayibi kamio ya bilamba ya Mama Nzola.", "Petit, Bozi est revenu! Il a volé le camion de pagnes de Mama Nzola.", "Kid, Bozi is back! He stole Mama Nzola's truck of pagnes."),
 			new Line("Ya Kasongo", "Tala, motuka wana ezali kokima! Landa ye!", "Regarde, la voiture là-bas s'enfuit! Suis-la!", "Look, that car is getting away! Follow it!"),
 		}});
-		steps.Add(new Step { kind = Kind.Chase, objective = "Get a car and <b>catch Bozi's car</b> (the dark red one)" });
+		steps.Add(new Step { kind = Kind.Chase, objective = "Get a car and <b>catch Bozi's car</b> (the dark red one)",
+			spawn = "Bozi", spawnLabel = "Bozi", spawnTop = new Color(0.08f, 0.08f, 0.08f) });
 		steps.Add(new Step { kind = Kind.Talk, speaker = "Bozi", lines = new[]
 		{
 			new Line("Bozi", "Ozali nani yo? Kende!", "T'es qui toi? Dégage!", "Who are you? Get lost!"),
 			new Line("You", "Zongisa biloko ya Mama Nzola.", "Rends les affaires de Mama Nzola.", "Give back Mama Nzola's things."),
 			new Line("Bozi", "Bana! Bobeta ye!", "Les gars! Frappez-le!", "Boys! Beat him!"),
 		}});
-		steps.Add(new Step { kind = Kind.Beat, enemies = 4, objective = "Beat <b>Bozi</b> and his boys" });
+		steps.Add(new Step { kind = Kind.Beat, enemies = 4, boss = "Bozi", objective = "Beat <b>Bozi</b> and his boys" });
 		steps.Add(new Step { kind = Kind.LosePolice, objective = "The police are coming! <b>Lose the police</b>" });
 		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
 		{
 			new Line("Ya Kasongo", "Bozi akozonga lisusu te. Ozali mobali ya solo!", "Bozi ne reviendra plus. Tu es un vrai homme!", "Bozi won't come back again. You are a real man!"),
 			new Line("Ya Kasongo", "Mama Nzola apesi yo mbongo. Kin ebandi koyeba yo.", "Mama Nzola te donne de l'argent. Kin commence à te connaître.", "Mama Nzola gives you money. Kin is starting to know you."),
+		}});
+		steps.Add(new Step { kind = Kind.End });
+	}
+
+	// Mission 3: the sapeurs' contest. Ya Kasongo's famous suit is stolen from the tailor: get it back in time for the show.
+	void BuildMission3()
+	{
+		string meet = "Marché Somba Zigida", tailor = "Marché des Valeurs", show = "Place du Soldat Congolais";
+		steps.Add(new Step { kind = Kind.GoTo, place = meet, objective = "Meet <b>Ya Kasongo</b> at the <b>Somba Zigida market</b>" });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
+		{
+			new Line("Ya Kasongo", "Lelo ezali concours ya ba sapeurs! Costume na ngai ezali epai ya Papa Mpiana, tailleur.", "Aujourd'hui c'est le concours des sapeurs! Mon costume est chez Papa Mpiana, le tailleur.", "Today is the sapeurs' contest! My suit is at Papa Mpiana's, the tailor."),
+			new Line("You", "Tokende, Ya Kasongo!", "Allons-y, Ya Kasongo!", "Let's go, Ya Kasongo!"),
+		}});
+		steps.Add(new Step { kind = Kind.Drive, place = tailor, objective = "Drive <b>Ya Kasongo</b> to the tailor at the <b>Marché des Valeurs</b>",
+			spawn = "Mpiana", spawnLabel = "Papa Mpiana", spawnTop = new Color(0.95f, 0.95f, 0.92f), spawnLegs = new Color(0.1f, 0.1f, 0.12f) });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Mpiana", lines = new[]
+		{
+			new Line("Papa Mpiana", "Kasongo... moyibi ayibi costume na yo! Akimi na motuka ya motane.", "Kasongo... un voleur a pris ton costume! Il s'est enfui dans une voiture rouge.", "Kasongo... a thief took your suit! He ran off in a red car."),
+			new Line("Ya Kasongo", "Mwana, landa ye noki!", "Petit, suis-le vite!", "Kid, follow him, fast!"),
+		}});
+		steps.Add(new Step { kind = Kind.Chase, objective = "<b>Catch the thief's car</b> (the dark red one)",
+			spawn = "Thief", spawnLabel = "Moyibi", spawnTop = new Color(0.25f, 0.2f, 0.15f) });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Thief", lines = new[]
+		{
+			new Line("Moyibi", "Bolimbisa! Bozi nde atindaki ngai!", "Pardon! C'est Bozi qui m'a envoyé!", "Sorry! It was Bozi who sent me!"),
+			new Line("You", "Pesa costume ya Ya Kasongo.", "Rends le costume de Ya Kasongo.", "Give back Ya Kasongo's suit."),
+			new Line("Moyibi", "Baninga! Bobeta ye!", "Les amis! Frappez-le!", "Friends! Beat him!"),
+		}});
+		steps.Add(new Step { kind = Kind.Beat, enemies = 3, boss = "Thief", objective = "Beat the <b>thief</b> and his friends, get the suit back" });
+		steps.Add(new Step { kind = Kind.Drive, place = show, objective = "The show starts soon! Drive <b>Ya Kasongo</b> to <b>" + show + "</b>" });
+		steps.Add(new Step { kind = Kind.Talk, speaker = "Kasongo", lines = new[]
+		{
+			new Line("Ya Kasongo", "Tala ngai! Sapeur ya solo azongi!", "Regarde-moi! Le vrai sapeur est de retour!", "Look at me! The real sapeur is back!"),
+			new Line("Ya Kasongo", "Matondo mwana. Kin mobimba eyebi kombo na yo sikoyo.", "Merci petit. Tout Kin connaît ton nom maintenant.", "Thank you, kid. All of Kin knows your name now."),
 		}});
 		steps.Add(new Step { kind = Kind.End });
 	}
@@ -168,7 +211,7 @@ public class GombeStory : MonoBehaviour
 		if (s.kind == Kind.Talk)
 		{
 			// whoever talks comes close (Ya Kasongo walks over after a fight)
-			Transform t = s.speaker == "Nzola" ? nzola : s.speaker == "Bozi" ? bozi : kasongo;
+			Transform t = Who(s.speaker);
 			if (t != null && Flat(t.position - play.player.transform.position) > 12f)
 				t.position = play.player.transform.position + play.player.transform.right * 2.5f + play.player.transform.forward * 1.5f;
 			ShowLine();
@@ -180,8 +223,14 @@ public class GombeStory : MonoBehaviour
 			enemies.Clear();
 			Vector3 c = play.player.transform.position;
 			if (life != null) enemies.AddRange(life.SpawnEnemies(c + play.player.transform.forward * 6f, s.enemies));
-			if (bozi != null) { Destroy(bozi.gameObject); bozi = null; }
-			if (Mission == 1 && enemies.Count > 0) { enemies[0].name = "Bozi"; life.MakeBoss(enemies[0]); }
+			if (s.boss != null && enemies.Count > 0)
+			{
+				// the one who talked is now fighting you (the strongest)
+				Transform b;
+				if (cast.TryGetValue(s.boss, out b) && b != null) { enemies[0].position = b.position; Destroy(b.gameObject); cast.Remove(s.boss); }
+				enemies[0].name = s.boss;
+				life.MakeBoss(enemies[0]);
+			}
 			return;
 		}
 		if (s.kind == Kind.LosePolice && GombePolice.Instance != null) GombePolice.Instance.ReportCrime(2, "Fighting at the Grand Marché!");
@@ -221,7 +270,8 @@ public class GombeStory : MonoBehaviour
 					{
 						if (play.InCar) play.ToggleCar();
 						if (kasongo != null) { kasongo.gameObject.SetActive(true); kasongo.position = play.player.transform.position + play.player.transform.right * 1.8f; }
-						nzola = MakePerson("Mama Nzola", play.player.transform.position + play.player.transform.forward * 2f - new Vector3(3f, 0, 3f), new Color(0.9f, 0.4f, 0.1f), new Color(0.9f, 0.4f, 0.1f));
+						if (s.spawn != null)
+							cast[s.spawn] = MakePerson(s.spawnLabel, play.player.transform.position + play.player.transform.forward * 2f - new Vector3(3f, 0, 3f), s.spawnTop, s.spawnLegs);
 					}
 					Next();
 				}
@@ -242,7 +292,7 @@ public class GombeStory : MonoBehaviour
 					game.HideTarget();
 					life.StopRunner();
 					if (play.InCar) play.ToggleCar();
-					bozi = MakePerson("Bozi", runner.position - runner.right * 2.2f, new Color(0.08f, 0.08f, 0.08f), new Color(0.2f, 0.2f, 0.25f));
+					if (s.spawn != null) cast[s.spawn] = MakePerson(s.spawnLabel, runner.position - runner.right * 2.2f - new Vector3(3f, 0, 3f), s.spawnTop, s.spawnLegs);
 					Next();
 				}
 				break;
@@ -288,7 +338,7 @@ public class GombeStory : MonoBehaviour
 	// The cutscene camera: over your shoulder, looking at the one who talks
 	void FaceSpeaker(Step s)
 	{
-		Transform other = s.speaker == "Nzola" && nzola != null ? nzola : s.speaker == "Bozi" && bozi != null ? bozi : kasongo;
+		Transform other = Who(s.speaker);
 		if (other == null) return;
 		Transform me = play.player.transform;
 		bool youTalk = s.lines[Mathf.Min(line, s.lines.Length - 1)].who == "You";
@@ -341,8 +391,8 @@ public class GombeStory : MonoBehaviour
 		game.HideTarget();
 		game.Paused = false;
 		if (kasongo != null) Destroy(kasongo.gameObject);
-		if (nzola != null) Destroy(nzola.gameObject);
-		if (bozi != null) Destroy(bozi.gameObject);
+		foreach (Transform t in cast.Values) if (t != null) Destroy(t.gameObject);
+		cast.Clear();
 		if (life != null) life.RemoveRunner();
 		runner = null;
 	}
