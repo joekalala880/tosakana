@@ -192,6 +192,7 @@ before time runs out. Every job pays money.
 - **Jobs in the real city**: pick up passengers and packages at 41 real places (markets, gas stations, the big avenues) and deliver them before the time runs out; a yellow light and an arrow show the way, a mini-map, the real **street name** on screen, money
 - **Police in the real city**: hit someone with your car and you get wanted stars, police cars chase you on the real streets, lose them or get BUSTED; the **car radio** plays when you drive; **F5 = save, F9 = load** (autosave after each job)
 - **Street fights in the real city**: punch (click / R, a jab-cross-hook combo), kick (G), block (B); people fight back, call a friend or run away; fighting gives a wanted star; knocked out = lose $100. Your look from the "Your look" screen is your character here too
+- **Steal any car from the traffic** (E next to it): the driver is pulled out and runs or fights; a wanted star
 - Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
 - The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)
 - Plan: [Docs/V17_RECONSTRUCTION.md](Docs/V17_RECONSTRUCTION.md)

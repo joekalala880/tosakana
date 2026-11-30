@@ -59,7 +59,14 @@ public class BenchmarkPlay : MonoBehaviour
 	{
 		if (!InCar)
 		{
-			if (Vector3.Distance(player.transform.position, car.transform.position) > 6f) return;
+			if (Vector3.Distance(player.transform.position, car.transform.position) > 6f)
+			{
+				// not next to your own car: take a car from the traffic (Version 17)
+				GombeLife life = FindObjectOfType<GombeLife>();
+				CarController stolen = life != null ? life.TakeCarNear(player.transform.position, 5f) : null;
+				if (stolen == null) return;
+				car = stolen;
+			}
 			InCar = true;
 			player.gameObject.SetActive(false);
 			car.SetDriver(true);

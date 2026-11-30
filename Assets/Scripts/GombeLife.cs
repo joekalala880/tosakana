@@ -490,6 +490,45 @@ public class GombeLife : MonoBehaviour
 		if (best != null) KnockDown(best);
 	}
 
+	// ---------- Stealing a car from the traffic ----------
+	public int CarsStolen { get; private set; }
+
+	// You press E next to a city car: the driver is pulled out (they run away or fight you), the car is yours
+	public CarController TakeCarNear(Vector3 pos, float maxDistance)
+	{
+		Mover best = null;
+		float bestD = maxDistance;
+		foreach (Mover m in cars)
+		{
+			float d = Vector3.Distance(m.t.position, pos);
+			if (d < bestD) { bestD = d; best = m; }
+		}
+		if (best == null) return null;
+		cars.Remove(best);
+		GameObject go = best.t.gameObject;
+		go.name = "Stolen Car";
+		go.transform.SetParent(null, true);
+		CarController cc = go.GetComponent<CarController>();
+		if (cc == null) return null;
+		cc.enabled = true;
+		Rigidbody rb = go.GetComponent<Rigidbody>();
+		if (rb != null) { rb.isKinematic = false; rb.velocity = Vector3.zero; }
+		Transform driver = go.transform.Find("Driver");
+		if (driver != null) driver.gameObject.SetActive(false);
+		// the driver gets out on the left side
+		Mover p = NewPerson();
+		p.t.position = go.transform.position - go.transform.right * 2.2f + Vector3.up * 0.25f;
+		p.t.rotation = Quaternion.LookRotation(pos - p.t.position + Vector3.forward * 0.01f);
+		p.mood = Random.value < 0.5f ? 1 : 2;
+		p.moodTimer = p.mood == 1 ? 25f : 6f;
+		p.attackTimer = 1.2f;
+		people.Add(p);
+		cars.Add(NewCar(Random.Range(0, 100)));   // the traffic stays full
+		CarsStolen++;
+		if (GombePolice.Instance != null) GombePolice.Instance.ReportCrime(1, "You stole a car!  Motuka na ngai!");
+		return cc;
+	}
+
 	// ---------- Police cars ----------
 	public void SetPoliceCount(int n)
 	{
@@ -516,7 +555,7 @@ public class GombeLife : MonoBehaviour
 		for (int tries = 0; tries < 30; tries++)
 		{
 			Vector2 pick;
-			if (!PickNear(laneCells, f, 110f, 240f, out pick)) continue;
+			if (!PickNear(laneCells, f, 70f, 150f, out pick)) continue;
 			Vector3 dir;
 			Vector3 p = Sample(lanePoints, laneStart[(int)pick.x], laneLen[(int)pick.x], pick.y, out dir);
 			m.path = (int)pick.x; m.dist = pick.y; m.speed = 8f;
@@ -539,7 +578,7 @@ public class GombeLife : MonoBehaviour
 		float top = 16f + stars * 1.5f;
 		Vector3 to = f.position - m.t.position;
 		to.y = 0;
-		if (to.magnitude < 45f)
+		if (to.magnitude < 60f)
 		{
 			// close: drive straight at you, slow down right next to you
 			float want = Mathf.Min(top, Mathf.Max(0f, (to.magnitude - 4.5f) * 1.6f));

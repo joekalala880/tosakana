@@ -60,7 +60,7 @@ public class GombePolice : MonoBehaviour
 			return;
 		}
 		// Caught: a police car right next to you while you are (almost) stopped
-		if (nearest < 7f && speed < 2.5f) bustTimer += Time.deltaTime; else bustTimer = 0f;
+		if (nearest < 8.5f && speed < 3f) bustTimer += Time.deltaTime; else bustTimer = 0f;
 		if (bustTimer > 1.5f)
 		{
 			Busts++;

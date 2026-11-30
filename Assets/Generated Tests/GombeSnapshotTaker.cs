@@ -210,6 +210,37 @@ public class GombeSnapshotTaker : MonoBehaviour
 			gp.ResetWanted();
 			lifeP.CalmEveryone();
 
+			// Steal a car from the traffic
+			if (bp.InCar) bp.ToggleCar();
+			yield return null;
+			GameObject cityCar = null;
+			float cBest = float.MaxValue;
+			foreach (GameObject go in FindObjectsOfType<GameObject>())
+				if (go.name == "Gombe Car")
+				{
+					float dd = (go.transform.position - bp.player.transform.position).sqrMagnitude;
+					if (dd < cBest) { cBest = dd; cityCar = go; }
+				}
+			bool stole = false;
+			if (cityCar != null)
+			{
+				bp.player.Teleport(cityCar.transform.position - cityCar.transform.right * 2.5f + Vector3.up * 0.3f, cityCar.transform.eulerAngles.y);
+				bp.ToggleCar();
+				stole = bp.InCar && bp.car.gameObject == cityCar;
+				bp.rig.SetYaw(cityCar.transform.eulerAngles.y + 200f);
+				bp.rig.SetPitch(10f);
+				yield return new WaitForSeconds(0.6f);
+				Save(cam, rt, folder, "77_gombe_stole_car");
+				// the police come: stay stopped, they should catch you
+				bp.car.testBrake = true;
+				float waitB = Time.time + 30f;
+				int bustsBefore = gp.Busts;
+				while (gp.Stars > 0 && Time.time < waitB) yield return null;
+				Debug.Log("TOSAKANA-GOMBE-CARJACK stole " + stole + ", cars stolen " + lifeP.CarsStolen + ", driver fights " + lifeP.Fighting + " / runs " + lifeP.Fleeing + ", busted " + (gp.Busts - bustsBefore) + " (stars now " + gp.Stars + ")");
+			}
+			gp.ResetWanted();
+			lifeP.CalmEveryone();
+
 			gg.SaveGame();
 			int m1 = gg.Money;
 			gg.AddMoney(999);
