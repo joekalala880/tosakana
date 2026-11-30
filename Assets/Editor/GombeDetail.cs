@@ -510,6 +510,8 @@ public static partial class CityBuilder
 		GombeLife life = play.AddComponent<GombeLife>();
 		life.lanePoints = lp.ToArray(); life.laneStart = ls.ToArray(); life.laneLength = ll.ToArray(); life.laneSpeed = speed.ToArray();
 		life.walkPoints = wp.ToArray(); life.walkStart = ws.ToArray(); life.walkLength = wl.ToArray();
+		vendors.AddRange(marketVendors);
+		vendorYaw.AddRange(marketVendorYaw);
 		life.vendorSpots = vendors.ToArray(); life.vendorYaw = vendorYaw.ToArray();
 		life.carPrefab = carPrefab;
 		life.personPrefab = personPrefab;

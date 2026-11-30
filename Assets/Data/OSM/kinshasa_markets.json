@@ -1,0 +1,144 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-07-15T15:22:01Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "elements": [
+
+{
+  "type": "way",
+  "id": 129297270,
+  "bounds": {
+    "minlat": -4.3283752,
+    "minlon": 15.3164135,
+    "maxlat": -4.3270310,
+    "maxlon": 15.3177919
+  },
+  "geometry": [
+    { "lat": -4.3279045, "lon": 15.3164534 },
+    { "lat": -4.3278521, "lon": 15.3165878 },
+    { "lat": -4.3276997, "lon": 15.3165584 },
+    { "lat": -4.3276180, "lon": 15.3167408 },
+    { "lat": -4.3275522, "lon": 15.3167633 },
+    { "lat": -4.3274490, "lon": 15.3167237 },
+    { "lat": -4.3270310, "lon": 15.3175039 },
+    { "lat": -4.3274786, "lon": 15.3176362 },
+    { "lat": -4.3280082, "lon": 15.3177919 },
+    { "lat": -4.3283752, "lon": 15.3165729 },
+    { "lat": -4.3280789, "lon": 15.3164135 },
+    { "lat": -4.3280227, "lon": 15.3164718 },
+    { "lat": -4.3279045, "lon": 15.3164534 }
+  ],
+  "tags": {
+    "amenity": "marketplace",
+    "check_date": "2023-05-13",
+    "name": "Marché Somba Zigida"
+  }
+},
+{
+  "type": "way",
+  "id": 467008508,
+  "bounds": {
+    "minlat": -4.3113853,
+    "minlon": 15.3111369,
+    "maxlat": -4.3091991,
+    "maxlon": 15.3139204
+  },
+  "geometry": [
+    { "lat": -4.3098719, "lon": 15.3111369 },
+    { "lat": -4.3113853, "lon": 15.3115464 },
+    { "lat": -4.3109317, "lon": 15.3131640 },
+    { "lat": -4.3107132, "lon": 15.3139204 },
+    { "lat": -4.3091991, "lon": 15.3134392 },
+    { "lat": -4.3094576, "lon": 15.3124938 },
+    { "lat": -4.3098719, "lon": 15.3111369 }
+  ],
+  "tags": {
+    "addr:city": "Kinshasa",
+    "alt_name": "Marché Central",
+    "amenity": "marketplace",
+    "name": "Grand Marché de Kinshasa"
+  }
+},
+{
+  "type": "way",
+  "id": 1338495836,
+  "bounds": {
+    "minlat": -4.3243751,
+    "minlon": 15.3045312,
+    "maxlat": -4.3236976,
+    "maxlon": 15.3055627
+  },
+  "geometry": [
+    { "lat": -4.3240991, "lon": 15.3055627 },
+    { "lat": -4.3236976, "lon": 15.3054392 },
+    { "lat": -4.3239661, "lon": 15.3045312 },
+    { "lat": -4.3240942, "lon": 15.3045646 },
+    { "lat": -4.3241459, "lon": 15.3045745 },
+    { "lat": -4.3241336, "lon": 15.3046264 },
+    { "lat": -4.3243751, "lon": 15.3046844 },
+    { "lat": -4.3240991, "lon": 15.3055627 }
+  ],
+  "tags": {
+    "addr:city": "Lingwala",
+    "addr:street": "Avenue Kalembelembe",
+    "amenity": "marketplace",
+    "building": "retail",
+    "name": "Marché municipal de Kalembelembe",
+    "operator": "Ville de Kinshasa"
+  }
+},
+{
+  "type": "way",
+  "id": 1359725455,
+  "bounds": {
+    "minlat": -4.3154752,
+    "minlon": 15.2832940,
+    "maxlat": -4.3151846,
+    "maxlon": 15.2835931
+  },
+  "geometry": [
+    { "lat": -4.3153114, "lon": 15.2832940 },
+    { "lat": -4.3154752, "lon": 15.2833917 },
+    { "lat": -4.3153562, "lon": 15.2835931 },
+    { "lat": -4.3151846, "lon": 15.2834934 },
+    { "lat": -4.3153114, "lon": 15.2832940 }
+  ],
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Marché des Valeurs"
+  }
+},
+{
+  "type": "way",
+  "id": 1369606385,
+  "bounds": {
+    "minlat": -4.3304316,
+    "minlon": 15.3169036,
+    "maxlat": -4.3287866,
+    "maxlon": 15.3199705
+  },
+  "geometry": [
+    { "lat": -4.3300966, "lon": 15.3181453 },
+    { "lat": -4.3302082, "lon": 15.3179428 },
+    { "lat": -4.3303893, "lon": 15.3174644 },
+    { "lat": -4.3304316, "lon": 15.3172824 },
+    { "lat": -4.3303900, "lon": 15.3170499 },
+    { "lat": -4.3303696, "lon": 15.3169603 },
+    { "lat": -4.3301833, "lon": 15.3170247 },
+    { "lat": -4.3297778, "lon": 15.3169036 },
+    { "lat": -4.3287866, "lon": 15.3197362 },
+    { "lat": -4.3294889, "lon": 15.3199705 },
+    { "lat": -4.3300614, "lon": 15.3182131 },
+    { "lat": -4.3300966, "lon": 15.3181453 }
+  ],
+  "tags": {
+    "amenity": "marketplace",
+    "name": "Zigida"
+  }
+}
+
+  ]
+}

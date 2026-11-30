@@ -187,6 +187,7 @@ before time runs out. Every job pays money.
 - Cars and yellow taxis on the real lanes, people on the sidewalks, street vendors (pooled near you)
 - **Traffic lights** at 152 big crossroads (cars stop on red), the **Fleuve Congo** from its real banks, sloped **tin and tile roofs** on the small houses
 - At eye level: 7,810 **shops** with rolling shutters and signs, 11,837 **walled yards** with metal gates, 8,041 **electric poles** with wires
+- **Shop names** in French and Lingala (Alimentation Mama Nzola, Pharmacie de la Paix, Nganda chez Tonton...), 1,678 **painted wall ads** (made up for the game), the real **markets** (Grand Marché, Zigida, Somba Zigida, Kalembelembe) filled with 2,919 stalls and vendors, gas stations at their real places
 - **World streaming**: 292 tiles of 400 m, each its own scene, loaded around you; distance culling (LOD)
 - Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
 - The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)

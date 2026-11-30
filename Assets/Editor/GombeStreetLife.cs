@@ -52,8 +52,12 @@ public static partial class CityBuilder
 			Vector3 mid = frontStart + along * (bay * (b + 0.5f)) + o;
 			Material shutter = shutterMats[rng.Next(shutterMats.Length)];
 			Box(Part("Shutters " + shutter.name, shutter, false), mid + Vector3.up * SidewalkY, new Vector3(0.08f, 2.6f, bay - 0.5f), yaw);   // (a box turned to the street: z goes along the street)
-			Material sign = signMats[rng.Next(signMats.Length)];
-			Box(Part("Shop Signs " + sign.name, sign, false), mid + outward * 0.08f + Vector3.up * 3.35f, new Vector3(0.14f, 0.8f, bay - 0.25f), yaw);
+			// the sign board (a dark frame) with the shop's name on it
+			Box(Part("Shop Sign Frames", tankMat, false), mid + outward * 0.08f + Vector3.up * 3.3f, new Vector3(0.14f, 0.9f, bay - 0.2f), yaw);
+			float half = (bay - 0.4f) / 2f;
+			Vector3 faceRight = new Vector3(along.z, 0, -along.x);   // which way a quad along "along" faces
+			Vector3 right = Vector3.Dot(faceRight, outward) > 0f ? along : -along;
+			SignQuad(Part("Shop Names", signAtlasMat, false), mid - right * half + outward * 0.17f + Vector3.up * 3.33f, right * (half * 2f), Vector3.up * 0.84f, rng.Next(ShopNames.Length));
 			Shops++;
 		}
 		if (Shops % 40 < bays) Marker("Shop Marker", frontStart + along * width / 2f + outward * 6f, -outward);
@@ -83,6 +87,17 @@ public static partial class CityBuilder
 		float sideYaw = Quaternion.LookRotation(inward).eulerAngles.y;
 		Box(w, lineStart + inward * (yard / 2f) + up, new Vector3(0.22f, 2.3f, yard), sideYaw);
 		Box(w, lineStart + along * width + inward * (yard / 2f) + up, new Vector3(0.22f, 2.3f, yard), sideYaw);
+		// sometimes a painted ad on the wall facing the street
+		if (left > 3.2f && rng.NextDouble() < 0.18)
+		{
+			float adW = Mathf.Min(left - 0.8f, 5.5f);
+			Vector3 street = -inward;
+			Vector3 faceRight = new Vector3(along.z, 0, -along.x);
+			Vector3 adRight = Vector3.Dot(faceRight, street) > 0f ? along : -along;
+			Vector3 startAt = Vector3.Dot(adRight, along) > 0f ? lineStart + along * 0.4f : lineStart + along * (0.4f + adW);
+			SignQuad(Part("Wall Ads", signAtlasMat, false), startAt + street * 0.13f + Vector3.up * 0.5f, adRight * adW, Vector3.up * 1.4f, ShopNames.Length + rng.Next(AdNames.Length));
+			Ads++;
+		}
 		Material g = gateMats[rng.Next(gateMats.Length)];
 		Box(Part("Gates " + g.name, g, true), lineStart + along * gateAt + up, new Vector3(0.12f, 2.15f, gate), yaw);
 		Parcels++;

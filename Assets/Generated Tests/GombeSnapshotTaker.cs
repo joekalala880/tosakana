@@ -116,6 +116,12 @@ public class GombeSnapshotTaker : MonoBehaviour
 		// Close looks at the new details: walled yards with gates, and shop fronts
 		yield return LookAt(cam, rt, folder, "Yard Marker", "71_gombe_walled_yards", new Vector3(0f, 3.5f, 0f));
 		yield return LookAt(cam, rt, folder, "Shop Marker", "72_gombe_shop_fronts", new Vector3(0f, 2f, 0f));
+		// The Grand Marché de Kinshasa (its real outline from the map)
+		bp.player.Teleport(new Vector3(711f, 1f, -800f), 0f);
+		yield return new WaitForSeconds(6f);
+		cam.transform.SetPositionAndRotation(new Vector3(711f, 38f, -830f), Quaternion.LookRotation(new Vector3(0f, -0.45f, 1f)));
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "73_grand_marche");
 		bp.cameraOverride = false;
 
 		// At night

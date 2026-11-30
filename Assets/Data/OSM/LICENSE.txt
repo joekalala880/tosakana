@@ -4,3 +4,4 @@ More information: https://www.openstreetmap.org/copyright
 Downloaded with the Overpass API (area: lat -4.335 to -4.288, lon 15.255 to 15.340).
 The game shows "© OpenStreetMap contributors" on the start screen and in the credits.
 kinshasa_river.json: the water outlines (Fleuve Congo banks) of lat -4.335 to -4.250, lon 15.255 to 15.340.
+kinshasa_markets.json: the market outlines (amenity=marketplace) of the same area.

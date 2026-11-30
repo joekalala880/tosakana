@@ -16,7 +16,7 @@ public static partial class CityBuilder
 	const float GombeHalf = 750f;
 	static double metersPerLon;
 
-	class MeshPart { public List<Vector3> v = new List<Vector3>(); public List<int> t = new List<int>(); public Material mat; public bool solid; public Vector2Int tile; public string kind; }
+	class MeshPart { public List<Vector3> v = new List<Vector3>(); public List<int> t = new List<int>(); public Material mat; public bool solid; public Vector2Int tile; public string kind; public List<Vector2> uv = new List<Vector2>(); }
 	static Dictionary<string, MeshPart> parts;
 	public static int GombeBuildings, GombeRoads;
 
@@ -198,6 +198,7 @@ public static partial class CityBuilder
 			Mesh mesh = new Mesh { name = kv.Key, indexFormat = IndexFormat.UInt32 };
 			mesh.SetVertices(p.v);
 			mesh.SetTriangles(p.t, 0);
+			if (p.uv.Count > 0) { while (p.uv.Count < p.v.Count) p.uv.Add(Vector2.zero); mesh.SetUVs(0, p.uv); }
 			mesh.RecalculateNormals();
 			mesh.RecalculateBounds();
 			Folder("Assets", "Gombe");
@@ -283,6 +284,9 @@ public static partial class CityBuilder
 		tankMat = Mat("Water Tank", new Color(0.12f, 0.12f, 0.13f), 0.3f);
 		RiverAndSignalMaterials();
 		StreetLifeMaterials();
+		MakeSignAtlas();
+		Ads = GasStations = 0;
+		var fuelPlaces = new List<Vector3>();
 		Shops = Parcels = Poles = 0;
 		var root = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText("Assets/Data/OSM/kinshasa_gombe.json"));
 		gombeRoads = new List<RoadInfo>();
@@ -290,6 +294,18 @@ public static partial class CityBuilder
 		foreach (object o in (List<object>)root["elements"])
 		{
 			var e = (Dictionary<string, object>)o;
+			// Gas stations at their real places (map points with amenity = fuel)
+			if ((string)e["type"] == "node" && e.ContainsKey("tags") && e.ContainsKey("lat"))
+			{
+				var nt = (Dictionary<string, object>)e["tags"];
+				object am;
+				if (nt.TryGetValue("amenity", out am) && am.ToString() == "fuel")
+				{
+					Vector3 fp = LatLon(e);
+					if (Inside(fp, -20f)) fuelPlaces.Add(fp);
+				}
+				continue;
+			}
 			if ((string)e["type"] != "way" || !e.ContainsKey("geometry") || !e.ContainsKey("tags")) continue;
 			var tags = (Dictionary<string, object>)e["tags"];
 			List<Vector3> pts = new List<Vector3>();
@@ -329,6 +345,23 @@ public static partial class CityBuilder
 		BuildRiverFromMap();
 		// 2. The real buildings (OpenStreetMap outlines)
 		foreach (var bw in buildingWays) OsmBuilding(bw.Key, bw.Value);
+		// Gas stations (before the filling, so their ground stays free)
+		foreach (Vector3 fp in fuelPlaces)
+		{
+			Vector3 best = fp, dir = Vector3.forward;
+			float bestD = float.MaxValue;
+			foreach (RoadInfo r in gombeRoads)
+				for (int i = 1; i < r.pts.Count; i++)
+				{
+					float dd = (r.pts[i] - fp).sqrMagnitude;
+					if (dd < bestD) { bestD = dd; best = r.pts[i]; dir = (r.pts[i] - r.pts[i - 1]).normalized; }
+				}
+			if (bestD > 60f * 60f || !OccFree(fp)) continue;
+			GasStation(fp, dir);
+			OccMarkCircle(fp, 12f);
+		}
+		// Markets (rows of stalls inside the real market outlines)
+		MarketsFromMap();
 		// 3. Buildings along every street where the map has none (shops on the avenues, walled yards on the small streets)
 		FillStreets();
 		foreach (RoadInfo r in gombeRoads) ElectricPoles(r);
@@ -428,6 +461,6 @@ public static partial class CityBuilder
 		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");
 		EditorBuildSettings.scenes = buildScenes.ToArray();
 		AssetDatabase.SaveAssets();
-		Debug.Log("TOSAKANA-GOMBE done: " + Shops + " shops, " + Parcels + " walled yards, " + Poles + " electric poles, river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		Debug.Log("TOSAKANA-GOMBE done: " + MarketStalls + " market stalls, " + Shops + " shops (" + Ads + " wall ads, " + GasStations + " gas stations), " + Parcels + " walled yards, " + Poles + " electric poles, river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
 	}
 }
