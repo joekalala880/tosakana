@@ -285,6 +285,8 @@ public static partial class CityBuilder
 		RiverAndSignalMaterials();
 		StreetLifeMaterials();
 		MakeSignAtlas();
+		jobPlaceNames.Clear();
+		jobPlaces.Clear();
 		Ads = GasStations = 0;
 		var fuelPlaces = new List<Vector3>();
 		Shops = Parcels = Poles = 0;
@@ -434,6 +436,7 @@ public static partial class CityBuilder
 		scaler.referenceResolution = new Vector2(1920, 1080);
 		scaler.matchWidthOrHeight = 0.5f;
 		bp.info = Label(canvasGo.transform, "Info", "", 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(1600, 34), Color.white, FontStyle.Bold);
+		MakeGombeGame(play, bp, canvasGo.transform);
 		Label(canvasGo.transform, "Credit", "GOMBE  ·  Version 17 benchmark  ·  map data © OpenStreetMap contributors", 20, TextAnchor.MiddleRight,
 			new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -20), new Vector2(1000, 30), new Color(1, 1, 1, 0.85f), FontStyle.Bold);
 

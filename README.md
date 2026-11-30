@@ -189,6 +189,7 @@ before time runs out. Every job pays money.
 - At eye level: 7,810 **shops** with rolling shutters and signs, 11,837 **walled yards** with metal gates, 8,041 **electric poles** with wires
 - **Shop names** in French and Lingala (Alimentation Mama Nzola, Pharmacie de la Paix, Nganda chez Tonton...), 1,678 **painted wall ads** (made up for the game), the real **markets** (Grand Marché, Zigida, Somba Zigida, Kalembelembe) filled with 2,919 stalls and vendors, gas stations at their real places
 - **World streaming**: 292 tiles of 400 m, each its own scene, loaded around you; distance culling (LOD)
+- **Jobs in the real city**: pick up passengers and packages at 41 real places (markets, gas stations, the big avenues) and deliver them before the time runs out; a yellow light and an arrow show the way, a mini-map, the real **street name** on screen, money
 - Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
 - The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)
 - Plan: [Docs/V17_RECONSTRUCTION.md](Docs/V17_RECONSTRUCTION.md)

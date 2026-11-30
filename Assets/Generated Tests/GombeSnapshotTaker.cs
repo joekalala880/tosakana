@@ -124,6 +124,37 @@ public class GombeSnapshotTaker : MonoBehaviour
 		Save(cam, rt, folder, "73_grand_marche");
 		bp.cameraOverride = false;
 
+		// The game: a job with the arrow, the yellow light, the mini-map, the street name and the money
+		GombeGame gg = FindObjectOfType<GombeGame>();
+		if (gg != null)
+		{
+			Canvas canvas = GameObject.Find("Canvas").GetComponent<Canvas>();
+			canvas.renderMode = RenderMode.ScreenSpaceCamera;
+			canvas.worldCamera = cam;
+			canvas.planeDistance = 1;
+			bp.cameraOverride = false;
+			if (!bp.InCar) { bp.player.Teleport(bp.car.transform.position - bp.car.transform.right * 2.4f, bp.car.transform.eulerAngles.y); yield return null; bp.ToggleCar(); }
+			gg.StartJob(bp.car.transform.position);
+			bp.car.testThrottle = 0.6f;
+			yield return new WaitForSeconds(2.5f);
+			bp.car.testThrottle = 0f;
+			bp.car.testBrake = true;
+			yield return new WaitForSeconds(0.6f);
+			Save(cam, rt, folder, "74_gombe_job_hud");
+			int before = gg.Money;
+			string street = gg.Street;
+			bp.car.testBrake = false;
+			bp.ToggleCar();
+			yield return null;
+			gg.TestArrive();
+			yield return new WaitForSeconds(0.4f);
+			bool picked = gg.Stage == 2;
+			gg.TestArrive();
+			yield return new WaitForSeconds(0.4f);
+			Debug.Log("TOSAKANA-GOMBE-GAME street \"" + street + "\", places " + gg.placeNames.Length + ", picked up " + picked + ", jobs done " + gg.JobsDone + ", money " + before + " -> " + gg.Money);
+			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+		}
+
 		// At night
 		dn.SetHour(21f);
 		yield return new WaitForSeconds(0.5f);

@@ -135,12 +135,16 @@ public static partial class CityBuilder
 		Shape(parent, PrimitiveType.Cube, "Station Sign Pole", darkMetal, at + r * new Vector3(10f, 0, -6f) + Vector3.up * 3f, new Vector3(0.3f, 6f, 0.3f), new Vector3(0, yaw, 0), true);
 		Shape(parent, PrimitiveType.Cube, "Station Sign", red, at + r * new Vector3(10f, 0, -6f) + Vector3.up * 6.6f, new Vector3(2.2f, 2.4f, 0.4f), new Vector3(0, yaw, 0), false);
 		GasStations++;
+		jobPlaceNames.Add("the gas station");
+		jobPlaces.Add(at);
 	}
 
 	// ---------- Markets (OpenStreetMap: amenity = marketplace): rows of stalls with umbrellas, and vendors ----------
 	static readonly List<Vector3> marketVendors = new List<Vector3>();
 	static readonly List<float> marketVendorYaw = new List<float>();
 	public static int MarketStalls;
+	static readonly List<string> jobPlaceNames = new List<string>();
+	static readonly List<Vector3> jobPlaces = new List<Vector3>();
 
 	static void MarketsFromMap()
 	{
@@ -169,12 +173,16 @@ public static partial class CityBuilder
 					foreach (object g in (List<object>)m["geometry"]) pts.Add(LatLon((Dictionary<string, object>)g));
 					outlines.Add(pts);
 				}
+			string marketName = "the market";
+			if (e.ContainsKey("tags")) { object nm; if (((Dictionary<string, object>)e["tags"]).TryGetValue("name", out nm)) marketName = nm.ToString(); }
 			foreach (List<Vector3> poly in outlines)
 			{
 				if (poly.Count < 4) continue;
 				Vector3 min = poly[0], max = poly[0];
 				foreach (Vector3 v in poly) { min = Vector3.Min(min, v); max = Vector3.Max(max, v); }
 				if (!Inside((min + max) / 2f, 0f)) continue;
+				jobPlaceNames.Add(marketName);
+				jobPlaces.Add((min + max) / 2f);
 				int row = 0;
 				for (float z = min.z + 2f; z < max.z - 2f; z += 4.5f, row++)
 					for (float x = min.x + 2f + (row % 2) * 1.5f; x < max.x - 2f; x += 3.6f)
@@ -193,5 +201,106 @@ public static partial class CityBuilder
 				OccMarkPoly(poly);
 			}
 		}
+	}
+
+	// ---------- The game in Gombe: street names, places for the jobs, the screen ----------
+	static void MakeGombeGame(GameObject play, BenchmarkPlay bp, Transform canvas)
+	{
+		GombeGame game = play.AddComponent<GombeGame>();
+		// Street names: a point every 8 m on every named street
+		List<Vector3> sp = new List<Vector3>();
+		List<int> sn = new List<int>();
+		List<string> names = new List<string>();
+		foreach (RoadInfo r in gombeRoads)
+		{
+			if (string.IsNullOrEmpty(r.name)) continue;
+			int ni = names.IndexOf(r.name);
+			if (ni < 0) { names.Add(r.name); ni = names.Count - 1; }
+			for (int i = 0; i < r.pts.Count; i += 4) { sp.Add(r.pts[i]); sn.Add(ni); }
+		}
+		game.streetPoints = sp.ToArray(); game.streetName = sn.ToArray(); game.names = names.ToArray();
+		// Places: the markets, the gas stations, and the big avenues (in the middle of each)
+		foreach (RoadInfo r in gombeRoads)
+			if (r.rank >= 2 && !string.IsNullOrEmpty(r.name) && !jobPlaceNames.Contains(r.name) && r.pts.Count > 10 && Inside(r.pts[r.pts.Count / 2], -40f))
+			{
+				jobPlaceNames.Add(r.name);
+				jobPlaces.Add(r.pts[r.pts.Count / 2]);
+			}
+		// each place gets its stop on the nearest street a car can drive on
+		List<string> pn = new List<string>();
+		List<Vector3> ps = new List<Vector3>();
+		for (int k = 0; k < jobPlaces.Count; k++)
+		{
+			Vector3 best = jobPlaces[k];
+			float bestD = float.MaxValue;
+			foreach (RoadInfo r in gombeRoads)
+			{
+				if (r.kind == "service") continue;
+				for (int i = 0; i < r.pts.Count; i += 2)
+				{
+					float d = (r.pts[i] - jobPlaces[k]).sqrMagnitude;
+					if (d < bestD && !r.nearJunction[i]) { bestD = d; best = r.pts[i]; }
+				}
+			}
+			if (bestD > 150f * 150f) continue;
+			pn.Add(jobPlaceNames[k]);
+			ps.Add(best + Vector3.up * RoadY);
+		}
+		game.placeNames = pn.ToArray();
+		game.placeSpots = ps.ToArray();
+
+		// The yellow light at the place to go, and its dot on the mini-map
+		GameObject marker = new GameObject("Job Marker");
+		Part(marker, PrimitiveType.Cylinder, beamMat, new Vector3(0, 30f, 0), new Vector3(4f, 30f, 4f)).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		Part(marker, PrimitiveType.Cylinder, markerMat, new Vector3(0, 0.15f, 0), new Vector3(9f, 0.05f, 9f)).GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		game.marker = marker.transform;
+		GameObject dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+		dot.name = "Job Map Dot";
+		Object.DestroyImmediate(dot.GetComponent<Collider>());
+		dot.GetComponent<Renderer>().sharedMaterial = mapTarget;
+		dot.transform.localScale = Vector3.one * 22f;
+		dot.layer = MapLayer;
+		game.mapDot = dot.transform;
+		Camera.main.cullingMask = ~(1 << MapLayer);
+
+		// The mini-map (bottom left)
+		RenderTexture rt = new RenderTexture(512, 512, 16);
+		rt.name = "Gombe Mini-Map";
+		rt = SaveAsset(rt, "Assets/Textures/GombeMiniMap.renderTexture");
+		GameObject mc = new GameObject("Mini-Map Camera");
+		Camera cam = mc.AddComponent<Camera>();
+		cam.orthographic = true;
+		cam.orthographicSize = 140f;
+		cam.clearFlags = CameraClearFlags.SolidColor;
+		cam.backgroundColor = new Color(0.35f, 0.3f, 0.27f);
+		cam.farClipPlane = 700f;
+		cam.targetTexture = rt;
+		cam.depth = -5;
+		CameraLook(cam, false);
+		game.mapCam = cam;
+		RectTransform frame = Rect(canvas, "Mini-Map Frame", new Vector2(0, 0), new Vector2(0, 0), new Vector2(28, 70), new Vector2(330, 330), new Color(0, 0, 0, 0.75f), null);
+		GameObject img = new GameObject("Mini-Map", typeof(RectTransform), typeof(RawImage));
+		RectTransform irt = (RectTransform)img.transform;
+		irt.SetParent(frame, false);
+		irt.anchorMin = irt.anchorMax = new Vector2(0.5f, 0.5f);
+		irt.sizeDelta = new Vector2(312, 312);
+		img.GetComponent<RawImage>().texture = rt;
+		img.GetComponent<RawImage>().raycastTarget = false;
+		Text me = Label(frame, "You", "▲", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40, 40), Color.white, FontStyle.Bold);
+		game.mapArrow = me.rectTransform;
+
+		// The texts: street name (bottom right), money (top right), the job (top left), the arrow (top middle), big messages
+		game.streetText = Label(canvas, "Street Name", "", 34, TextAnchor.MiddleRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-36, 80), new Vector2(900, 46), new Color(1f, 0.95f, 0.8f), FontStyle.Bold);
+		game.moneyText = Label(canvas, "Money", "$500", 54, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -70), new Vector2(500, 64), new Color(0.45f, 1f, 0.5f), FontStyle.Bold);
+		game.timerText = Label(canvas, "Timer", "", 44, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -138), new Vector2(400, 54), Color.white, FontStyle.Bold);
+		game.jobText = Label(canvas, "Job", "", 28, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(36, -30), new Vector2(1000, 80), Color.white, FontStyle.Normal);
+		game.jobText.supportRichText = true;
+		Text arrow = Label(canvas, "Way Arrow", "▲", 64, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 0.5f), new Vector2(0, -70), new Vector2(80, 80), new Color(1f, 0.85f, 0.15f), FontStyle.Bold);
+		game.arrow = arrow.rectTransform;
+		arrow.gameObject.SetActive(false);
+		game.arrowText = Label(canvas, "Way Text", "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(900, 36), new Color(1f, 0.9f, 0.5f), FontStyle.Bold);
+		game.bigText = Label(canvas, "Big Message", "", 30, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1400, 160), Color.white, FontStyle.Normal);
+		game.bigText.supportRichText = true;
+		Debug.Log("TOSAKANA-GOMBE game: " + names.Count + " street names, " + pn.Count + " places for jobs");
 	}
 }
