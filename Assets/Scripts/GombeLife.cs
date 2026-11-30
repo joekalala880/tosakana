@@ -37,6 +37,9 @@ public class GombeLife : MonoBehaviour
 		public float cycle;
 		public bool down;                 // knocked down by a car
 		public float downTimer;
+		public int health = 100;
+		public int mood;                  // 0 = walking, 1 = fighting you, 2 = running away
+		public float moodTimer, attackTimer, windup;
 	}
 
 	readonly List<Mover> cars = new List<Mover>(), people = new List<Mover>(), police = new List<Mover>();
@@ -324,6 +327,9 @@ public class GombeLife : MonoBehaviour
 
 	void PlacePerson(Mover m, bool anywhere)
 	{
+		m.health = 100;
+		m.mood = 0;
+		m.windup = 0f;
 		Transform f = Focus();
 		for (int tries = 0; tries < 40; tries++)
 		{
@@ -349,9 +355,11 @@ public class GombeLife : MonoBehaviour
 		if (m.down)
 		{
 			m.downTimer -= dt;
-			if (m.downTimer <= 0f) { m.down = false; if (m.body != null) m.body.Stand(); PlacePerson(m, false); }
+			if (m.downTimer <= 0f) { m.down = false; m.health = 100; if (m.body != null) m.body.Stand(); PlacePerson(m, false); }
 			return;
 		}
+		if (m.mood == 1) { Fight(m, dt); return; }
+		if (m.mood == 2) { Flee(m, dt); return; }
 		// Hit by your car
 		if (play != null && play.InCar && Mathf.Abs(play.car.Speed) > 5f)
 		{
@@ -370,16 +378,107 @@ public class GombeLife : MonoBehaviour
 		if (m.body != null) m.body.Walk(m.cycle, 1f);
 	}
 
-	void KnockDown(Mover m)
+	void KnockDown(Mover m, bool byCar = true)
 	{
 		m.down = true;
 		m.downTimer = 7f;
+		m.mood = 0;
 		if (m.body != null) m.body.Lie();
-		m.t.position += Vector3.up * 0.05f;
+		// lying on the back in the street
+		m.t.rotation = Quaternion.LookRotation(Vector3.up, -m.t.forward);
+		m.t.position += Vector3.up * 0.25f;
 		KnockedDown++;
 		GameSound gs = FindObjectOfType<GameSound>();
 		if (gs != null) gs.PunchAt(m.t.position);
-		if (GombePolice.Instance != null) GombePolice.Instance.ReportCrime(1, "You hit someone with your car!");
+		if (byCar && GombePolice.Instance != null) GombePolice.Instance.ReportCrime(1, "You hit someone with your car!");
+	}
+
+	// ---------- Fights ----------
+	public int Fighting { get { int n = 0; foreach (Mover m in people) if (m.mood == 1) n++; return n; } }
+	public int Fleeing { get { int n = 0; foreach (Mover m in people) if (m.mood == 2) n++; return n; } }
+
+	// Your punch or kick: the person in front of you (within 2 m) is hit
+	public bool HitPerson(Vector3 from, Vector3 fwd, int damage, bool heavy)
+	{
+		Mover best = null;
+		float bestD = 2.1f;
+		foreach (Mover m in people)
+		{
+			if (m.down) continue;
+			Vector3 d = m.t.position - from;
+			d.y = 0;
+			if (d.magnitude < bestD && Vector3.Dot(d.normalized, fwd) > 0.3f) { bestD = d.magnitude; best = m; }
+		}
+		if (best == null) return false;
+		best.health -= damage;
+		GameSound gs = FindObjectOfType<GameSound>();
+		if (gs != null) gs.PunchAt(best.t.position);
+		if (best.body != null) best.body.Do(Body.Move.Hit, 0.5f);
+		best.t.position += fwd * (heavy ? 0.6f : 0.25f);
+		if (best.health <= 0) { KnockDown(best, false); return true; }
+		if (best.mood == 0)
+		{
+			// half of the people fight back, the others run away; a friend close by may join the fight
+			best.mood = Random.value < 0.5f ? 1 : 2;
+			best.moodTimer = best.mood == 2 ? 6f : 30f;
+			best.attackTimer = 0.8f;
+			if (best.mood == 1)
+				foreach (Mover o in people)
+					if (o != best && o.mood == 0 && !o.down && (o.t.position - best.t.position).sqrMagnitude < 36f && Random.value < 0.35f)
+					{ o.mood = 1; o.moodTimer = 30f; o.attackTimer = 1.6f; break; }
+		}
+		return true;
+	}
+
+	public void CalmEveryone()
+	{
+		foreach (Mover m in people) if (m.mood != 0 && !m.down) { m.mood = 0; PlacePerson(m, false); }
+	}
+
+	// Fighting you: fists up, come close, wind up, punch
+	void Fight(Mover m, float dt)
+	{
+		Transform you = play != null ? play.player.transform : null;
+		m.moodTimer -= dt;
+		if (you == null || play.InCar || m.moodTimer <= 0f || (you.position - m.t.position).sqrMagnitude > 30f * 30f)
+		{ m.mood = 0; PlacePerson(m, false); return; }
+		Vector3 to = you.position - m.t.position;
+		to.y = 0;
+		if (to.sqrMagnitude > 0.01f) m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(to), Mathf.Clamp01(dt * 8f));
+		float dist = to.magnitude;
+		if (dist > 1.3f) m.t.position += to.normalized * Mathf.Min(3.2f, dist) * dt;
+		Vector3 p = m.t.position; p.y = you.position.y - 0.02f; m.t.position = p;
+		if (m.windup > 0f)
+		{
+			m.windup -= dt;
+			if (m.body != null) m.body.Do(Body.Move.Windup, 1f - m.windup / 0.35f);
+			if (m.windup <= 0f)
+			{
+				if (m.body != null) m.body.Do(Body.Move.Cross, 0.5f);
+				GombeFight fight = FindObjectOfType<GombeFight>();
+				if (dist < 1.9f && fight != null) fight.TakeHit(9, m.t.position);
+				m.attackTimer = Random.Range(0.9f, 1.6f);
+			}
+			return;
+		}
+		if (m.body != null) m.body.Guard(Mathf.Sin(Time.time * 6f) * 3f);
+		m.attackTimer -= dt;
+		if (m.attackTimer <= 0f && dist < 2.2f) m.windup = 0.35f;
+	}
+
+	// Running away from you
+	void Flee(Mover m, float dt)
+	{
+		m.moodTimer -= dt;
+		Transform you = play != null ? play.player.transform : null;
+		if (you == null || m.moodTimer <= 0f) { m.mood = 0; PlacePerson(m, false); return; }
+		Vector3 away = m.t.position - you.position;
+		away.y = 0;
+		away = away.sqrMagnitude < 0.01f ? m.t.forward : away.normalized;
+		m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(away), Mathf.Clamp01(dt * 8f));
+		m.t.position += m.t.forward * 5.5f * dt;
+		m.cycle += dt * 5.5f * 3.2f;
+		if (m.body != null) m.body.Walk(m.cycle, 1.3f);
 	}
 
 	// For the checks: knock down the person nearest to you
@@ -492,7 +591,7 @@ public class GombeLife : MonoBehaviour
 		foreach (Mover m in cars)
 			if ((m.t.position - f.position).sqrMagnitude > r2) { PlaceCar(m, false); Recycled++; }
 		foreach (Mover m in people)
-			if (!m.down && (m.t.position - f.position).sqrMagnitude > r2 * 0.36f) { PlacePerson(m, false); Recycled++; }
+			if (!m.down && m.mood == 0 && (m.t.position - f.position).sqrMagnitude > r2 * 0.36f) { PlacePerson(m, false); Recycled++; }
 		foreach (Mover m in police)
 			if ((m.t.position - f.position).sqrMagnitude > r2 * 2f) PlacePolice(m);
 	}

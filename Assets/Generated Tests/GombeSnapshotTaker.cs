@@ -177,6 +177,39 @@ public class GombeSnapshotTaker : MonoBehaviour
 			}
 			Debug.Log("TOSAKANA-GOMBE-POLICE knocked down " + lifeP.KnockedDown + ", stars " + starsNow + ", police cars " + (lifeP.PoliceCount) + ", first at " + far.ToString("0") + " m, busted " + gp.Busts + ", money " + gg.Money);
 			if (!shot) Save(cam, rt, folder, "75_gombe_police_chase");
+			// A street fight: punch the person in front of you, they fight back or run
+			GombeFight gf = FindObjectOfType<GombeFight>();
+			if (bp.InCar) bp.ToggleCar();
+			yield return null;
+			GameObject target = null;
+			float tBest = float.MaxValue;
+			foreach (GameObject go in FindObjectsOfType<GameObject>())
+				if (go.name == "Gombe Person" && go.transform.up.y > 0.9f)
+				{
+					float dd = (go.transform.position - bp.player.transform.position).sqrMagnitude;
+					if (dd < tBest) { tBest = dd; target = go; }
+				}
+			int hitsBefore = gf.Hits;
+			bool fightShot = false;
+			if (target != null)
+			{
+				float until = Time.time + 6f;
+				while (Time.time < until && target != null && target.transform.up.y > 0.9f)
+				{
+					Vector3 tp = target.transform.position;
+					Vector3 face = tp - bp.player.transform.position; face.y = 0;
+					bp.player.Teleport(tp - face.normalized * 1.3f + Vector3.up * 0.1f, Quaternion.LookRotation(face).eulerAngles.y);
+					bp.rig.SetYaw(Quaternion.LookRotation(face).eulerAngles.y + 40f);
+					bp.rig.SetPitch(6f);
+					gf.testPunch = true;
+					yield return new WaitForSeconds(0.35f);
+					if (!fightShot && gf.Hits - hitsBefore >= 2) { fightShot = true; Save(cam, rt, folder, "76_gombe_street_fight"); }
+				}
+			}
+			Debug.Log("TOSAKANA-GOMBE-FIGHT hits " + (gf.Hits - hitsBefore) + ", fighting you " + lifeP.Fighting + ", running away " + lifeP.Fleeing + ", knocked down " + lifeP.KnockedDown + ", your health " + gf.Health + ", stars " + gp.Stars);
+			gp.ResetWanted();
+			lifeP.CalmEveryone();
+
 			gg.SaveGame();
 			int m1 = gg.Money;
 			gg.AddMoney(999);

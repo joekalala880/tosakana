@@ -305,6 +305,10 @@ public static partial class CityBuilder
 		play.AddComponent<GameSound>();
 		CarRadio radio = play.AddComponent<CarRadio>();
 		radio.radioText = Label(canvas, "Radio", "", 24, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0, 0), new Vector2(380, 80), new Vector2(900, 34), new Color(1f, 0.85f, 0.5f), FontStyle.Bold);
+		GombeFight fight = play.AddComponent<GombeFight>();
+		fight.healthText = Label(canvas, "Health", "", 38, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0, 0), new Vector2(380, 130), new Vector2(500, 48), Color.white, FontStyle.Bold);
+		fight.healthText.supportRichText = true;
+		fight.moveText = Label(canvas, "Fight Move", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 150), new Vector2(600, 44), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
 		GombePolice police = play.AddComponent<GombePolice>();
 		police.starsText = Label(canvas, "Wanted Stars", "", 46, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -196), new Vector2(400, 56), new Color(1f, 0.85f, 0.2f), FontStyle.Bold);
 		police.starsText.supportRichText = true;
