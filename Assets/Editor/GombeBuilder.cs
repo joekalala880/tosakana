@@ -165,23 +165,8 @@ public static partial class CityBuilder
 		float h = Mathf.Max(3.2f, floors * 3.3f);
 
 		Material m = h > 20f ? Pick(towerMats) : rng.NextDouble() < 0.7 ? Pick(houseMats) : Pick(brightMats);
-		Vector3 c = Vector3.zero;
-		foreach (Vector3 v in poly) c += v;
-		c /= poly.Count;
-		string key = "Buildings " + m.name + " " + Mathf.FloorToInt((c.x + 2000) / 300f) + "," + Mathf.FloorToInt((c.z + 2000) / 300f);
-		MeshPart p = Part(key, m, true);
-		float top = h + (h > 6f ? 1f : 0.5f);   // the parapet goes a little above the roof
-		for (int i = 0; i < poly.Count; i++)
-		{
-			Vector3 a = poly[i], b = poly[(i + 1) % poly.Count];
-			Quad(p, a, a + Vector3.up * top, b + Vector3.up * top, b);                                   // outside
-			Quad(p, b + Vector3.up * h, b + Vector3.up * top, a + Vector3.up * top, a + Vector3.up * h);   // inside of the parapet
-		}
-		List<int> tri = Triangulate(poly);
-		int s = p.v.Count;
-		foreach (Vector3 v in poly) p.v.Add(v + Vector3.up * h);
-		for (int k = 0; k + 2 < tri.Count; k += 3)
-			p.t.AddRange(new[] { s + tri[k], s + tri[k + 2], s + tri[k + 1] });
+		OccMarkPoly(poly);
+		BuildingMesh(poly, Mathf.Max(1f, h / 3.3f), m, false, Vector3.zero);
 		GombeBuildings++;
 	}
 
@@ -248,14 +233,18 @@ public static partial class CityBuilder
 		GombeBuildings = 0;
 		GombeRoads = 0;
 
-		Cube(city, "Ground", grass, new Vector3(0, -0.05f, 0), new Vector3(2 * GombeHalf + 600, 0.1f, 2 * GombeHalf + 600), true);
+		// Kinshasa's red earth between the buildings (the real ground of the city), a little darker in the shade of yards
+		Material earth = GroundMat("Gombe Earth", "red_dirt_mud_01", 5f, new Color(0.78f, 0.68f, 0.6f), 0.06f);
+		Cube(city, "Ground", earth, new Vector3(0, -0.05f, 0), new Vector3(2 * GombeHalf + 600, 0.1f, 2 * GombeHalf + 600), true);
 		Transform street = new GameObject("Street Furniture").transform;
 		street.SetParent(city);
 
+		ledgeMat = Mat("Ledge Concrete", new Color(0.78f, 0.76f, 0.72f), 0.1f);
+		paintMat = Mat("Road Paint", new Color(0.92f, 0.91f, 0.86f), 0.35f);
+		tankMat = Mat("Water Tank", new Color(0.12f, 0.12f, 0.13f), 0.3f);
 		var root = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText("Assets/Data/OSM/kinshasa_gombe.json"));
-		Vector3 spawn = Vector3.zero, spawnDir = Vector3.right;
-		float bestSpawn = float.MaxValue;
-		int palms = 0;
+		gombeRoads = new List<RoadInfo>();
+		var buildingWays = new List<KeyValuePair<List<Vector3>, Dictionary<string, object>>>();
 		foreach (object o in (List<object>)root["elements"])
 		{
 			var e = (Dictionary<string, object>)o;
@@ -270,52 +259,59 @@ public static partial class CityBuilder
 				if (Inside(p, 0)) any = true;
 			}
 			if (!any || pts.Count < 2) continue;
-
 			if (tags.ContainsKey("highway"))
 			{
 				string kind = (string)tags["highway"];
 				float w = RoadWidthOf(kind);
-				if (w <= 0f)
-				{
-					Ribbon(Part("Footways", sidewalk, false), pts, 2.4f, 0.07f);
-					continue;
-				}
+				if (w <= 0f) { Ribbon(Part("Footways", sidewalk, false), pts, 2.4f, 0.08f); continue; }
 				int rank = kind == "trunk" ? 4 : kind == "primary" ? 3 : kind == "secondary" ? 2 : kind == "tertiary" ? 1 : 0;
-				Ribbon(Part("Sidewalks", sidewalk, false), pts, w + (rank >= 1 ? 7f : 4f), 0.06f);
-				Ribbon(Part("Roads", asphalt, false), pts, w, 0.1f + rank * 0.004f);
-				GombeRoads++;
-				string name = tags.ContainsKey("name") ? (string)tags["name"] : "";
-				// Palms and street lamps along the big avenues
-				if (rank >= 2)
-				{
-					float walked = 0;
-					for (int i = 1; i < pts.Count; i++)
-					{
-						Vector3 a = pts[i - 1], b = pts[i];
-						Vector3 d = (b - a).normalized;
-						Vector3 side = new Vector3(-d.z, 0, d.x);
-						float len = Vector3.Distance(a, b);
-						for (float t = Mathf.Repeat(-walked, 32f); t < len; t += 32f)
-						{
-							Vector3 at = a + d * t;
-							if (!Inside(at, -10f)) continue;
-							float s = ((int)((walked + t) / 32f) % 2 == 0) ? 1f : -1f;
-							if (palms < 420) { Palm(street, at + side * s * (w / 2f + 2.2f)); palms++; }
-							if (lampLights.Count < 170 && (int)((walked + t) / 32f) % 2 == 1)
-								LampAt(street, at - side * s * (w / 2f + 1.2f), side * s);
-						}
-						walked += len;
-					}
-				}
-				if (name == "Boulevard du 30 Juin")
-					for (int i = 1; i < pts.Count; i++)
-					{
-						float dist = pts[i].magnitude;
-						if (dist < bestSpawn) { bestSpawn = dist; spawn = pts[i]; spawnDir = (pts[i] - pts[i - 1]).normalized; }
-					}
+				gombeRoads.Add(new RoadInfo { pts = pts, w = w, rank = rank, kind = kind, name = tags.ContainsKey("name") ? (string)tags["name"] : "" });
 			}
 			else if (tags.ContainsKey("building"))
-				OsmBuilding(pts, tags);
+				buildingWays.Add(new KeyValuePair<List<Vector3>, Dictionary<string, object>>(pts, tags));
+		}
+
+		// 1. The roads (and the ground they take)
+		OccInit();
+		FindJunctions();
+		foreach (RoadInfo r in gombeRoads)
+		{
+			RoadDetail(r);
+			foreach (Vector3 p in r.pts) OccMarkCircle(p, r.w / 2f + SidewalkWidth(r.rank) + 0.5f);
+			GombeRoads++;
+		}
+		// 2. The real buildings (OpenStreetMap outlines)
+		foreach (var bw in buildingWays) OsmBuilding(bw.Key, bw.Value);
+		// 3. Buildings along every street where the map has none
+		FillStreets();
+
+		// 4. Palms and street lamps along the big avenues; where you start
+		Vector3 spawn = Vector3.zero, spawnDir = Vector3.right;
+		float bestSpawn = float.MaxValue;
+		int palms = 0;
+		foreach (RoadInfo r in gombeRoads)
+		{
+			List<Vector3> pts = r.pts;
+			if (r.rank >= 2)
+			{
+				float sw = SidewalkWidth(r.rank);
+				for (int i = 4; i < pts.Count - 4; i += 16)   // every 32 m
+				{
+					if (r.nearJunction[i] || !Inside(pts[i], -10f)) continue;
+					Vector3 side = SideAt(pts, i);
+					float s = (i / 16) % 2 == 0 ? 1f : -1f;
+					Vector3 ground = Vector3.up * SidewalkY;
+					if (palms < 420) { Palm(street, pts[i] + side * s * (r.w / 2f + sw - 1f) + ground); palms++; }
+					if (lampLights.Count < 170 && (i / 16) % 2 == 1)
+						LampAt(street, pts[i] - side * s * (r.w / 2f + 0.8f) + ground, side * s);
+				}
+			}
+			if (r.name == "Boulevard du 30 Juin")
+				for (int i = 1; i < pts.Count; i++)
+				{
+					float dist = pts[i].magnitude;
+					if (dist < bestSpawn && !r.nearJunction[i]) { bestSpawn = dist; spawn = pts[i]; spawnDir = (pts[i] - pts[i - 1]).normalized; }
+				}
 		}
 		FlushParts(city);
 
@@ -359,6 +355,6 @@ public static partial class CityBuilder
 		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");
 		EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true), new EditorBuildSettingsScene("Assets/Scenes/Gombe.unity", true) };
 		AssetDatabase.SaveAssets();
-		Debug.Log("TOSAKANA-GOMBE done: " + GombeBuildings + " buildings, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		Debug.Log("TOSAKANA-GOMBE done: " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
 	}
 }
