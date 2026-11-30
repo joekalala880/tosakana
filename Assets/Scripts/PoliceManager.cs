@@ -253,6 +253,7 @@ public class PoliceManager : MonoBehaviour
 	void Busted(TosakanaGame game)
 	{
 		Busts++;
+		GameStats.Now.timesBusted++;
 		int fine = Mathf.Min(game.Money, bustFine);
 		game.AddMoney(-fine);
 		Stars = 0;

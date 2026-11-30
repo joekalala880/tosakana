@@ -6,6 +6,7 @@ public class GameSound : MonoBehaviour
 	[Range(0, 1)] public float engineVolume = 0.35f;
 	[Range(0, 1)] public float cityVolume = 0.08f;
 	[Range(0, 1)] public float effectsVolume = 0.8f;
+	float Fx { get { return effectsVolume * GameSettings.Effects; } }   // Version 15: the Effects setting
 
 	AudioSource engine, city, effects;
 	AudioClip doorClip, pickupClip, passedClip, failedClip, crashClip, hornClip, whistleClip, punchClip, whooshClip, bangClip;
@@ -53,7 +54,7 @@ public class GameSound : MonoBehaviour
 		TosakanaGame game = TosakanaGame.Instance;
 		crashCooldown -= Time.deltaTime;
 		bool driving = game != null && game.InCar;
-		float target = driving ? engineVolume : 0f;
+		float target = driving ? engineVolume * GameSettings.Effects : 0f;
 		engine.volume = Mathf.MoveTowards(engine.volume, target, Time.deltaTime * 1.5f);
 		if (driving)
 		{
@@ -62,26 +63,26 @@ public class GameSound : MonoBehaviour
 		}
 	}
 
-	public void Door() { effects.PlayOneShot(doorClip, effectsVolume * 0.7f); }
-	public void Pickup() { effects.PlayOneShot(pickupClip, effectsVolume); }
-	public void Passed() { effects.PlayOneShot(passedClip, effectsVolume); }
-	public void Failed() { effects.PlayOneShot(failedClip, effectsVolume); }
-	public void Horn() { effects.PlayOneShot(hornClip, effectsVolume * 0.6f); }
+	public void Door() { effects.PlayOneShot(doorClip, Fx * 0.7f); }
+	public void Pickup() { effects.PlayOneShot(pickupClip, Fx); }
+	public void Passed() { effects.PlayOneShot(passedClip, Fx); }
+	public void Failed() { effects.PlayOneShot(failedClip, Fx); }
+	public void Horn() { effects.PlayOneShot(hornClip, Fx * 0.6f); }
 
 	// Sounds that come from a place in the city (a car honking at you, someone getting hit)
-	public void HornAt(Vector3 position) { AudioSource.PlayClipAtPoint(hornClip, position, effectsVolume * 0.7f); }
-	public void BumpAt(Vector3 position) { AudioSource.PlayClipAtPoint(doorClip, position, effectsVolume); }
-	public void PunchAt(Vector3 position) { AudioSource.PlayClipAtPoint(punchClip, position, effectsVolume); }
-	public void Bang(Vector3 position) { AudioSource.PlayClipAtPoint(bangClip, position, effectsVolume); }
-	public void Whoosh() { effects.PlayOneShot(whooshClip, effectsVolume * 0.5f); }
-	public void WhistleAt(Vector3 position) { AudioSource.PlayClipAtPoint(whistleClip, position, effectsVolume * 0.8f); }
+	public void HornAt(Vector3 position) { AudioSource.PlayClipAtPoint(hornClip, position, Fx * 0.7f); }
+	public void BumpAt(Vector3 position) { AudioSource.PlayClipAtPoint(doorClip, position, Fx); }
+	public void PunchAt(Vector3 position) { AudioSource.PlayClipAtPoint(punchClip, position, Fx); }
+	public void Bang(Vector3 position) { AudioSource.PlayClipAtPoint(bangClip, position, Fx); }
+	public void Whoosh() { effects.PlayOneShot(whooshClip, Fx * 0.5f); }
+	public void WhistleAt(Vector3 position) { AudioSource.PlayClipAtPoint(whistleClip, position, Fx * 0.8f); }
 
 	public void Crash()
 	{
 		if (crashCooldown > 0)
 			return;
 		crashCooldown = 0.4f;
-		effects.PlayOneShot(crashClip, effectsVolume);
+		effects.PlayOneShot(crashClip, Fx);
 	}
 
 	// ---------- Sounds made in code ----------

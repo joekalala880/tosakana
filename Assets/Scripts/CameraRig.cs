@@ -11,6 +11,8 @@ public class CameraRig : MonoBehaviour
 	public float carHeight = 2.6f;
 	public float mouseSensitivity = 3f;
 	public bool titleMode;
+	public bool lookScreen = true;                       // title = the "Your look" screen
+	public Vector3 lookOffset = new Vector3(0f, 1.35f, -3.6f);
 
 	[Header("Inside the car (V)")]
 	public bool insideView;
@@ -23,7 +25,7 @@ public class CameraRig : MonoBehaviour
 	float pitch = 12f;
 	bool followCar;
 	float lastMouse = -10f;
-	const int Mask = ~((1 << 2) | (1 << 31));   // ignore the player, cars and map icons
+	const int Mask = ~((1 << 2) | (1 << 30) | (1 << 31));   // ignore the player, cars, place pins and map icons
 
 	float customDistance, customHeight;
 
@@ -52,6 +54,14 @@ public class CameraRig : MonoBehaviour
 			return;
 		float dt = Time.deltaTime;
 
+		// Version 14: the "Your look" screen: the camera looks at you, standing on your little stage
+		if (titleMode && lookScreen)
+		{
+			Vector3 p = target.position;
+			transform.position = p + lookOffset;
+			transform.LookAt(p + Vector3.up * 1.0f);
+			return;
+		}
 		// Title screen: slowly fly around the city
 		if (titleMode)
 		{
@@ -70,8 +80,10 @@ public class CameraRig : MonoBehaviour
 		}
 		if (Mathf.Abs(mx) + Mathf.Abs(my) > 0.01f)
 			lastMouse = Time.time;
-		yaw += mx * mouseSensitivity;
-		pitch = Mathf.Clamp(pitch - my * mouseSensitivity, -5f, 55f);
+		float sens = mouseSensitivity * GameSettings.Mouse;   // Version 15: the Mouse settings
+		if (GameSettings.InvertY) my = -my;
+		yaw += mx * sens;
+		pitch = Mathf.Clamp(pitch - my * sens, -5f, 55f);
 
 		if (followCar && Time.time - lastMouse > 1.2f)
 		{
@@ -82,7 +94,7 @@ public class CameraRig : MonoBehaviour
 		// Inside the car: you see through the front window, the mouse lets you look left and right
 		if (insideView && followCar && target.GetComponent<CarController>() != null)
 		{
-			lookAround = Mathf.Clamp(lookAround + mx * mouseSensitivity, -100f, 100f);
+			lookAround = Mathf.Clamp(lookAround + mx * sens, -100f, 100f);
 			if (Time.time - lastMouse > 1.2f)
 				lookAround = Mathf.Lerp(lookAround, 0, dt * 3f);
 			transform.SetPositionAndRotation(target.TransformPoint(driverEyes), target.rotation * Quaternion.Euler(4f, lookAround, 0));

@@ -42,7 +42,7 @@ public class CarRadio : MonoBehaviour
 	{
 		source = gameObject.AddComponent<AudioSource>();
 		source.spatialBlend = 0f;
-		source.volume = musicVolume;
+		source.volume = musicVolume * GameSettings.Music;
 		source.playOnAwake = false;
 
 		Station own = new Station { name = "Tosakana FM" };
@@ -146,10 +146,10 @@ public class CarRadio : MonoBehaviour
 		}
 		// Quieter music while someone talks, so you always hear the voices
 		bool talking = Voice.Busy;
-		source.volume = Mathf.MoveTowards(source.volume, talking ? duckedVolume : musicVolume, Time.deltaTime * 1.5f);
+		source.volume = Mathf.MoveTowards(source.volume, (talking ? duckedVolume : musicVolume) * GameSettings.Music, Time.deltaTime * 1.5f);
 		if (spotifyPlaying)
 		{
-			int want = talking ? spotifyDucked : spotifyVolume;
+			int want = Mathf.RoundToInt((talking ? spotifyDucked : spotifyVolume) * GameSettings.Music);
 			if (want != spotifySetTo)
 			{
 				spotifySetTo = want;
@@ -203,7 +203,7 @@ public class CarRadio : MonoBehaviour
 		song = ((i % st.songs.Count) + st.songs.Count) % st.songs.Count;
 		AudioClip clip = st.songs[song];
 		source.clip = clip;
-		source.volume = musicVolume;
+		source.volume = musicVolume * GameSettings.Music;
 		source.Play();
 		On = true;
 		songEnds = Time.time + clip.length;

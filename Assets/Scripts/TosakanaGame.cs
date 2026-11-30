@@ -76,6 +76,9 @@ public class TosakanaGame : MonoBehaviour
 		hud.SetActive(false);
 		cameraRig.titleMode = true;
 		cameraRig.SetTarget(player.transform, false);
+		player.transform.rotation = Quaternion.Euler(0, 180f, 0);   // face the camera on the "Your look" screen
+		Cursor.lockState = CursorLockMode.None;
+		Cursor.visible = true;
 		bigText.text = "";
 		bigSubText.text = "";
 	}
@@ -90,7 +93,14 @@ public class TosakanaGame : MonoBehaviour
 			return;
 		}
 		if (BigMap.IsOpenNow)
-			return;   // the big map uses the mouse and keys
+			return;   // the big map, the city view and the pause menu use the mouse and keys
+
+		// Version 15: stats (time played, meters walked and driven)
+		GameStats.Now.secondsPlayed += Time.deltaTime;
+		Vector3 here = Focus.position;
+		float moved = new Vector2(here.x - lastStatPos.x, here.z - lastStatPos.z).magnitude;
+		if (moved < 30f) { if (InVehicle) GameStats.Now.metersDriven += moved; else GameStats.Now.metersOnFoot += moved; }
+		lastStatPos = here;
 
 		if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.F))
 			ToggleCar();
@@ -103,13 +113,8 @@ public class TosakanaGame : MonoBehaviour
 		if (!InVehicle && Input.GetKeyDown(KeyCode.O))
 			ChangeClothes();
 
-		// Esc frees the mouse, a click takes it back
-		if (Input.GetKeyDown(KeyCode.Escape))
-		{
-			Cursor.lockState = CursorLockMode.None;
-			Cursor.visible = true;
-		}
-		else if (Input.GetMouseButtonDown(0))
+		// Esc = the pause menu (PauseMenu). A click takes the mouse back
+		if (Input.GetMouseButtonDown(0))
 			LockMouse();
 
 		UpdateHud();
@@ -121,6 +126,8 @@ public class TosakanaGame : MonoBehaviour
 			return;
 		CurrentState = State.Playing;
 		Money = startMoney;
+		GameStats.Now = new GameStats();
+		lastStatPos = Focus.position;
 		titlePanel.SetActive(false);
 		hud.SetActive(true);
 		cameraRig.titleMode = false;
@@ -223,6 +230,7 @@ public class TosakanaGame : MonoBehaviour
 				if (angry != null)
 				{
 					angry.YankedOut(nearest.transform.position, Random.value < carjackFightChance);
+					GameStats.Now.carsStolen++;
 					LastJackedDriver = angry;
 				}
 			}
@@ -356,8 +364,14 @@ public class TosakanaGame : MonoBehaviour
 		PlayerLooks looks = player.GetComponent<PlayerLooks>();
 		if (looks == null)
 			return;
-		looks.SetStreet(!looks.street);
-		ShowBig(looks.street ? "STREET LOOK" : "SAPEUR", looks.LookName, looks.street ? new Color(0.4f, 0.8f, 1f) : new Color(1f, 0.85f, 0.3f), 1.8f);
+		// O: sapeur -> street -> pagne -> sapeur (and the game remembers it with your look)
+		LookChoice c = Appearance.Current;
+		c.outfit = (looks.outfit + 1) % PlayerLooks.OutfitCount;
+		Appearance.Set(c);
+		looks.SetOutfit(c.outfit);
+		string[] titles = { "SAPEUR", "STREET LOOK", "PAGNE" };
+		Color[] colors = { new Color(1f, 0.85f, 0.3f), new Color(0.4f, 0.8f, 1f), new Color(1f, 0.55f, 0.2f) };
+		ShowBig(titles[looks.outfit], looks.LookName, colors[looks.outfit], 1.8f);
 	}
 
 	// You sit at the wheel of the car you drive (hidden when you look from inside)
@@ -376,8 +390,50 @@ public class TosakanaGame : MonoBehaviour
 		seatedYou.transform.localRotation = Quaternion.identity;
 		PlayerLooks mine = player.GetComponent<PlayerLooks>(), seated = seatedYou.GetComponent<PlayerLooks>();
 		if (mine != null && seated != null)
-			seated.SetStreet(mine.street);
+			seated.SetOutfit(mine.outfit);
 		seatedYou.SetActive(!cameraRig.insideView);
+	}
+
+	Vector3 lastStatPos;
+
+	// Version 15: put the world back the way a save file says
+	public void LoadFrom(SaveData d)
+	{
+		if (CurrentState == State.Title) StartGame();
+		if (InVehicle) LeaveVehicle();
+		if (PoliceManager.Instance != null) PoliceManager.Instance.ResetWanted();
+		Money = d.money;
+		GoalReached = d.goalReached;
+		GameStats.Now = d.stats ?? new GameStats();
+		Appearance.Set(d.look);
+		Vector3 at = new Vector3(d.x, Mathf.Max(0.05f, d.y), d.z);
+		player.Teleport(at, d.yaw);
+		cameraRig.SetYaw(d.yaw);
+		lastStatPos = at;
+		DayNight dn = GetComponent<DayNight>();
+		if (dn != null) dn.SetHour(d.hour);
+		missions.SetCompleted(d.missionsCompleted);
+		lastCommune = "";
+		ShowBig("WELCOME BACK", d.place + "  ·  $" + d.money.ToString("N0") + "  ·  " + Respect.Name(GameStats.Now.moneyEarned), new Color(0.4f, 0.9f, 0.6f), 2.5f);
+		UpdateHud();
+	}
+
+	// Version 14: the city view's "Go there". On foot: you are there. In a car: you and the car are there.
+	public void TravelTo(Vector3 spot)
+	{
+		Vector3 to = new Vector3(spot.x, 0, spot.z);
+		if (InCar)
+		{
+			Gps gps = GetComponent<Gps>();
+			Vector3 road = gps != null && to.x < gps.gridStart + (gps.nodesX - 1) * gps.gridStep + 10f ? gps.SnapToRoad(to) : to;
+			CurrentCar.Teleport(road + Vector3.up * 0.3f, 90f);
+			cameraRig.SetYaw(90f);
+		}
+		else if (!InVehicle)
+		{
+			player.Teleport(to + Vector3.up * 0.05f, player.transform.eulerAngles.y);
+			cameraRig.SetYaw(player.transform.eulerAngles.y);
+		}
 	}
 
 	// V: look from inside the car / from behind the car
@@ -390,7 +446,13 @@ public class TosakanaGame : MonoBehaviour
 
 	public void AddMoney(int amount)
 	{
+		int rankBefore = Respect.Rank(GameStats.Now.moneyEarned);
 		Money += amount;
+		if (amount > 0) GameStats.Now.moneyEarned += amount;
+		int rank = Respect.Rank(GameStats.Now.moneyEarned);
+		// Version 15: the respect ladder (Mokonzi has its own big moment below)
+		if (rank > rankBefore && Respect.Names[rank] != "Mokonzi ya Kinshasa")
+			ShowBig("NEW RANK: " + Respect.Names[rank].ToUpper(), "Respect in the streets of Kin  ·  " + Respect.Next(GameStats.Now.moneyEarned), new Color(0.6f, 0.9f, 1f), 4f);
 		if (!GoalReached && Money >= goalMoney)
 		{
 			GoalReached = true;
@@ -414,7 +476,7 @@ public class TosakanaGame : MonoBehaviour
 	{
 		moneyText.text = "$" + Money.ToString("N0");
 		if (goalText != null)
-			goalText.text = GoalReached ? "Mokonzi ya Kinshasa ♛" : "Goal: $" + Money.ToString("N0") + " / $" + goalMoney.ToString("N0") + "  (become the King of Kinshasa)";
+			goalText.text = GoalReached ? "Mokonzi ya Kinshasa ♛" + (Respect.Next(GameStats.Now.moneyEarned) != "" ? "  ·  next: " + Respect.Next(GameStats.Now.moneyEarned) : "") : "Goal: $" + Money.ToString("N0") + " / $" + goalMoney.ToString("N0") + "  (become the King of Kinshasa)";
 		zoneText.text = missions.ZoneName(Focus.position);
 
 		if (InPlane)

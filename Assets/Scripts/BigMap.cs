@@ -9,7 +9,8 @@ using UnityEngine.UI;
 public class BigMap : MonoBehaviour
 {
 	public static BigMap Instance { get; private set; }
-	public static bool IsOpenNow { get { return Instance != null && Instance.IsOpen; } }
+	// true while the big map or the city view (C) is open: the game keys and mouse are theirs then
+	public static bool IsOpenNow { get { return (Instance != null && Instance.IsOpen) || CityView.IsOpenNow || PauseMenu.IsOpenNow; } }
 
 	public static bool HasWaypoint { get; private set; }
 	public static Vector3 Waypoint { get; private set; }
@@ -114,7 +115,7 @@ public class BigMap : MonoBehaviour
 			return;
 		if (!IsOpen)
 		{
-			if (game.IsPlaying && Input.GetKeyDown(KeyCode.Tab))
+			if (game.IsPlaying && !CityView.IsOpenNow && !PauseMenu.IsOpenNow && Input.GetKeyDown(KeyCode.Tab))
 				Open();
 			ArrivedAtWaypoint(game);
 			return;
@@ -187,6 +188,7 @@ public class BigMap : MonoBehaviour
 	public void Close()
 	{
 		IsOpen = false;
+		PauseMenu.EscUsedFrame = Time.frameCount;
 		panel.SetActive(false);
 		mapCam.enabled = false;
 		Time.timeScale = 1f;

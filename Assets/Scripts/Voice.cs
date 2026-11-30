@@ -136,6 +136,7 @@ public class VoiceSpeaker : MonoBehaviour
 	{
 		source.Stop();
 		source.clip = clip;
+		source.volume = GameSettings.Voices;   // Version 15: the Voices setting
 		source.Play();
 		Voice.Talking = this;
 		Voice.QuietUntil = Time.time + clip.length + 0.4f;   // a short pause between voices

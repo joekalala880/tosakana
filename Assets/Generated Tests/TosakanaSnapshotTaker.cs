@@ -26,6 +26,17 @@ public class TosakanaSnapshotTaker : MonoBehaviour
 
 		yield return new WaitForSeconds(1f);
 		Save(cam, rt, folder, "1_title");
+		// Version 14: the "Your look" screen with a woman in a pagne dress
+		Appearance.Set(new LookChoice { woman = true, skin = 2, hair = Appearance.HeadWrap, outfit = PlayerLooks.Pagne });
+		game.GetComponent<LookScreen>().Refresh();
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "45_your_look_woman_pagne");
+		Appearance.Set(new LookChoice { woman = false, skin = 4, hair = Appearance.Afro, outfit = PlayerLooks.Street });
+		game.GetComponent<LookScreen>().Refresh();
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "46_your_look_man_afro_street");
+		Appearance.ResetToDefault();
+		game.GetComponent<LookScreen>().Refresh();
 
 		game.StartGame();
 		yield return new WaitForSeconds(0.3f);
@@ -409,6 +420,47 @@ public class TosakanaSnapshotTaker : MonoBehaviour
 		yield return new WaitForSecondsRealtime(0.4f);
 		Save(cam, rt, folder, "40_big_map");
 		big.Close();
+
+		// Version 14: your look, the pins, the billboards, the city view
+		missions.CancelForTest();
+		BigMap.ClearWaypoint();
+		game.player.Teleport(new Vector3(-110f, 0.05f, -196f), 180f);   // the south street, looking at a billboard
+		rig.SetYaw(180f);
+		rig.SetPitch(4f);
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "41_billboard_and_toy_colors");
+		game.player.Teleport(new Vector3(30f, 0.05f, -22.6f), 0f);
+		rig.SetYaw(20f);
+		rig.SetPitch(-2f);
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, "42_emoji_pins_over_kinshasa");
+		CityView view = CityView.Instance;
+		view.Open();
+		yield return new WaitForSecondsRealtime(0.3f);
+		Save(cam, rt, folder, "43_city_view");
+		view.ShowCard(PlacePins.Instance.Find("Matonge"));
+		yield return new WaitForSecondsRealtime(0.2f);
+		Save(cam, rt, folder, "44_city_view_card_matonge");
+		view.Close();
+		yield return null;
+
+		// Version 15: the pause menu
+		PauseMenu menu = PauseMenu.Instance;
+		menu.Open();
+		yield return null;
+		Save(cam, rt, folder, "47_pause_menu");
+		menu.Show("settings");
+		yield return null;
+		Save(cam, rt, folder, "48_settings");
+		SaveSystem.Save(1);
+		menu.ShowSlots(true);
+		yield return null;
+		Save(cam, rt, folder, "49_save_slots");
+		menu.Show("stats");
+		yield return null;
+		Save(cam, rt, folder, "50_stats");
+		menu.Close();
+		SaveSystem.Delete(1);
 		Finished = true;
 	}
 

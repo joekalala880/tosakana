@@ -16,8 +16,8 @@ public class DayNight : MonoBehaviour
 	public float Darkness { get; private set; }   // 0 = full day, 1 = deep night
 	public float WindowGlow { get { return Shader.GetGlobalFloat("_TosakanaNight"); } }
 
-	static readonly Color daySky = new Color(0.62f, 0.68f, 0.8f), nightSky = new Color(0.08f, 0.1f, 0.2f);
-	static readonly Color dayFog = new Color(0.78f, 0.82f, 0.86f), duskFog = new Color(0.95f, 0.6f, 0.4f), nightFog = new Color(0.05f, 0.06f, 0.12f);
+	static readonly Color daySky = new Color(0.66f, 0.72f, 0.84f), nightSky = new Color(0.08f, 0.1f, 0.2f);
+	static readonly Color dayFog = new Color(0.82f, 0.89f, 0.96f), duskFog = new Color(0.95f, 0.6f, 0.4f), nightFog = new Color(0.05f, 0.06f, 0.12f);
 	static readonly Color daySun = new Color(1f, 0.95f, 0.84f), duskSun = new Color(1f, 0.55f, 0.3f), moon = new Color(0.55f, 0.65f, 1f);
 
 	void Start()
@@ -65,7 +65,7 @@ public class DayNight : MonoBehaviour
 				float yaw = -90f + (hour - 6f) / 12f * 180f;              // from the east in the morning to the west at night
 				sun.transform.rotation = Quaternion.Euler(elevation, yaw, 0);
 				sun.color = Color.Lerp(duskSun, daySun, Mathf.Clamp01(e * 2.5f));
-				sun.intensity = Mathf.Lerp(0.3f, 1.15f, Mathf.Clamp01(e * 2f));
+				sun.intensity = Mathf.Lerp(0.3f, 1.1f, Mathf.Clamp01(e * 2f));
 			}
 			else
 			{
@@ -76,8 +76,8 @@ public class DayNight : MonoBehaviour
 		}
 		float sunset = sunsetGlow;
 		RenderSettings.ambientSkyColor = Color.Lerp(daySky, nightSky, Darkness);
-		RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.55f, 0.55f, 0.52f), new Color(0.07f, 0.08f, 0.14f), Darkness);
-		RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.36f, 0.33f, 0.28f), new Color(0.04f, 0.04f, 0.06f), Darkness);
+		RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.58f, 0.6f, 0.57f), new Color(0.07f, 0.08f, 0.14f), Darkness);
+		RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.4f, 0.38f, 0.33f), new Color(0.04f, 0.04f, 0.06f), Darkness);
 		Color fog = Color.Lerp(dayFog, nightFog, Darkness);
 		RenderSettings.fogColor = Color.Lerp(fog, duskFog, sunset * (1f - Darkness * 0.7f));
 		Camera cam = Camera.main;

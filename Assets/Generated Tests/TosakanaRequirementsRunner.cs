@@ -36,6 +36,41 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		Check("City is built (" + buildings + " buildings, " + CarController.All.Count + " cars, " + missions.places.Length + " places)",
 			buildings > 450 && CarController.All.Count >= 40 && missions.places.Length == 22);
 
+		// ---- Version 14: the "Your look" screen ----
+		LookScreen look = game.GetComponent<LookScreen>();
+		Appearance you14 = player.GetComponent<Appearance>();
+		Check("Title = the \"Your look\" screen: you stand on a stage, the camera looks at you", look != null && look.stage.activeSelf &&
+			Vector3.Distance(rig.transform.position, player.transform.position) < 6f && HasText(game.titlePanel, "Your look") && HasText(game.titlePanel, "ENTER KINSHASA"));
+		look.womanButton.onClick.Invoke();
+		yield return null;
+		Check("Woman: braids, earrings, no beard, lipstick (" + Appearance.Describe(Appearance.Current) + ")", Appearance.Current.woman && you14.HairShowing(Appearance.Braids) &&
+			FindDeep(player.transform, "Earring").gameObject.activeSelf && !FindDeep(player.transform, "Beard").gameObject.activeSelf &&
+			FindDeep(player.transform, "Lips").GetComponent<Renderer>().sharedMaterial.name == "Lipstick");
+		look.skinButtons[0].onClick.Invoke();
+		yield return null;
+		Check("Skin color 1 goes on the face and hands", Close(you14.SkinColor, Appearance.SkinColors[0]) && Close(FindDeep(player.transform, "Skin").GetComponent<Renderer>().sharedMaterial.color, Appearance.SkinColors[0]));
+		look.hairButtons[Appearance.Afro].onClick.Invoke();
+		yield return null;
+		Check("Afro hair (and the hat makes room for it)", you14.HairShowing(Appearance.Afro) && !you14.HairShowing(Appearance.Braids) && !FindDeep(player.transform, "Hat").gameObject.activeSelf);
+		look.outfitButtons[PlayerLooks.Pagne].onClick.Invoke();
+		yield return null;
+		PlayerLooks looks14 = player.GetComponent<PlayerLooks>();
+		Check("Pagne for a woman = a long wax dress (" + looks14.TopMaterial + ")", looks14.outfit == PlayerLooks.Pagne && looks14.TopMaterial == "Wax Pagne" &&
+			FindDeep(player.transform, "Pagne Dress").gameObject.activeSelf);
+		look.manButton.onClick.Invoke();
+		yield return null;
+		Check("Man in the pagne: a wax shirt, no dress, the beard is back", !Appearance.Current.woman && !FindDeep(player.transform, "Pagne Dress").gameObject.activeSelf &&
+			FindDeep(player.transform, "Beard").gameObject.activeSelf && looks14.TopMaterial == "Wax Pagne");
+		look.surpriseButton.onClick.Invoke();
+		yield return null;
+		Check("Surprise me = a random look (" + look.summary.text + ")", look.summary.text.Length > 10);
+		float lookYaw = player.transform.eulerAngles.y;
+		yield return new WaitForSeconds(0.3f);
+		Check("Your character turns on the stage", Mathf.Abs(Mathf.DeltaAngle(lookYaw, player.transform.eulerAngles.y)) > 0.5f);
+		Appearance.ResetToDefault();
+		look.Refresh();
+		yield return null;
+
 		game.StartGame();
 		yield return null;
 		Check("Enter starts the game, first job: Grand Marché -> Gombe", game.IsPlaying && game.hud.activeSelf && !game.titlePanel.activeSelf &&
@@ -826,7 +861,9 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		yield return new WaitForSeconds(0.8f);
 		taxi.testThrottle = 0;
 		taxi.testBrake = true;
-		Check("Driving from inside: the camera moves with the car", Vector3.Distance(rig.transform.position, taxi.transform.TransformPoint(rig.driverEyes)) < 0.05f);
+		// the camera follows in LateUpdate, so it can be one frame of driving behind
+		float oneFrame = Mathf.Abs(taxi.Speed) * Time.deltaTime * 1.5f;
+		Check("Driving from inside: the camera moves with the car", Vector3.Distance(rig.transform.position, taxi.transform.TransformPoint(rig.driverEyes)) < 0.05f + oneFrame);
 		yield return new WaitForSeconds(0.8f);
 		taxi.testBrake = false;
 		game.ToggleInsideView();
@@ -903,7 +940,10 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		game.ToggleCar();
 		yield return null;
 		game.ChangeClothes();
-		Check("O again = back in the sapeur suit", !looks.street && FindDeep(player.transform, "Hat").gameObject.activeSelf);
+		yield return null;
+		Check("O again = the pagne (wax shirt) (" + looks.TopMaterial + ")", looks.outfit == PlayerLooks.Pagne && looks.TopMaterial == "Wax Pagne");
+		game.ChangeClothes();
+		Check("O again = back in the sapeur suit", !looks.street && looks.outfit == PlayerLooks.Sapeur && FindDeep(player.transform, "Hat").gameObject.activeSelf);
 
 		// ================= Version 12: real bodies and faces, better fights, street fights, kuluna, the ring =================
 		if (game.InVehicle) game.LeaveVehicle();
@@ -1003,7 +1043,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		// Street fights
 		StreetFights sf = game.GetComponent<StreetFights>();
 		sf.Stop();
-		var walkers = Pedestrian.All.FindAll(p => p.role == Pedestrian.Role.Normal && p.CurrentMood == Pedestrian.Mood.Walk && !p.IsDown && !p.carriesBasin && !p.cheering);
+		var walkers = Pedestrian.All.FindAll(p => p.role == Pedestrian.Role.Normal && p.CurrentMood == Pedestrian.Mood.Walk && !p.IsDown && !p.carriesBasin && !p.cheering && !p.hangOut && !p.Crossing && !p.Talking);
 		Pedestrian fa = walkers[0], fb = walkers[1], fan1 = walkers[2];
 		Vector3 spotSF = player.transform.position + new Vector3(0, 0, 0);
 		player.Teleport(spotSF + new Vector3(-12f, 0, 0), 90f);
@@ -1201,8 +1241,125 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		Check("Get there: the waypoint goes away", !BigMap.HasWaypoint);
 		player.Teleport(new Vector3(8f, 0.05f, -22.6f), 90f);
 
+		// ================= Version 14: the toy-city look, emoji pins, billboards, the city view =================
+		if (game.InVehicle) game.LeaveVehicle();
+		pm.ResetWanted();
+		missions.CancelForTest();
+		BigMap.ClearWaypoint();
+		Material side = FindDeep(GameObject.Find("City").transform, "Sidewalk").GetComponent<Renderer>().sharedMaterial;
+		Material river = FindDeep(GameObject.Find("City").transform, "Water").GetComponent<Renderer>().sharedMaterial;
+		Check("Bright toy-city colors: pale green blocks, blue river", side.color.g > side.color.r + 0.08f && side.color.g > 0.7f && river.color.b > river.color.r + 0.3f);
+		PlacePins pins = PlacePins.Instance;
+		int withIcon = 0;
+		foreach (PlacePins.Pin p in pins.pins) if (p.icon != null && p.root != null) withIcon++;
+		Check("Emoji pins over the places (" + pins.pins.Length + " pins, " + withIcon + " with an emoji)", pins.pins.Length >= 26 && withIcon == pins.pins.Length &&
+			pins.Find("Matonge") >= 0 && pins.Find("Aéroport de N'djili") >= 0 && pins.Find("Ring ya Kin") >= 0 && pins.Find("Grand Marché") >= 0);
+		yield return new WaitForSeconds(0.2f);
+		Transform matongePin = pins.pins[pins.Find("Matonge")].root;
+		Check("The pins float in the sky and turn to face you", matongePin.gameObject.activeSelf && matongePin.position.y > 15f &&
+			Quaternion.Angle(matongePin.rotation, Camera.main.transform.rotation) < 1f);
+		BillboardAds ads = game.GetComponent<BillboardAds>();
+		string ad0 = ads.titles[0].text;
+		ads.Next();
+		Check("Billboards around the city (" + ads.titles.Length + "), the ads change (\"" + ad0 + "\" -> \"" + ads.titles[0].text + "\")",
+			ads.titles.Length >= 8 && ad0.Length > 0 && ads.titles[0].text != ad0 && ads.lines[0].text.Length > 0);
+		Check("FLEUVE CONGO is written on the water", GameObject.Find("Fleuve Congo Text") != null && GameObject.Find("Fleuve Congo Text").GetComponent<Text>().text.Contains("C O N G O"));
+
+		CityView view = CityView.Instance;
+		Vector3 camBefore = Camera.main.transform.position;
+		Check("C = the city view from the sky (the game waits)", view.Open() && view.IsOpen && Time.timeScale == 0f && Camera.main.transform.position.y > 100f && pins.bigMode && BigMap.IsOpenNow);
+		yield return null;
+		int pick = view.PinAtScreen(view.PinScreenPoint(pins.Find("Matonge")));
+		view.ShowCard(pick);
+		Check("Click a pin: a card about the place (\"" + view.cardTitle.text + "\": " + view.cardInfo.text + ")", pick == pins.Find("Matonge") && view.card.activeSelf && view.cardTitle.text == "Matonge" && view.cardIcon.texture != null);
+		view.GoThere();
+		yield return null;
+		Vector3 matongeGo = pins.pins[pins.Find("Matonge")].goTo;
+		Check("Go there: you walk out in Matonge (" + Flat(player.transform.position - matongeGo).ToString("0.0") + " m)", !view.IsOpen && Time.timeScale == 1f && Flat(player.transform.position - matongeGo) < 2f && !pins.bigMode);
+		CarController ride14 = null;
+		foreach (CarController c in CarController.All) if (!c.HasDriver && c.GetComponent<TrafficDriver>() == null) { ride14 = c; break; }
+		if (ride14 == null) ride14 = taxi;
+		player.Teleport(ride14.transform.position - ride14.transform.right * 2.4f, 90f);
+		yield return null;
+		game.ToggleCar();
+		yield return null;
+		view.Open();
+		yield return null;
+		view.ShowCard(pins.Find("Gombe"));
+		view.GoThere();
+		yield return new WaitForSeconds(0.2f);
+		Vector3 gombeGo = pins.pins[pins.Find("Gombe")].goTo;
+		Check("In a car: Go there takes you and the car to a street in Gombe (" + Flat(game.CurrentCar.transform.position - gombeGo).ToString("0") + " m)", game.InCar && Flat(game.CurrentCar.transform.position - gombeGo) < 45f);
+		view.Open();
+		yield return null;
+		view.ShowCard(pins.Find("Stade des Martyrs"));
+		view.PutWaypoint();
+		Check("Waypoint button: the purple GPS line goes to the Stade des Martyrs", BigMap.HasWaypoint && Flat(BigMap.Waypoint - pins.pins[pins.Find("Stade des Martyrs")].goTo) < 1f && !view.IsOpen);
+		BigMap.ClearWaypoint();
+		game.LeaveVehicle();
+		yield return null;
+		player.Teleport(new Vector3(8f, 0.05f, -22.6f), 90f);
+
+		// ================= Version 15: save and load, the pause menu, settings, stats, the respect ladder =================
+		for (int sl = 0; sl < SaveSystem.Slots; sl++) SaveSystem.Delete(sl);
+		PauseMenu menu = PauseMenu.Instance;
+		menu.Open();
+		yield return null;
+		Check("Esc = the pause menu: the game waits (" + menu.rankText.text.Split('\n')[0] + ")", menu.IsOpen && Time.timeScale == 0f && BigMap.IsOpenNow && menu.mainPage.activeSelf && menu.rankText.text.Length > 3);
+		menu.Show("settings");
+		menu.ChangeSetting(0, -1);
+		menu.ChangeSetting(3, +1);
+		menu.ChangeSetting(4, +1);
+		Check("Settings: music " + menu.settingValues[0].text + ", mouse " + menu.settingValues[3].text + ", invert Y " + menu.settingValues[4].text,
+			Mathf.Approximately(GameSettings.Music, 0.9f) && Mathf.Approximately(GameSettings.Mouse, 1.1f) && GameSettings.InvertY && menu.settingValues[0].text == "90%");
+		GameSettings.ResetToDefault();
+		menu.Show("stats");
+		Check("Stats: " + GameStats.Now.missionsPassed + " missions, $" + GameStats.Now.moneyEarned + " earned, " + GameStats.Now.metersOnFoot.ToString("0") + " m walked, " + GameStats.Now.secondsPlayed.ToString("0") + " s played",
+			GameStats.Now.missionsPassed >= 1 && GameStats.Now.moneyEarned > 0 && GameStats.Now.metersOnFoot > 10f && GameStats.Now.secondsPlayed > 10f && menu.statsText.text.Contains("Missions passed"));
+		menu.ShowSlots(false);
+		Check("Load page: empty slots can't be loaded", !menu.slotButtons[1].interactable && menu.slotTexts[1].text.Contains("empty"));
+		menu.Close();
+		yield return null;
+		Check("Resume: the game goes on", !menu.IsOpen && Time.timeScale == 1f && !BigMap.IsOpenNow);
+
+		// Save, change everything, load it back
+		player.Teleport(new Vector3(58f, 0.05f, -94.6f), 45f);   // Lemba
+		yield return null;
+		int moneySaved = game.Money;
+		LookChoice lookSaved = new LookChoice { woman = true, skin = 1, hair = Appearance.Afro, outfit = PlayerLooks.Street };
+		Appearance.Set(lookSaved);
+		game.GetComponent<DayNight>().SetHour(15f);
+		bool saved = SaveSystem.Save(1);
+		SaveData sd = SaveSystem.Read(1);
+		Check("Save game: slot 1 = \"" + (sd != null ? sd.Summary().Split('\n')[0] : "") + "\"", saved && sd != null && sd.money == moneySaved && sd.place == "Lemba" && sd.look.woman);
+		game.AddMoney(777);
+		Appearance.ResetToDefault();
+		player.Teleport(new Vector3(8f, 0.05f, -22.6f), 90f);
+		game.GetComponent<DayNight>().SetHour(22f);
+		yield return null;
+		bool loaded = SaveSystem.Load(1);
+		yield return null;
+		Check("Load game: money, place, look and time of day come back ($" + game.Money + ", " + game.zoneText.text + ")", loaded && game.Money == moneySaved &&
+			Flat(player.transform.position - new Vector3(58f, 0, -94.6f)) < 1f && Appearance.Current.woman && Appearance.Current.hair == Appearance.Afro &&
+			Mathf.Abs(game.GetComponent<DayNight>().hour - 15f) < 0.1f && game.IsPlaying);
+		menu.AutoSave();
+		Check("Autosave: the game saves by itself (" + menu.toast.text + ")", SaveSystem.Exists(0) && SaveSystem.Latest() >= 0 && menu.toast.text.Contains("Autosave"));
+		menu.ShowSlots(true);
+		Check("Save page: you can't save over the autosave, the other slots are free", !menu.slotButtons[0].interactable && menu.slotButtons[2].interactable);
+		menu.Close();
+		Appearance.ResetToDefault();
+
+		// The game does not end at $25,000
+		Check("The respect ladder: " + string.Join(" → ", Respect.Names), Respect.Rank(0) == 0 && Respect.Name(25000) == "Mokonzi ya Kinshasa" && Respect.Next(25000).StartsWith("Nkolo ya Kin") && Respect.Next(200000) == "");
+		Check("After $25,000 the game goes on, with a next goal (\"" + game.goalText.text + "\")", game.IsPlaying && (!game.GoalReached || game.goalText.text.Contains("next:")));
+		Check("Title screen has Continue (shows when there is a save)", game.GetComponent<LookScreen>().continueButton != null);
+		for (int sl = 0; sl < SaveSystem.Slots; sl++) SaveSystem.Delete(sl);
+		player.Teleport(new Vector3(8f, 0.05f, -22.6f), 90f);
+
 		Debug.Log("TOSAKANA-CHECK DONE: " + passed + " passed, " + failed + " failed");
 	}
+
+	static bool Close(Color a, Color b) { return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.02f; }
 
 	void Check(string name, bool ok)
 	{

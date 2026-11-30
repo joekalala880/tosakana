@@ -48,11 +48,12 @@ before time runs out. Every job pays money.
 | Q | fists / pistol |
 | V | view from inside the car / from behind |
 | N | next radio station (in a car) |
-| O | change clothes: sapeur suit / street look |
+| O | change clothes: sapeur suit / street look / pagne |
+| C | city view: all of Kinshasa from the sky, click a pin to go there |
 | Tab | big map (click = waypoint, right click = remove, wheel = zoom) |
 | M | show the mission card again |
 | In a plane | W/S speed · A/D turn · ↑ or Space climb · ↓ or C dive |
-| Esc | free the mouse (click to take it back) |
+| Esc | pause menu: save, load, settings, stats |
 
 ## Version 1 has
 - Walking and running with a third-person camera
@@ -154,9 +155,26 @@ before time runs out. Every job pays money.
 - **Waypoint**: click on the big map to put a purple waypoint. It shows on the mini-map, and the arrow takes you there when you have no mission
 - **GPS**: a line on the roads of the mini-map shows the way: yellow to your mission, purple to your waypoint
 
+## Version 14 adds: a toy-city look, emoji pins, billboards and your own look 🎨📍
+- **Your look**: before you enter Kinshasa you choose **man or woman**, your **skin** (6 colors), your **hair** (short, afro, braids, head wrap, bald) and your **clothes** (sapeur suit, street, pagne). "Surprise me" picks for you. Drag your character to turn them. The game remembers your look
+- **Pagne**: a wax-print outfit: a long dress for a woman, a wax shirt for a man
+- **Bright toy-city colors**: pale green blocks, light streets, a blue river, soft shadows
+- **Emoji pins** float over every place: 🇨🇩 Place du 30 Juin, 🥊 the ring, 🧺 Grand Marché, 🏟️ Stade des Martyrs, ✈️ the airport, 🎷 Matonge, 🍲 Ngiri-Ngiri, ⛪ Selembao...
+- **City view (C)**: Kinshasa from the sky. Drag to move, wheel to zoom, click a pin: a card tells you about the place, then **Go there** (on foot or in your car) or **Waypoint**
+- **Billboards** around the city with ads made for the game (they change every few seconds), and **FLEUVE CONGO** written on the water
+
+## Version 15 adds: save and load, the pause menu, settings and the respect ladder 💾
+- **Esc = pause menu**: Resume, Save game, Load game, Settings, Stats, Back to the title
+- **3 save slots + an autosave** (every 3 minutes and after each mission). **Continue** on the title screen loads your newest save
+- **Settings**: music, effects and voice volume, mouse speed, invert mouse Y, graphics (Low / Medium / High). Remembered for next time
+- **Stats**: missions passed, money earned, fights won, cars stolen, times busted, km walked and driven, time played
+- **The game doesn't end at $25,000**: the respect ladder goes Mwana ya Kin → Bilenge ya Kin → Yaya ya quartier → Mokonzi ya Kinshasa → Nkolo ya Kin → Legend of Kin
+- The full plan for the big open-world game is in [Docs/ROADMAP.md](Docs/ROADMAP.md)
+
 ## How to open
 Open the folder in Unity Hub (Unity 2022.3). The game is in `Assets/Scenes/Main.unity`. Press ▶ Play.
 To rebuild the city: **Tools → Tosakana → Build City**.
 
 ## Credits
 Game design: Joel Kalala. Built with help from Claude (AI assistant).
+Emoji pictures: [Twemoji](https://github.com/jdecked/twemoji) by Twitter, Inc. and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (in `Assets/Textures/Pins`).

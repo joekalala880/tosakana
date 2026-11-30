@@ -168,6 +168,8 @@ public static partial class CityBuilder
 		KulunaSpots(gameGo, places);
 		FightRing(gameGo);
 		MakeGps(gameGo);
+		MakePins(gameGo, places);   // Version 14: emoji pins, billboards, FLEUVE CONGO on the water
+		Billboards(gameGo);
 
 		MakeMarker(missions);
 		MakeTargetArrow(gameGo);
@@ -200,17 +202,17 @@ public static partial class CityBuilder
 		Texture2D flag = SaveTexture(FlagTexture(), "Assets/Textures/DRCFlag.asset");
 		starTexture = SaveTexture(StarTexture(), "Assets/Textures/Star.asset");
 
-		asphalt = Mat("Asphalt", new Color(0.36f, 0.36f, 0.38f), 0.1f);
+		asphalt = Mat("Asphalt", new Color(0.4f, 0.42f, 0.47f), 0.1f);   // Version 14: bright toy-city colors
 		asphalt.mainTexture = noise;
 		asphalt.mainTextureScale = new Vector2(280, 280);
-		sidewalk = Mat("Sidewalk", new Color(0.72f, 0.7f, 0.66f), 0.1f);
-		grass = Mat("Grass", new Color(0.33f, 0.55f, 0.22f), 0.05f);
-		sand = Mat("Sand", new Color(0.78f, 0.68f, 0.5f), 0.05f);
-		water = Mat("River", new Color(0.75f, 0.8f, 0.72f), 0.35f);
+		sidewalk = Mat("Sidewalk", new Color(0.64f, 0.76f, 0.52f), 0.05f);
+		grass = Mat("Grass", new Color(0.42f, 0.68f, 0.32f), 0.05f);
+		sand = Mat("Sand", new Color(0.86f, 0.77f, 0.56f), 0.05f);
+		water = Mat("River", new Color(0.42f, 0.7f, 0.95f), 0.45f);
 		water.mainTexture = waterTex;
 		water.mainTextureScale = new Vector2(30, 20);
 		concrete = Mat("Concrete", new Color(0.8f, 0.78f, 0.74f), 0.1f);
-		roofMat = Mat("Roof", new Color(0.32f, 0.3f, 0.3f), 0.1f);
+		roofMat = Mat("Roof", new Color(0.48f, 0.46f, 0.5f), 0.1f);
 		rust = Mat("Tin Roof Rust", new Color(0.55f, 0.32f, 0.2f), 0.35f);
 		leopardsBlue = Mat("Leopards Blue", new Color(0.0f, 0.55f, 0.95f), 0.3f);
 		jeans = Mat("Jeans", new Color(0.18f, 0.28f, 0.5f), 0.15f);
@@ -218,8 +220,8 @@ public static partial class CityBuilder
 		PeopleMaterials();
 		metal = Mat("Metal", new Color(0.55f, 0.62f, 0.68f), 0.4f);
 		darkMetal = Mat("DarkMetal", new Color(0.28f, 0.33f, 0.4f), 0.3f);
-		trunk = Mat("PalmTrunk", new Color(0.5f, 0.38f, 0.25f), 0.1f);
-		leaf = Mat("PalmLeaf", new Color(0.2f, 0.5f, 0.15f), 0.15f);
+		trunk = Mat("PalmTrunk", new Color(0.62f, 0.46f, 0.3f), 0.1f);
+		leaf = Mat("PalmLeaf", new Color(0.26f, 0.66f, 0.3f), 0.15f);
 		white = Mat("White", Color.white, 0.3f);
 		black = Mat("Black", new Color(0.06f, 0.06f, 0.06f), 0.3f);
 		glass = Mat("CarGlass", new Color(0.12f, 0.17f, 0.22f), 0.9f);
@@ -237,8 +239,8 @@ public static partial class CityBuilder
 		shirt = Mat("Shirt", new Color(0.0f, 0.45f, 0.9f), 0.2f);
 		pants = Mat("Pants", new Color(0.15f, 0.15f, 0.2f), 0.2f);
 		hair = Mat("Hair", new Color(0.04f, 0.03f, 0.03f), 0.2f);
-		fieldMat = Mat("Field", new Color(0.25f, 0.6f, 0.25f), 0.05f);
-		farBank = Mat("FarBank", new Color(0.25f, 0.42f, 0.22f), 0.05f);
+		fieldMat = Mat("Field", new Color(0.45f, 0.78f, 0.38f), 0.05f);
+		farBank = Mat("FarBank", new Color(0.5f, 0.72f, 0.45f), 0.05f);
 		lightMat = Unlit("Headlight", new Color(1f, 1f, 0.85f));
 		tailMat = Unlit("Taillight", new Color(0.9f, 0.05f, 0.05f));
 		mapPlayer = Unlit("MapPlayer", Color.white);
@@ -310,6 +312,8 @@ public static partial class CityBuilder
 			Mat("Cassava", new Color(0.55f, 0.38f, 0.22f), 0.2f),
 		};
 
+		LookMaterials();
+
 		slippery = SaveAsset(new PhysicMaterial("Slippery") { dynamicFriction = 0, staticFriction = 0, frictionCombine = PhysicMaterialCombine.Minimum, bounciness = 0 },
 			"Assets/Materials/Slippery.physicMaterial");
 	}
@@ -332,20 +336,20 @@ public static partial class CityBuilder
 		sun.name = "Sun";
 		sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
 		sun.color = new Color(1f, 0.95f, 0.84f);
-		sun.intensity = 1.15f;
+		sun.intensity = 1.1f;
 		sun.shadows = LightShadows.Soft;
-		sun.shadowStrength = 0.75f;
+		sun.shadowStrength = 0.5f;
 		// Soft fill light from the sky and the ground, so the shady side of buildings is not black
 		RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-		RenderSettings.ambientSkyColor = new Color(0.62f, 0.68f, 0.8f);
-		RenderSettings.ambientEquatorColor = new Color(0.55f, 0.55f, 0.52f);
-		RenderSettings.ambientGroundColor = new Color(0.36f, 0.33f, 0.28f);
+		RenderSettings.ambientSkyColor = new Color(0.66f, 0.72f, 0.84f);
+		RenderSettings.ambientEquatorColor = new Color(0.58f, 0.6f, 0.57f);
+		RenderSettings.ambientGroundColor = new Color(0.4f, 0.38f, 0.33f);
 		RenderSettings.reflectionIntensity = 0.5f;
 		RenderSettings.fog = true;
 		RenderSettings.fogMode = FogMode.Linear;
-		RenderSettings.fogStartDistance = 200f;
-		RenderSettings.fogEndDistance = 1100f;
-		RenderSettings.fogColor = new Color(0.78f, 0.82f, 0.86f);
+		RenderSettings.fogStartDistance = 320f;
+		RenderSettings.fogEndDistance = 1400f;
+		RenderSettings.fogColor = new Color(0.82f, 0.89f, 0.96f);
 		QualitySettings.shadowDistance = 160f;
 	}
 
@@ -1036,7 +1040,7 @@ public static partial class CityBuilder
 	}
 
 	// fontSize is in canvas units; "scale" is meters per unit (0.01 = 100 units per meter). Big signs use a bigger scale.
-	static void WorldText(Transform parent, string value, Vector3 localPos, Quaternion localRot, float width, float height, int fontSize, Color color, float scale = 0.01f)
+	static Text WorldText(Transform parent, string value, Vector3 localPos, Quaternion localRot, float width, float height, int fontSize, Color color, float scale = 0.01f)
 	{
 		GameObject go = new GameObject("Text", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
 		go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
@@ -1060,6 +1064,7 @@ public static partial class CityBuilder
 		text.color = color;
 		text.horizontalOverflow = HorizontalWrapMode.Overflow;
 		text.raycastTarget = false;
+		return text;
 	}
 
 	// ---------- Cars ----------
@@ -1229,6 +1234,7 @@ public static partial class CityBuilder
 		looks.swap = swap.ToArray();
 		looks.sapeurMats = sapMats.ToArray();
 		looks.streetMats = strMats.ToArray();
+		LookParts(p, h, looks);   // Version 14: hair styles, earrings, the pagne
 		Part(b.leftElbow.gameObject, PrimitiveType.Cube, gold, new Vector3(0, -0.235f, 0), new Vector3(0.11f, 0.04f, 0.11f)).name = "Gold Watch";
 
 		// The pistol in the right hand (hidden until you press Q)
@@ -1258,7 +1264,8 @@ public static partial class CityBuilder
 		List<GameObject> sap = new List<GameObject>(), str = new List<GameObject>();
 		sap.Add(Part(you, PrimitiveType.Capsule, jacket, new Vector3(x, 1.42f, -0.35f), new Vector3(0.46f, 0.3f, 0.32f)));
 		sap.Add(Part(you, PrimitiveType.Cube, yellow, new Vector3(x, 1.45f, -0.18f), new Vector3(0.05f, 0.22f, 0.02f)));
-		Part(you, PrimitiveType.Sphere, skin, new Vector3(x, 1.64f, -0.33f), Vector3.one * 0.26f);
+		Renderer seatedHead = Part(you, PrimitiveType.Sphere, skin, new Vector3(x, 1.64f, -0.33f), Vector3.one * 0.26f).GetComponent<Renderer>();
+		List<Renderer> bareArms = new List<Renderer>();
 		sap.Add(Part(you, PrimitiveType.Cube, black, new Vector3(x, 1.67f, -0.21f), new Vector3(0.22f, 0.05f, 0.04f)));
 		sap.Add(Part(you, PrimitiveType.Cylinder, hat, new Vector3(x, 1.75f, -0.33f), new Vector3(0.4f, 0.012f, 0.4f)));
 		sap.Add(Part(you, PrimitiveType.Cylinder, hat, new Vector3(x, 1.8f, -0.33f), new Vector3(0.24f, 0.05f, 0.24f)));
@@ -1266,7 +1273,9 @@ public static partial class CityBuilder
 		foreach (float ax in new[] { -0.62f, -0.28f })
 		{
 			sap.Add(Part(you, PrimitiveType.Cube, jacket, new Vector3(ax, 1.42f, -0.05f), new Vector3(0.1f, 0.1f, 0.45f)));
-			str.Add(Part(you, PrimitiveType.Cube, skin, new Vector3(ax, 1.42f, -0.05f), new Vector3(0.09f, 0.09f, 0.45f)));
+			GameObject arm = Part(you, PrimitiveType.Cube, skin, new Vector3(ax, 1.42f, -0.05f), new Vector3(0.09f, 0.09f, 0.45f));
+			str.Add(arm);
+			bareArms.Add(arm.GetComponent<Renderer>());
 		}
 		str.Add(Part(you, PrimitiveType.Capsule, leopardsBlue, new Vector3(x, 1.42f, -0.35f), new Vector3(0.45f, 0.3f, 0.31f)));
 		str.Add(Part(you, PrimitiveType.Sphere, red, new Vector3(x, 1.73f, -0.34f), new Vector3(0.28f, 0.13f, 0.28f)));
@@ -1274,6 +1283,8 @@ public static partial class CityBuilder
 		PlayerLooks looks = you.AddComponent<PlayerLooks>();
 		looks.sapeurParts = sap.ToArray();
 		looks.streetParts = str.ToArray();
+		NameSeatedHats(sap, str);
+		SeatedLookParts(you, looks, seatedHead, bareArms, x);
 		looks.Apply();
 		you.SetActive(false);
 		return you;
@@ -1459,6 +1470,7 @@ public static partial class CityBuilder
 		cam.farClipPlane = 400f;
 		cam.targetTexture = rt;
 		cam.depth = -5;
+		cam.cullingMask = ~(1 << PinLayer);
 		camGo.transform.SetPositionAndRotation(new Vector3(0, 220, 0), Quaternion.Euler(90, 0, 0));
 		map.mapCam = cam;
 
@@ -1630,37 +1642,13 @@ public static partial class CityBuilder
 		mapImg.GetComponent<RawImage>().texture = mapTexture;
 		mapImg.GetComponent<RawImage>().raycastTarget = false;
 
-		// ----- Title screen -----
-		RectTransform title = Stretch(new GameObject("Title Panel", typeof(RectTransform), typeof(Image)), canvasGo.transform);
-		title.GetComponent<Image>().color = new Color(0, 0, 0, 0.55f);
-		game.titlePanel = title.gameObject;
-
-		Text logo = Label(title, "Logo", "TOSAKANA", 190, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 250), new Vector2(1600, 220), gold, FontStyle.Bold);
-		Outline o = logo.GetComponent<Outline>();
-		o.effectColor = new Color(0.8f, 0.05f, 0.05f, 1f);
-		o.effectDistance = new Vector2(5, -5);
-		// Flag colors under the logo
-		Rect(title, "Stripe Blue", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-260, 128), new Vector2(170, 12), new Color(0f, 0.5f, 1f), null);
-		Rect(title, "Stripe Yellow", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(-87, 128), new Vector2(170, 12), gold, null);
-		Rect(title, "Stripe Red", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(87, 128), new Vector2(170, 12), new Color(0.85f, 0.1f, 0.1f), null);
-		Rect(title, "Stripe Blue 2", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(260, 128), new Vector2(170, 12), new Color(0f, 0.5f, 1f), null);
-
-		Label(title, "Subtitle", "Kinshasa Streets", 56, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 70), new Vector2(1400, 70), Color.white, FontStyle.Bold);
-		Label(title, "Lingala", "\"Tosakana\" means \"let's play\" in Lingala", 30, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 15), new Vector2(1400, 40), new Color(1f, 0.95f, 0.8f), FontStyle.Italic);
-
-		RectTransform controls = Rect(title, "Controls Box", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -140), new Vector2(1180, 230), new Color(0, 0, 0, 0.55f), null);
-		Label(controls, "Controls", "W A S D  –  walk / drive          Mouse  –  look around\n" +
-			"Shift  –  run          Space  –  jump / brake\n" +
-			"E  –  get in or out of a car          H  –  horn\n" +
-			"Left click / R  –  punch (click fast: jab, cross, hook)      G  –  kick      Right click / B  –  block      X  –  dodge\n" +
-			"Q  –  fists / pistol      T  –  talk      V  –  inside the car      N  –  radio station      O  –  clothes\n" +
-			"Tab  –  big map (click = waypoint)      M  –  mission card      Esc  –  free the mouse", 25, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1160, 220), Color.white, FontStyle.Normal);
-
-		game.pressEnterText = Label(title, "Press Enter", "Press ENTER to start", 50, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -310), new Vector2(1000, 64), Color.white, FontStyle.Bold);
-		Label(title, "Made By", "Made by " + game.author, 32, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -400), new Vector2(1000, 44), new Color(1f, 0.95f, 0.75f), FontStyle.Italic);
+		// ----- Version 14: the "Your look" screen (the title) -----
+		MakeLookScreen(game, canvasGo.transform, knob, gold);
 
 		// Version 13: the big map (Tab)
 		MakeBigMap(game, canvasGo.transform, knob);
+		MakeCityViewUI(game, canvasGo.transform, knob);
+		MakePauseMenu(game, canvasGo.transform);   // Version 15
 	}
 
 	// pos = where the pivot sits, measured from the anchor

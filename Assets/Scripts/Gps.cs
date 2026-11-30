@@ -90,6 +90,19 @@ public class Gps : MonoBehaviour
 		return new Vector3(gridStart + i * gridStep, 0, gridStart + j * gridStep);
 	}
 
+	// The nearest street to a spot (the middle of the closest street, next to the spot)
+	public Vector3 SnapToRoad(Vector3 p)
+	{
+		Vector3 c = Snap(p);
+		Vector3 alongX = new Vector3(Mathf.Clamp(p.x, gridStart, MaxX), 0, c.z);
+		Vector3 alongZ = new Vector3(c.x, 0, Mathf.Clamp(p.z, gridStart, gridStart + (nodesZ - 1) * gridStep));
+		Vector3 best = (alongX - p).sqrMagnitude < (alongZ - p).sqrMagnitude ? alongX : alongZ;
+		// not in the middle of a crossroads (the traffic turns there)
+		if ((best - c).magnitude < 12f)
+			best = best == alongX ? c + new Vector3(Mathf.Sign(p.x - c.x + 0.01f) * 14f, 0, 0) : c + new Vector3(0, 0, Mathf.Sign(p.z - c.z + 0.01f) * 14f);
+		return best;
+	}
+
 	// How long the way is (meters)
 	public float Length()
 	{

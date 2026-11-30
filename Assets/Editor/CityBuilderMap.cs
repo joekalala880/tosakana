@@ -21,6 +21,7 @@ public static partial class CityBuilder
 		cam.farClipPlane = 700f;
 		cam.targetTexture = rt;
 		cam.depth = -6;
+		cam.cullingMask = ~(1 << PinLayer);
 		cam.enabled = false;
 		camGo.transform.SetPositionAndRotation(new Vector3(420, 500, -30), Quaternion.Euler(90, 0, 0));
 		big.mapCam = cam;

@@ -317,6 +317,7 @@ public class Pedestrian : MonoBehaviour
 			transform.position += away * 1f;
 			if (Health <= 0)
 			{
+				if (byYou && Health + damage > 0) GameStats.Now.fightsWon++;   // Version 15: stats
 				Health = 0;
 				Defeated = role != Role.Normal;
 			}

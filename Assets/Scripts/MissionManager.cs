@@ -62,6 +62,7 @@ public class MissionManager : MonoBehaviour
 	public Place Dropoff { get; private set; }
 	public int Reward { get; private set; }
 	public int Completed { get; private set; }
+	public void SetCompleted(int n) { Completed = Mathf.Max(0, n); }   // loading a saved game
 
 	// Public so the play-mode checks can set them
 	[HideInInspector] public float timeLeft;
@@ -161,6 +162,8 @@ public class MissionManager : MonoBehaviour
 				if (Inside(p, Dropoff))
 				{
 					Completed++;
+					GameStats.Now.missionsPassed++;
+					if (PauseMenu.Instance != null) PauseMenu.Instance.AutoSave();   // Version 15: autosave after each mission
 					game.AddMoney(Reward);
 					CurrentStep = Step.Passed;
 					waitTimer = waitSeconds;
