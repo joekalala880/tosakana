@@ -211,7 +211,8 @@ public static partial class CityBuilder
 			if (p.solid) go.AddComponent<MeshCollider>().sharedMesh = mesh;
 			Static(go);
 			// Far away the small things are not drawn (LOD): roof props and awnings early, buildings when very small
-			bool small = p.kind.StartsWith("Roof Props") || p.kind.StartsWith("Awnings") || p.kind.StartsWith("Ledges") || p.kind.StartsWith("Road Paint");
+			bool small = p.kind.StartsWith("Roof Props") || p.kind.StartsWith("Awnings") || p.kind.StartsWith("Ledges") || p.kind.StartsWith("Road Paint") ||
+				p.kind.StartsWith("Wires") || p.kind.StartsWith("Shutters") || p.kind.StartsWith("Shop Signs") || p.kind.StartsWith("Gates");
 			if (small || p.kind.StartsWith("Buildings") || p.kind.StartsWith("Parapets"))
 			{
 				LODGroup lod = go.AddComponent<LODGroup>();
@@ -281,6 +282,8 @@ public static partial class CityBuilder
 		paintMat = Mat("Road Paint", new Color(0.92f, 0.91f, 0.86f), 0.35f);
 		tankMat = Mat("Water Tank", new Color(0.12f, 0.12f, 0.13f), 0.3f);
 		RiverAndSignalMaterials();
+		StreetLifeMaterials();
+		Shops = Parcels = Poles = 0;
 		var root = (Dictionary<string, object>)MiniJson.Parse(File.ReadAllText("Assets/Data/OSM/kinshasa_gombe.json"));
 		gombeRoads = new List<RoadInfo>();
 		var buildingWays = new List<KeyValuePair<List<Vector3>, Dictionary<string, object>>>();
@@ -326,8 +329,9 @@ public static partial class CityBuilder
 		BuildRiverFromMap();
 		// 2. The real buildings (OpenStreetMap outlines)
 		foreach (var bw in buildingWays) OsmBuilding(bw.Key, bw.Value);
-		// 3. Buildings along every street where the map has none
+		// 3. Buildings along every street where the map has none (shops on the avenues, walled yards on the small streets)
 		FillStreets();
+		foreach (RoadInfo r in gombeRoads) ElectricPoles(r);
 
 		// 4. Palms and street lamps along the big avenues; where you start
 		Vector3 spawn = Vector3.zero, spawnDir = Vector3.right;
@@ -424,6 +428,6 @@ public static partial class CityBuilder
 		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");
 		EditorBuildSettings.scenes = buildScenes.ToArray();
 		AssetDatabase.SaveAssets();
-		Debug.Log("TOSAKANA-GOMBE done: river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		Debug.Log("TOSAKANA-GOMBE done: " + Shops + " shops, " + Parcels + " walled yards, " + Poles + " electric poles, river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
 	}
 }

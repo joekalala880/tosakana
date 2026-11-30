@@ -96,6 +96,26 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return new WaitForSeconds(5f);
 		cam.transform.SetPositionAndRotation(new Vector3(-300f, 70f, -1500f), Quaternion.LookRotation(new Vector3(0.6f, -0.55f, 1f)));
 		Save(cam, rt, folder, "69_gombe_houses_roofs");
+		// At eye level in a neighborhood street: walled yards, gates, electric poles
+		GombeLife lifeN = FindObjectOfType<GombeLife>();
+		if (lifeN != null)
+		{
+			Vector3 want = new Vector3(-150f, 0, -1300f);
+			int bestPath = 0;
+			float bestD = float.MaxValue;
+			for (int k = 0; k < lifeN.walkStart.Length; k++)
+			{
+				float dd = (lifeN.walkPoints[lifeN.walkStart[k]] - want).sqrMagnitude;
+				if (dd < bestD && lifeN.walkLength[k] > 12) { bestD = dd; bestPath = k; }
+			}
+			Vector3 p0 = lifeN.walkPoints[lifeN.walkStart[bestPath]], p1 = lifeN.walkPoints[lifeN.walkStart[bestPath] + 8];
+			cam.transform.SetPositionAndRotation(p0 + Vector3.up * 1.7f, Quaternion.LookRotation((p1 - p0).normalized + Vector3.down * 0.03f));
+			yield return new WaitForSeconds(2f);
+			Save(cam, rt, folder, "70_gombe_neighborhood_street");
+		}
+		// Close looks at the new details: walled yards with gates, and shop fronts
+		yield return LookAt(cam, rt, folder, "Yard Marker", "71_gombe_walled_yards", new Vector3(0f, 3.5f, 0f));
+		yield return LookAt(cam, rt, folder, "Shop Marker", "72_gombe_shop_fronts", new Vector3(0f, 2f, 0f));
 		bp.cameraOverride = false;
 
 		// At night
@@ -103,6 +123,25 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return new WaitForSeconds(0.5f);
 		Save(cam, rt, folder, "65_gombe_night");
 		Finished = true;
+	}
+
+	// Look at a marked shop or yard near you (markers are made by the city builder)
+	IEnumerator LookAt(Camera cam, RenderTexture rt, string folder, string marker, string picture, Vector3 offset)
+	{
+		Vector3 player = FindObjectOfType<BenchmarkPlay>().player.transform.position;
+		Transform best = null;
+		float bestD = float.MaxValue;
+		foreach (Transform t in FindObjectsOfType<Transform>())
+		{
+			if (t.name != marker) continue;
+			float d = (t.position - player).sqrMagnitude;
+			if (d < bestD) { bestD = d; best = t; }
+		}
+		if (best == null) { Debug.Log("TOSAKANA-GOMBE-SNAPSHOT no " + marker + " loaded"); yield break; }
+		// stand at the marker (across the street), a little up, looking at the place
+		cam.transform.SetPositionAndRotation(best.position + Vector3.up * offset.y, Quaternion.LookRotation(best.forward + Vector3.down * 0.18f));
+		yield return new WaitForSeconds(0.5f);
+		Save(cam, rt, folder, picture);
 	}
 
 	static void Save(Camera cam, RenderTexture rt, string folder, string name)

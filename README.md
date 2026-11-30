@@ -186,6 +186,7 @@ before time runs out. Every job pays money.
 - Raised sidewalks with curbs, lane markings, zebra crossings, palms, street lights; buildings with ledges, roof walls, water tanks, AC units, awnings
 - Cars and yellow taxis on the real lanes, people on the sidewalks, street vendors (pooled near you)
 - **Traffic lights** at 152 big crossroads (cars stop on red), the **Fleuve Congo** from its real banks, sloped **tin and tile roofs** on the small houses
+- At eye level: 7,810 **shops** with rolling shutters and signs, 11,837 **walled yards** with metal gates, 8,041 **electric poles** with wires
 - **World streaming**: 292 tiles of 400 m, each its own scene, loaded around you; distance culling (LOD)
 - Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
 - The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)

@@ -419,12 +419,14 @@ public static partial class CityBuilder
 					Vector3 side = SideAt(pts, i) * sideSign;
 					float bw = r.rank >= 2 ? 14f + (float)rng.NextDouble() * 12f : 9f + (float)rng.NextDouble() * 8f;
 					float bd = r.rank >= 2 ? 14f + (float)rng.NextDouble() * 10f : 9f + (float)rng.NextDouble() * 7f;
-					Vector3 front = pts[i] + side * setback;
+					// small streets: a walled yard (parcelle) in front of the house
+					float yard = r.rank == 0 ? 3.5f : 0f;
+					Vector3 front = pts[i] + side * (setback + yard);
 					Vector3 c = front + along * (bw / 2f) + side * (bd / 2f);
 					bool free = Inside(c, -20f);
 					// (the first 3 m from the sidewalk is not checked: the sidewalk's own cells reach a little past it)
 					for (float u = -bw / 2f + 0.5f; u <= bw / 2f - 0.5f && free; u += 1.5f)
-						for (float v = -bd / 2f + 3f; v <= bd / 2f && free; v += 1.5f)
+						for (float v = -bd / 2f + 3f - yard; v <= bd / 2f && free; v += 1.5f)
 							if (!OccFree(c + along * u + side * v)) free = false;
 					if (!free) { i += 2; continue; }
 					// the four corners, counter-clockwise
@@ -437,7 +439,10 @@ public static partial class CityBuilder
 					float floors = FloorsFor(r.rank, bw);
 					float h = floors * 3.3f;
 					Material m = h > 20f ? Pick(towerMats) : rng.NextDouble() < 0.7 ? Pick(houseMats) : Pick(brightMats);
-					BuildingMesh(poly, floors, m, r.rank >= 1 && rng.NextDouble() < 0.6, -side);
+					bool shops = r.rank >= 1 && floors >= 2 && rng.NextDouble() < 0.7;
+					BuildingMesh(poly, floors, m, shops, -side);
+					if (shops) ShopFronts(front, along, bw, -side);
+					if (yard > 0f) ParcelWall(pts[i] + side * (setback + 0.15f), along, bw, yard, side);
 					GombeFilled++;
 					i += Mathf.CeilToInt((bw + 1f + (float)rng.NextDouble() * 3f) / 2f);
 				}
