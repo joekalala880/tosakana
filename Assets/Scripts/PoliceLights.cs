@@ -23,6 +23,7 @@ public class PoliceLights : MonoBehaviour
 		{
 			if (siren.clip == null && TosakanaGame.Instance != null)
 				siren.clip = TosakanaGame.Instance.sound.SirenClip;
+			if (siren.clip == null) { GameSound gs = FindObjectOfType<GameSound>(); if (gs != null) siren.clip = gs.SirenClip; }   // the real city
 			if (on && siren.clip != null && !siren.isPlaying)
 				siren.Play();
 			else if (!on)

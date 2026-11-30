@@ -60,6 +60,7 @@ public class GombeGame : MonoBehaviour
 		if (marker != null) marker.gameObject.SetActive(false);
 		if (mapDot != null) mapDot.gameObject.SetActive(false);
 		if (bigText != null) bigText.text = "";
+		if (!Application.isBatchMode) LoadGame();   // continue where you were
 	}
 
 	Transform Focus() { return play.InCar ? play.car.transform : play.player.transform; }
@@ -100,6 +101,8 @@ public class GombeGame : MonoBehaviour
 			if (streetText != null) streetText.text = Street;
 		}
 		if (moneyText != null) moneyText.text = "$" + Money.ToString("N0");
+		if (Input.GetKeyDown(KeyCode.F5)) Big(SaveGame() ? "SAVED" : "COULD NOT SAVE", "F9 = load", Color.white);
+		if (Input.GetKeyDown(KeyCode.F9)) Big(LoadGame() ? "LOADED" : "NO SAVE YET", "", Color.white);
 
 		// A new job after a short break
 		if (stage == 0)
@@ -174,6 +177,7 @@ public class GombeGame : MonoBehaviour
 		{
 			Money += Pay;
 			JobsDone++;
+			SaveGame();   // autosave after each job
 			Big("JOB DONE  +$" + Pay, "Matondo! " + Jobs[job][1], new Color(0.3f, 1f, 0.45f));
 		}
 		else Big("TOO LATE", "No money this time", new Color(1f, 0.35f, 0.25f));
@@ -209,7 +213,48 @@ public class GombeGame : MonoBehaviour
 			timerText.text = stage == 2 ? Mathf.FloorToInt(timeLeft / 60f) + ":" + Mathf.FloorToInt(timeLeft % 60f).ToString("00") : "";
 	}
 
-	void Big(string title, string sub, Color c)
+	public void AddMoney(int amount) { Money += amount; }
+
+	// ---------- Save and load (F5 = save, F9 = load; the game also saves after every job) ----------
+	[System.Serializable] class Save { public int money, jobs; public float x, y, z, yaw; public float hour; }
+	static string SavePath { get { return System.IO.Path.Combine(Application.persistentDataPath, Application.isBatchMode ? "CheckSaves" : "Saves", "kinshasa.json"); } }
+
+	public bool SaveGame()
+	{
+		try
+		{
+			Transform f = play.player.transform;
+			Vector3 p = play.InCar ? play.car.transform.position - play.car.transform.right * 2.6f : f.position;
+			DayNight dn = FindObjectOfType<DayNight>();
+			Save s = new Save { money = Money, jobs = JobsDone, x = p.x, y = Mathf.Max(0.3f, p.y + 0.2f), z = p.z, yaw = f.eulerAngles.y, hour = dn != null ? dn.hour : 10f };
+			System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(SavePath));
+			System.IO.File.WriteAllText(SavePath, JsonUtility.ToJson(s));
+			return true;
+		}
+		catch (System.Exception e) { Debug.LogWarning("Tosakana: could not save: " + e.Message); return false; }
+	}
+
+	public bool LoadGame()
+	{
+		if (!System.IO.File.Exists(SavePath)) return false;
+		Save s = JsonUtility.FromJson<Save>(System.IO.File.ReadAllText(SavePath));
+		if (play.InCar) play.ToggleCar();
+		Money = s.money;
+		JobsDone = s.jobs;
+		play.player.Teleport(new Vector3(s.x, s.y, s.z), s.yaw);
+		DayNight dn = FindObjectOfType<DayNight>();
+		if (dn != null) dn.SetHour(s.hour);
+		if (GombePolice.Instance != null) GombePolice.Instance.ResetWanted();
+		stage = 0;
+		nextJobTimer = 3f;
+		if (marker != null) marker.gameObject.SetActive(false);
+		if (mapDot != null) mapDot.gameObject.SetActive(false);
+		return true;
+	}
+
+	public static void DeleteSave() { if (System.IO.File.Exists(SavePath)) System.IO.File.Delete(SavePath); }
+
+	public void Big(string title, string sub, Color c)
 	{
 		if (bigText == null) return;
 		bigText.text = "<size=56><b>" + title + "</b></size>\n" + sub;

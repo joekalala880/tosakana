@@ -136,6 +136,7 @@ public class CarRadio : MonoBehaviour
 	{
 		TosakanaGame game = TosakanaGame.Instance;
 		bool inCar = game != null && game.IsPlaying && game.InCar;
+		if (game == null && BenchmarkPlay.Instance != null) inCar = BenchmarkPlay.Instance.InCar;   // Version 17: the real city
 		if (inCar && !wasInCar)
 			PlaySong(Random.Range(0, Mathf.Max(1, Current.songs.Count)));
 		if (!inCar && wasInCar)

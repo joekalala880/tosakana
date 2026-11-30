@@ -16,6 +16,7 @@ public class GombeLife : MonoBehaviour
 	[Header("Who")]
 	public GameObject carPrefab;
 	public GameObject personPrefab;
+	public GameObject policePrefab;
 	public Material[] carColors;
 	public Material taxiColor;
 	public Vector3[] vendorSpots;       // street vendors with their basins (they stay in their place)
@@ -34,9 +35,13 @@ public class GombeLife : MonoBehaviour
 		public int dir = 1;               // people can walk both ways
 		public Body body;
 		public float cycle;
+		public bool down;                 // knocked down by a car
+		public float downTimer;
 	}
 
-	readonly List<Mover> cars = new List<Mover>(), people = new List<Mover>();
+	readonly List<Mover> cars = new List<Mover>(), people = new List<Mover>(), police = new List<Mover>();
+	public int PoliceCount { get { return police.Count; } }
+	public int KnockedDown { get; private set; }
 	const float Cell = 100f;
 	readonly Dictionary<Vector2Int, List<Vector2>> laneCells = new Dictionary<Vector2Int, List<Vector2>>(), walkCells = new Dictionary<Vector2Int, List<Vector2>>();
 	readonly Dictionary<int, GameObject> vendorsNow = new Dictionary<int, GameObject>();
@@ -341,6 +346,19 @@ public class GombeLife : MonoBehaviour
 
 	void WalkPerson(Mover m, float dt)
 	{
+		if (m.down)
+		{
+			m.downTimer -= dt;
+			if (m.downTimer <= 0f) { m.down = false; if (m.body != null) m.body.Stand(); PlacePerson(m, false); }
+			return;
+		}
+		// Hit by your car
+		if (play != null && play.InCar && Mathf.Abs(play.car.Speed) > 5f)
+		{
+			Vector3 d = m.t.position - play.car.transform.position;
+			d.y = 0;
+			if (d.magnitude < 2.4f) { KnockDown(m); return; }
+		}
 		float[] len = walkLen[m.path];
 		m.dist += m.speed * m.dir * dt;
 		if (m.dist <= 0f || m.dist >= len[len.Length - 1]) m.dir = -m.dir;   // the end of the sidewalk: turn around
@@ -352,6 +370,113 @@ public class GombeLife : MonoBehaviour
 		if (m.body != null) m.body.Walk(m.cycle, 1f);
 	}
 
+	void KnockDown(Mover m)
+	{
+		m.down = true;
+		m.downTimer = 7f;
+		if (m.body != null) m.body.Lie();
+		m.t.position += Vector3.up * 0.05f;
+		KnockedDown++;
+		GameSound gs = FindObjectOfType<GameSound>();
+		if (gs != null) gs.PunchAt(m.t.position);
+		if (GombePolice.Instance != null) GombePolice.Instance.ReportCrime(1, "You hit someone with your car!");
+	}
+
+	// For the checks: knock down the person nearest to you
+	public void TestHit()
+	{
+		Transform f = Focus();
+		Mover best = null;
+		foreach (Mover m in people) if (!m.down && (best == null || (m.t.position - f.position).sqrMagnitude < (best.t.position - f.position).sqrMagnitude)) best = m;
+		if (best != null) KnockDown(best);
+	}
+
+	// ---------- Police cars ----------
+	public void SetPoliceCount(int n)
+	{
+		while (police.Count > n) { Mover m = police[police.Count - 1]; police.RemoveAt(police.Count - 1); if (m.t != null) Destroy(m.t.gameObject); }
+		if (policePrefab == null) return;
+		while (police.Count < n)
+		{
+			GameObject go = Instantiate(policePrefab, transform);
+			go.name = "Gombe Police";
+			foreach (MonoBehaviour mb in go.GetComponents<MonoBehaviour>()) if (!(mb is PoliceLights)) mb.enabled = false;
+			Rigidbody rb = go.GetComponent<Rigidbody>();
+			if (rb != null) rb.isKinematic = true;
+			Mover m = new Mover { t = go.transform, car = true };
+			PlacePolice(m);
+			police.Add(m);
+			PoliceLights pl = go.GetComponent<PoliceLights>();
+			if (pl != null) pl.Set(true);
+		}
+	}
+
+	void PlacePolice(Mover m)
+	{
+		Transform f = Focus();
+		for (int tries = 0; tries < 30; tries++)
+		{
+			Vector2 pick;
+			if (!PickNear(laneCells, f, 110f, 240f, out pick)) continue;
+			Vector3 dir;
+			Vector3 p = Sample(lanePoints, laneStart[(int)pick.x], laneLen[(int)pick.x], pick.y, out dir);
+			m.path = (int)pick.x; m.dist = pick.y; m.speed = 8f;
+			m.t.SetPositionAndRotation(p, Quaternion.LookRotation(dir));
+			return;
+		}
+		m.t.position = f.position + new Vector3(150f, 0, 0);
+	}
+
+	public float NearestPolice(Vector3 p)
+	{
+		float best = float.MaxValue;
+		foreach (Mover m in police) best = Mathf.Min(best, Vector3.Distance(m.t.position, p));
+		return best;
+	}
+
+	void DrivePolice(Mover m, float dt, Transform f)
+	{
+		int stars = GombePolice.Instance != null ? GombePolice.Instance.Stars : 1;
+		float top = 16f + stars * 1.5f;
+		Vector3 to = f.position - m.t.position;
+		to.y = 0;
+		if (to.magnitude < 45f)
+		{
+			// close: drive straight at you, slow down right next to you
+			float want = Mathf.Min(top, Mathf.Max(0f, (to.magnitude - 4.5f) * 1.6f));
+			m.speed = Mathf.MoveTowards(m.speed, want, 10f * dt);
+			if (to.sqrMagnitude > 0.01f) m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(to), Mathf.Clamp01(dt * 4f));
+			Vector3 p = m.t.position + m.t.forward * m.speed * dt;
+			p.y = f.position.y > 0.5f ? 0.1f : 0.1f;
+			m.t.position = p;
+			return;
+		}
+		// far: follow the streets, choosing at each crossroad the street that gets closer to you
+		m.speed = Mathf.MoveTowards(m.speed, top, 6f * dt);
+		m.dist += m.speed * dt;
+		float[] len = laneLen[m.path];
+		if (m.dist >= len[len.Length - 1])
+		{
+			List<int> next = laneNext[m.path];
+			if (next.Count == 0) { PlacePolice(m); return; }
+			int best = next[0];
+			float bestD = float.MaxValue;
+			foreach (int n in next)
+			{
+				Vector3 end = LanePoint(n, laneLength[n] - 1);
+				float d = (end - f.position).sqrMagnitude + Random.Range(0f, 400f);
+				if (d < bestD) { bestD = d; best = n; }
+			}
+			m.dist -= len[len.Length - 1];
+			m.path = best;
+			len = laneLen[m.path];
+		}
+		Vector3 dir;
+		Vector3 q = Sample(lanePoints, laneStart[m.path], len, m.dist, out dir);
+		m.t.position = q;
+		if (dir.sqrMagnitude > 0.01f) m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f));
+	}
+
 	void Update()
 	{
 		float dt = Time.deltaTime;
@@ -360,12 +485,15 @@ public class GombeLife : MonoBehaviour
 		Transform f = Focus();
 		foreach (Mover m in cars) DriveCar(m, dt, f);
 		foreach (Mover m in people) WalkPerson(m, dt);
+		if (f != null) foreach (Mover m in police) DrivePolice(m, dt, f);
 		// Far away: come back near you
 		if (f == null) return;
 		float r2 = radius * radius;
 		foreach (Mover m in cars)
 			if ((m.t.position - f.position).sqrMagnitude > r2) { PlaceCar(m, false); Recycled++; }
 		foreach (Mover m in people)
-			if ((m.t.position - f.position).sqrMagnitude > r2 * 0.36f) { PlacePerson(m, false); Recycled++; }
+			if (!m.down && (m.t.position - f.position).sqrMagnitude > r2 * 0.36f) { PlacePerson(m, false); Recycled++; }
+		foreach (Mover m in police)
+			if ((m.t.position - f.position).sqrMagnitude > r2 * 2f) PlacePolice(m);
 	}
 }

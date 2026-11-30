@@ -54,11 +54,13 @@ public class GameSound : MonoBehaviour
 		TosakanaGame game = TosakanaGame.Instance;
 		crashCooldown -= Time.deltaTime;
 		bool driving = game != null && game.InCar;
+		CarController drivenCar = driving ? game.CurrentCar : null;
+		if (game == null && BenchmarkPlay.Instance != null && BenchmarkPlay.Instance.InCar) { driving = true; drivenCar = BenchmarkPlay.Instance.car; }   // Version 17: the real city
 		float target = driving ? engineVolume * GameSettings.Effects : 0f;
 		engine.volume = Mathf.MoveTowards(engine.volume, target, Time.deltaTime * 1.5f);
 		if (driving)
 		{
-			float s = Mathf.Abs(game.CurrentCar.Speed) / game.CurrentCar.maxSpeed;
+			float s = Mathf.Abs(drivenCar.Speed) / drivenCar.maxSpeed;
 			engine.pitch = Mathf.Lerp(engine.pitch, 0.7f + s * 1.5f, Time.deltaTime * 5f);
 		}
 	}

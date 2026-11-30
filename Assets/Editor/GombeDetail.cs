@@ -515,6 +515,7 @@ public static partial class CityBuilder
 		life.vendorSpots = vendors.ToArray(); life.vendorYaw = vendorYaw.ToArray();
 		life.carPrefab = carPrefab;
 		life.personPrefab = personPrefab;
+		life.policePrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/PoliceCar.prefab");
 		life.carColors = carMats;
 		life.taxiColor = yellow;
 		Debug.Log("TOSAKANA-GOMBE life: " + ls.Count + " lanes, " + ws.Count + " sidewalk paths, " + vendors.Count + " vendors");

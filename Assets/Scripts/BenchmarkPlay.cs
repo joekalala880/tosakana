@@ -15,6 +15,8 @@ public class BenchmarkPlay : MonoBehaviour
 	public Vector3 aerialCenter;
 
 	public bool InCar { get; private set; }
+	public static BenchmarkPlay Instance { get; private set; }
+	void Awake() { Instance = this; }
 
 	void Start()
 	{

@@ -152,6 +152,37 @@ public class GombeSnapshotTaker : MonoBehaviour
 			gg.TestArrive();
 			yield return new WaitForSeconds(0.4f);
 			Debug.Log("TOSAKANA-GOMBE-GAME street \"" + street + "\", places " + gg.placeNames.Length + ", picked up " + picked + ", jobs done " + gg.JobsDone + ", money " + before + " -> " + gg.Money);
+
+			// The police: knock someone down -> stars -> police cars come -> stopped next to them = BUSTED
+			GombeLife lifeP = FindObjectOfType<GombeLife>();
+			GombePolice gp = FindObjectOfType<GombePolice>();
+			bp.player.Teleport(bp.car.transform.position - bp.car.transform.right * 2.4f, bp.car.transform.eulerAngles.y);
+			yield return null;
+			bp.ToggleCar();
+			bp.car.testBrake = true;
+			lifeP.TestHit();
+			lifeP.TestHit();
+			int starsNow = gp.Stars;
+			float far = lifeP.NearestPolice(bp.car.transform.position);
+			float waitP = Time.time + 25f;
+			bool shot = false;
+			while (gp.Stars > 0 && Time.time < waitP)
+			{
+				if (!shot && lifeP.NearestPolice(bp.car.transform.position) < 30f)
+				{
+					shot = true;
+					Save(cam, rt, folder, "75_gombe_police_chase");
+				}
+				yield return null;
+			}
+			Debug.Log("TOSAKANA-GOMBE-POLICE knocked down " + lifeP.KnockedDown + ", stars " + starsNow + ", police cars " + (lifeP.PoliceCount) + ", first at " + far.ToString("0") + " m, busted " + gp.Busts + ", money " + gg.Money);
+			if (!shot) Save(cam, rt, folder, "75_gombe_police_chase");
+			gg.SaveGame();
+			int m1 = gg.Money;
+			gg.AddMoney(999);
+			bool loaded = gg.LoadGame();
+			Debug.Log("TOSAKANA-GOMBE-SAVE loaded " + loaded + ", money back to " + gg.Money + " (saved " + m1 + ")");
+			GombeGame.DeleteSave();
 			canvas.renderMode = RenderMode.ScreenSpaceOverlay;
 		}
 

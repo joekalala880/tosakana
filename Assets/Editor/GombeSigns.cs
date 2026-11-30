@@ -301,6 +301,13 @@ public static partial class CityBuilder
 		game.arrowText = Label(canvas, "Way Text", "", 26, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -116), new Vector2(900, 36), new Color(1f, 0.9f, 0.5f), FontStyle.Bold);
 		game.bigText = Label(canvas, "Big Message", "", 30, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 170), new Vector2(1400, 160), Color.white, FontStyle.Normal);
 		game.bigText.supportRichText = true;
+		// Police, sound and the car radio (Version 17 step 9)
+		play.AddComponent<GameSound>();
+		CarRadio radio = play.AddComponent<CarRadio>();
+		radio.radioText = Label(canvas, "Radio", "", 24, TextAnchor.MiddleLeft, new Vector2(0, 0), new Vector2(0, 0), new Vector2(380, 80), new Vector2(900, 34), new Color(1f, 0.85f, 0.5f), FontStyle.Bold);
+		GombePolice police = play.AddComponent<GombePolice>();
+		police.starsText = Label(canvas, "Wanted Stars", "", 46, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -196), new Vector2(400, 56), new Color(1f, 0.85f, 0.2f), FontStyle.Bold);
+		police.starsText.supportRichText = true;
 		Debug.Log("TOSAKANA-GOMBE game: " + names.Count + " street names, " + pn.Count + " places for jobs");
 	}
 }
