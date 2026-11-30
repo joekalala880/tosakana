@@ -11,4 +11,880 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Gombe.unity
     guid: 58b2e36e69436465cac5582b882c859f
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_3.unity
+    guid: e89d29349b8c342bf9c4992001f1ac66
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_3.unity
+    guid: 899759edffc4e4aefb1b5616651a904a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_2.unity
+    guid: 15f83e1785d784e6ea00dc6e8df0f964
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_2.unity
+    guid: 38930c723da474e23aaf5dd1b44e79fb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_5.unity
+    guid: b35799a8ab7294003bd4905e1bc8a7d7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_5.unity
+    guid: b9845bcbb628c480aaab9dfb14b73874
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_6.unity
+    guid: b19fdb7753fb64e0982546b00f23f2ba
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_2.unity
+    guid: 74e53f29181554193ab9ab9e0742581f
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_2.unity
+    guid: 359749a388bf44a1d903394dd37c4bf5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_2.unity
+    guid: d6e8c45d7595a4c9bb486bd1432096ff
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_1.unity
+    guid: c0d5111a52c7c4762a052b9282a8ce6c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_1.unity
+    guid: daf28d5510204488889e4cacdbca36e5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_0.unity
+    guid: f0eaf80c74bff4a08825ee60c5cc41a9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_0.unity
+    guid: 4e27fda61666941f4869112ca1fade1e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_1.unity
+    guid: 46b35e71dfce343faaf46fe43d386169
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_1.unity
+    guid: 2a57b9c7a4db74458895f8a2cc08ab69
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_3.unity
+    guid: 3521cfe6854f84c28a3b87907c711339
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_0.unity
+    guid: 5fd190a800dee46df8c6632f68f5871b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_9.unity
+    guid: 1c03677907cea4747812ab127b5ffb5f
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_8.unity
+    guid: b5d9c37d2bf044d83afc74096ea31698
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_8.unity
+    guid: 6c0e86a95d0ca4d72a539bfb35e111df
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_8.unity
+    guid: 36e07b120ff4943d4a627ff816fc6ff5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_8.unity
+    guid: 482c7b6eed4504bd3a27edd5cde10ba8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_4.unity
+    guid: d9afa31c88f4143488d8b353ed50f2f3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_5.unity
+    guid: fd1c5fed14fee42f3b820b164c96c986
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_5.unity
+    guid: a5e79dc9e277d47db87d42203dc98ca1
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_4.unity
+    guid: dd6b011de168743a6bf1ea54a25a28a6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_8.unity
+    guid: c0c96eb51d26c4bff86ec7a2f95df480
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_7.unity
+    guid: 12e89a1729fea4a7ba761ab7df2e9782
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_7.unity
+    guid: 6b4692b70f1a54b9cb78b544d1b45f1d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_6.unity
+    guid: 2da4db74fb0454f35ad710b1cbed96a4
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_6.unity
+    guid: 0e83db94733314274936a38c32a69ddb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_5.unity
+    guid: 0251cc0c4f7ec4f488fa8c3675e7f847
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_4.unity
+    guid: ce4f04d590c8647b584210eade51d4d8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_3.unity
+    guid: ca300331ace0346bb8e3fab401f27ac5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_3.unity
+    guid: b162146adde0d4ab3acf8b83ea3c5367
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_2.unity
+    guid: 965e8fb5ae0ac4269bc94567d1a2f4d2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_0.unity
+    guid: 41eebe574153140e3aea2c6daef54661
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_2.unity
+    guid: a8653e4c2751149d493416fcb7178ca3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_2.unity
+    guid: 8b972daeff98f43fe9646fdc1e23aea9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_1.unity
+    guid: 3c3de736377dd4604939099400174b4e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_1.unity
+    guid: 3f80a344c663f46c79a7ba8bd7b66948
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_0.unity
+    guid: d3eacfd371bdb45528a08f3c29b4df5c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_9.unity
+    guid: b9f6aa5848f0d4c1eb262e69bf3b53c0
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_2.unity
+    guid: bfa48b4d411fb4af38030c562e54689a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_1.unity
+    guid: d568b45f3262a404fb115d0796fdbd1b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_1.unity
+    guid: 583a8ef82ddcb4f3db071641a65c7f7e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_9.unity
+    guid: 3018d781302f149ffbb30746aa43c6b6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_10.unity
+    guid: 0e44759dfd4e74cb691544916392bb62
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_10.unity
+    guid: 4b8a20797b4f946e4b6ed91dd8f419bd
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_9.unity
+    guid: 6eb1741f4d24745a2821ce2acad57930
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_9.unity
+    guid: 03070375a7ad14d58bac96eddef52802
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_8.unity
+    guid: 54b014898040e4d56ad36fffc77d55bf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_3.unity
+    guid: 21fca930046ae496b82b41fd26aa9d73
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_2.unity
+    guid: d1a488b59d84e4f3f9c46cd7d44d4aa9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_2.unity
+    guid: 25e4f2d8edcbd496f9c35e58db5c4ec0
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_3.unity
+    guid: 7343cf19dcb644d62b3dd1e3b8213862
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_7.unity
+    guid: 6b8c9a12c279347178617ebc4e889744
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_6.unity
+    guid: 281fe059d60244580ae22d25302fbf0d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_6.unity
+    guid: 8cc9f89da30ec4091a60b6aecc5788fc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_6.unity
+    guid: 9843ddecb65554f608b2d95de09c65d3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_5.unity
+    guid: a9959bc98d194480488e11cf836ea0c7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_8.unity
+    guid: 56fb26c54242342a59f86b5efbbd9b3a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_6.unity
+    guid: 3eebd5caf21864d4d9517ac41c006f2e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_6.unity
+    guid: 05c1140f6cce34ee494862dcbadc3c88
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_7.unity
+    guid: 03a5d43e047604df497597bd21c6f9bf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_7.unity
+    guid: 284020875a02f4f35bd5b56861ea4da8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_8.unity
+    guid: 75dcde7c69e4046efa7556251bd8a906
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_4.unity
+    guid: 070daf07e1fee414ab4e6abcce6722cb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_7.unity
+    guid: 54fa9b22f4e374474b90cdde20e6fe43
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_7.unity
+    guid: e9a7ce557b75a4945a23b11025b5aff1
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_8.unity
+    guid: 3c30445a47c664b7bbe80d55087443a4
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_1.unity
+    guid: 361657ae9fce444eb8e97f6115c516ef
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_1.unity
+    guid: 9ba78c31aca33492483fa521a9848bbf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_0.unity
+    guid: 61109600b3fb642d2a9919e448200be8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_12.unity
+    guid: 97a63ec4f8096415686599ae0c533ad6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_12.unity
+    guid: e9d40365b740b4369ab29d23771ee26e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_0.unity
+    guid: 9a101a7577c0e485fada30f53696c967
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_3.unity
+    guid: 4e03cc8ecb6624138b079d67265795d6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_2.unity
+    guid: da0f88129624e4fc285ded6ab7996b09
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_2.unity
+    guid: 177cebbb983b24ef68ccedfbe76a3884
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_2.unity
+    guid: 6fa758576ca56490d884c22834db231a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_2.unity
+    guid: 7265126de83b84624b7722285eb31b33
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_1.unity
+    guid: eeeacbed7d7a1445991a0a9052b39727
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_1.unity
+    guid: 5c5b000c698684939b611d4658313586
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_8.unity
+    guid: b1a853e0908d04096b410046d841258b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_0.unity
+    guid: 2eb2a7eb35cae4a619c7cbf69e5a1599
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_1.unity
+    guid: 313278174c4354a95ae9f018d0a7d4ce
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_0.unity
+    guid: a6676f422774649f8967a00d8b58db4e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_2.unity
+    guid: c8f99e12b6a8a4b72998d61f5341c1c8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_0.unity
+    guid: 8fbe9ea39e2694384aa3e1f122cb4e94
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_3.unity
+    guid: d65b7f01d87f845f2b436ce1c4bb6722
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_3.unity
+    guid: d053e50be84e942d3a29fa9af6baf717
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_4.unity
+    guid: 188aff4d26e114ca082c42f57cd0edb8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_5.unity
+    guid: 9a08cf21893074ad6961b4599ced57da
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_3.unity
+    guid: 78f8b90e634184a0ca846a6322c7e31b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_4.unity
+    guid: d4d8e5594e4d04667b906214379c66bb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_4.unity
+    guid: 18c52c9c9ef814db59e8db1d8325e555
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_4.unity
+    guid: bd119a5e04b124570b05476002070376
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_5.unity
+    guid: 2da817320d608443d8c6ac08d4a4c1d3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_6.unity
+    guid: 608cf99ccb3b24de3b4fe18646a0981d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_2.unity
+    guid: c190b7c45f7bb45dc8dd6f92e39114c6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_8.unity
+    guid: 42095c098c374464db01e7d05d7e8661
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_9.unity
+    guid: 49356a511d71c4a68bf0241863c2b9d5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_0.unity
+    guid: 90b412d0111ad408e9e4a70d7fe5b0bf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_3.unity
+    guid: 16b5a2fa11c3546559205f164b23f4fc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_3.unity
+    guid: 581b7b69a0e3841c493e718f5872e2da
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_4.unity
+    guid: c402b7a257512407691602705390ff9d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_12.unity
+    guid: 37445ec7f5a484a8c9e903d6610f027e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_0.unity
+    guid: 4399c1d942ebe47b7a9b7877cd0a44c8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_5.unity
+    guid: 844600b7158184eb09cea0b799a44a14
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_11.unity
+    guid: 83a23b325ef5146149f08f2cbee7c875
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_11.unity
+    guid: db6d4a8590dd44cd4aaa948f8b38dd25
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_10.unity
+    guid: ed4139d5b82a840c493f1ed49d3a5bb8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_10.unity
+    guid: 2559a488266e7442aaf59ebce2ced2f5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_7.unity
+    guid: fdbda831223b341c2b956a99970f8763
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_9.unity
+    guid: 5c093068d2ffb405782684e9c267de00
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_1.unity
+    guid: 663c6b33b9ef9468d9150bdbda778a66
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_1.unity
+    guid: dca373fff33d54083bec267aeffbd272
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_0.unity
+    guid: d3f5ace4e05334516a0c48962c7f0a4a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_0.unity
+    guid: 5d62416085af44657b86e0c0364cc244
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_4.unity
+    guid: c2fa70f6965d04101bcda33525b9140e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_7.unity
+    guid: e65a9a360fb1244e8be6ca0faaa5508b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_6.unity
+    guid: 292d7331b8b6a4b3cbb4114fccfb2d73
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_5.unity
+    guid: 23c86cbea5f1647388b80437acdd55d2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_5.unity
+    guid: cf5b8bc6e0ecf4ff7890ea24da53dbfe
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_3.unity
+    guid: f886c008fa50a4dbfb9433addd1ce7ec
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_4.unity
+    guid: 8429f88e07b4b4405b76c029b0c0d1a7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_7.unity
+    guid: ed8f6874bb14843529ada2ca89ee1b1d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_8.unity
+    guid: 1e31317134c574b80832e8df25f4014b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_7.unity
+    guid: de7e3cf6428204c78b48d3afe4bf11e3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_5.unity
+    guid: 5ba4102e0cfb74a2599b134d8197e00c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_6.unity
+    guid: 9f02bec1b18ab47e2a5a685d634a3d7e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_6.unity
+    guid: 49a18718a2f574063ab8959ad0c1d306
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_7.unity
+    guid: e6bd499ee126c49009bbc65f161520a5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_0.unity
+    guid: d80761cc109a74b1ba20b5042ae08195
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_1.unity
+    guid: b6440c4b876fb48ecb0a0e6c4c01aa18
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_0.unity
+    guid: b5d2806ef76254ed8895ea137e485b91
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 24_1.unity
+    guid: 6678f0973c03b4860a9ffaf758244814
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_0.unity
+    guid: f16cc47aba98e4078b7bbb65d3a99aca
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_7.unity
+    guid: dd01a2eb970784173afccf57dbc550e1
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_10.unity
+    guid: 2f85be78db7734563a5bdd8372501cf2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_5.unity
+    guid: 23277e079ead24a4e868ca497a657bde
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_8.unity
+    guid: 6b1f10c85685744dba8d29697aa240a8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_4.unity
+    guid: 20f0b66a157244a88b8c147ebc9032c6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_9.unity
+    guid: 36aee758375644f54a52072e38d5bfb9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_2.unity
+    guid: 1e98b2f1441274fdeb6f2fb8a2eec388
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_6.unity
+    guid: 1b2d652e377c649d995a4cf79e02fbf6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_4.unity
+    guid: 977081df8a752466a9cacaab3372ea7e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_8.unity
+    guid: ff5040942d97a47669d68472e714b77d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_2.unity
+    guid: b0615781b0c3c49dfaeb01ca70af7b7c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_2.unity
+    guid: a76a429b14cfb4ecebf7235d4f8e22c2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_0.unity
+    guid: 0930842de678f4bf59e75ccfc22f7dcd
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_1.unity
+    guid: 207bdea7fda704a5cabbf045cf758afd
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_4.unity
+    guid: c379a4d39d1924988b720023b3affe4e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_7.unity
+    guid: 4d5475d66818240a187f12f7c89feb43
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_-1.unity
+    guid: cc9810b794a004779b84c2066e54007a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_-1.unity
+    guid: 84697ad0cfaf042ccabed3127ef046b2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_6.unity
+    guid: a7a0a0650a4754e2ba3fceadf6293bf6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_6.unity
+    guid: 4a8dc386adfda487d82ff6b6909e7f8b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_4.unity
+    guid: 62c6f505454ec4b979e0033d041d152c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_5.unity
+    guid: 56bdb111443d34b868aa0588d8066bd5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_5.unity
+    guid: dab60cd0104f348bda67af0a806e2701
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_4.unity
+    guid: 254b6e3439fab41109f193e43f0c6fbb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_3.unity
+    guid: 23c1d84a48a4341ebb7d6c83d196e79b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_8.unity
+    guid: 170d84571214946e9a5d883645e13452
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_6.unity
+    guid: 9bf61a44c629a4031ac76546a021b658
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_7.unity
+    guid: cd6a8e54e5bbb45b18ae5cb4ddc5b6c1
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_7.unity
+    guid: 79c5608414c7042f3a5957a573f8b216
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_8.unity
+    guid: 858acaa5759254ba2ba638b0e14898bb
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_6.unity
+    guid: d48db56471df24e24a7e7b3af89c2934
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_7.unity
+    guid: 3ab66fb4315c745be9111256775e7879
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_5.unity
+    guid: 61ca81b98f36d456181cd21781728e55
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_4.unity
+    guid: 5ec323597a203467bb8da105c0d95b28
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_4.unity
+    guid: a3b558dde037c4387b4c06a71d505d72
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_4.unity
+    guid: 39925d762c71b4e32a5e9eaf4c8a32fc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_3.unity
+    guid: 07d22630bb37949e386c1a01ad4fe042
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_1.unity
+    guid: 17bcc53d088b04709a5ed1cfebe3202c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_1.unity
+    guid: 2694ee65c3f5e4943922af6059ab5434
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_0.unity
+    guid: c212f72d5d7b1452cbfed532e6bc3939
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_0.unity
+    guid: 7d51f6cb96a0240bfafa855965d4eb5e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_-1.unity
+    guid: 2caa8c647c6674339906f844e1c145cf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_3.unity
+    guid: bfc0eaf0c33be4c079b17d7ff9344a92
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_-2.unity
+    guid: 9e8b60497ee8e46b1a419a9d5547eb23
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 15_-1.unity
+    guid: aea9eccf42fb24d69912d0264408c921
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_-1.unity
+    guid: f131365a77c994b6abcb3ca12f9c57c3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_-2.unity
+    guid: b0ec1a134db6e409691eabff43492d87
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 16_-1.unity
+    guid: 9b29c08a981fe4287a6d3a74549e0784
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_2.unity
+    guid: a64388bc1d1284cf999d744756aacfae
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_3.unity
+    guid: 747b4d7e13dfe4e9fbed8aa3b82ac822
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_3.unity
+    guid: 82af343bf5cba4da78b447ff8356aa74
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_5.unity
+    guid: 044b73778548f42ff81cc14723516a67
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_5.unity
+    guid: 447437030240243d4ac834fefe1889f8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_5.unity
+    guid: 09b2a77aa627f4ae2a9367efca9e08fe
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_-1.unity
+    guid: 3b54e3cc435a7414caa5555025a5c7c3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_-3.unity
+    guid: 6db9bca8a36494b55b52122a3187aecc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_-3.unity
+    guid: a1f94b117a13c4ba1876d6f93c780c28
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_-2.unity
+    guid: d54a8278f4cca4ee799146086897a4fc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 17_-2.unity
+    guid: f47e6823a788b48ca8e3a8014a93e3c7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_-1.unity
+    guid: 9e6c60848964e4fa4a7c3ee4d27f2012
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_-1.unity
+    guid: 636c80ba7d2c541438083139cd702897
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_-1.unity
+    guid: 935502efc102148aba772adaabaaed4a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_-1.unity
+    guid: 1041c3663840a43e9a86ac7a3f01b739
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 10_0.unity
+    guid: c9b616a3de42c4d86852823edad93173
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 8_1.unity
+    guid: b7525618cbc71401ca26a3ce73cf47b5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_4.unity
+    guid: ca9d09e50898f4d3ca9e6dbd7c746838
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_3.unity
+    guid: 181b5a33ac9824be699ca2700c08fab5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_3.unity
+    guid: ceae99f5f91b943be811a1f81a801ccf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_-1.unity
+    guid: b5f760615eb514016b95af942dbdc1be
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 5_-1.unity
+    guid: 8d7c2b980a2674507b90dd2f8fc541f5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_0.unity
+    guid: 0b44ff5445352434f91fb62581f3faa2
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_1.unity
+    guid: 54cd86bb1bac244d28e51d77c008246b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_1.unity
+    guid: 7ff28e26daa764d45acb1ac0234ce814
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_1.unity
+    guid: cda83457fc24f473f8750baca8990ba7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_1.unity
+    guid: d8d2359dfa3e3480c826e110b5d3fba8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_1.unity
+    guid: 975ab434abbce40e0ab2c47b537d9f79
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_-2.unity
+    guid: a926ca1b50f5049088ce6fc626d65490
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_-2.unity
+    guid: 5db0289321be0403b9abd03aab917a75
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_-1.unity
+    guid: 0d5dc27043e4b467ab196b32c561322f
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_-1.unity
+    guid: 7e63af85e4e564bdeafc6c26e0aec936
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_9.unity
+    guid: f1dd06cbc66704d2aa8196b49aa5347a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_0.unity
+    guid: 7c0a4d18655404cd8855c928627683c8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_-2.unity
+    guid: af1a4eb59b5b14ac7b864afb918e6279
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_-1.unity
+    guid: cae7be072fdf049d6af32344d7007e19
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_0.unity
+    guid: f427308ff9a4e44189e4ead9a88c2758
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_-1.unity
+    guid: 5395a535821a548cab595dc0333f8837
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_-2.unity
+    guid: e76c9624f639440d997fdc1f2615740a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_-2.unity
+    guid: 53a185f4ccae049d091df3cd74732e9c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_-1.unity
+    guid: eab5deaf0f02a454cbb5a898bfa93886
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_-1.unity
+    guid: be128923f252c4777b69f227b9cea608
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 13_-1.unity
+    guid: 002ada227a5d74c02a5e0726aafa0736
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_-1.unity
+    guid: 700fd02bdf30842babc2f6530481477c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_-1.unity
+    guid: 8fb5f3ba5f11543c5b25e1dfb46015a6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 24_2.unity
+    guid: 9bcdd54418af048b5bc0a02b1600bfa7
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_-2.unity
+    guid: 60e3b742cad7048ec875318aca62771a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_-3.unity
+    guid: 18cc80b1b1e9c4228b482a659d0ce06d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_-4.unity
+    guid: 8ca539a468b5c496ba95d1d40a91b643
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_6.unity
+    guid: e86ec6ff7d78d46948c75cecf00f8136
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_-1.unity
+    guid: 8b2050ffb05024578b1c1c245482c66f
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_3.unity
+    guid: 601ac3ffd4141488a97f04dcfbb74417
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_2.unity
+    guid: 8c753e21a94084e22a4075f78b7b5885
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_-1.unity
+    guid: 6ec7b9f3c360141f99e066d9963470fc
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_-2.unity
+    guid: a90ec7779dd2445ce8d331e5a3d202a4
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_-2.unity
+    guid: 53dc07eeb8f33439fb37db8aa0bb5da8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_-3.unity
+    guid: cfdde56b17e21485c81b37e3fc9d0fc8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 11_6.unity
+    guid: 83516f7660f7443d1bc2d0bdb8e174ea
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 12_9.unity
+    guid: e7502e49e364a41c99c1235fe906448b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_11.unity
+    guid: 581119a08f28043338b0fc97da686d56
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_11.unity
+    guid: b882b4ca2687c4519948c01bd532b5f8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_10.unity
+    guid: 3e96c5760fabb4ecfbdc11c2fce4bc90
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -4_12.unity
+    guid: 75c6b27e2c7174708bdbf6871183ce29
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -3_12.unity
+    guid: 08c1a905d2c2c413683634dad17e3e02
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -2_12.unity
+    guid: e3c43b3e6b492467eae334dd9aaa4cdf
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_12.unity
+    guid: 5d4709a7390dc46ffaa9b30bd664a9f1
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_12.unity
+    guid: ef2d4d33a9edb4a5b8977ca91742743d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_11.unity
+    guid: 9b06bd3cdc9c2425aaf406653ae05bd6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -2_11.unity
+    guid: 1d1e4816c184a46ae9867d1c4d824d90
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_8.unity
+    guid: 16796307c8d844e57a4317ba756f48a3
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_13.unity
+    guid: bf4928f695e16409b9d978ea6c3c5d92
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_13.unity
+    guid: 0cf796fa6deb945ef889d5069da3aac6
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_13.unity
+    guid: 3f3ab93c90d90452dbd0d65a2c3ff0fa
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_13.unity
+    guid: 889cb27d60f894017b1aeaf90217a011
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_10.unity
+    guid: 7bfb6c7ed069649dd9fda06a8e73829b
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -2_10.unity
+    guid: f5f849ad90b684beeb1f2d6f19a9547a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -1_9.unity
+    guid: f0b84b7ddebc94a14864a7bd7bb4ce7e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -3_10.unity
+    guid: 11118ec413d294edea3d4bad8c4bb8e9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -2_9.unity
+    guid: df8810d266afb4e3d8ddc8f5339c8843
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 9_0.unity
+    guid: 77ad85ec1f97743b990266b010526d02
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_4.unity
+    guid: 030e4f6e6f1da4e2e960228c5685d504
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_2.unity
+    guid: 71d5abe8ef49741b5929df8d4571d2c8
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 25_1.unity
+    guid: 92fcebfee78534ce1969f4a82e1f23af
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 25_2.unity
+    guid: e0f6915177bd54ba88c7b1348701f096
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 20_8.unity
+    guid: 8f75afd7db5f84874a09322bc864b1e0
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 21_7.unity
+    guid: ef60ef707246b447f8205ad114fcf4db
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile -2_8.unity
+    guid: a1aed704b05994250b1543e18b69340c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 24_0.unity
+    guid: b9c00237e10cd4ed182ce87e81be2098
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_-2.unity
+    guid: c7a0b7c1478cb424ead281446027db4c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 7_-2.unity
+    guid: 4dfecb35309e4458d958f9bfd1ff897d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 3_13.unity
+    guid: 0d210568d69e247fb9851be8cbfe3b0c
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_14.unity
+    guid: 658a2f3c666f14955ada501f038e17f5
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 4_13.unity
+    guid: 39b986813d4b543f0a0c58ec54ff4ef4
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_-1.unity
+    guid: 177da1ae7699b424ba29c9e481c2c84d
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 24_3.unity
+    guid: 270ae02d4cfbb46d58489e14d248250e
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 23_4.unity
+    guid: ac7fbdae386204b21ae61accbd46f60a
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 22_5.unity
+    guid: d1bea6fd929f24158866d09aa4ff3c29
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 0_2.unity
+    guid: 027064619254545c68652c12397ad362
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 6_9.unity
+    guid: d21c2421063bc48e4af6db1298b80ab9
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 1_3.unity
+    guid: 813a41a9592564f5a82387d77d24f470
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 14_10.unity
+    guid: 8ef468e71ebad4918b4426be7d0d6940
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 19_9.unity
+    guid: ce33427e3784548d783cf28b2fb6b935
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 18_10.unity
+    guid: aa244b2ee65a246348e9c61552ab5013
+  - enabled: 1
+    path: Assets/Scenes/Gombe Tiles/Gombe Tile 2_5.unity
+    guid: 4260193acde284a06b58ecb035642bcc
   m_configObjects: {}

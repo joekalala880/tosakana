@@ -36,3 +36,11 @@ Assets/Resources/Radio.meta
 # Bought / third-party assets: their licenses do not allow sharing the files in a public repo
 Assets/ThirdParty/
 Assets/ThirdParty.meta
+
+# Version 17: the streamed Kinshasa city is generated from Assets/Data/OSM (Tools > Tosakana > Build Gombe); about 650 MB, too big for git
+Assets/Gombe/
+Assets/Gombe.meta
+Assets/Scenes/Gombe Tiles/
+Assets/Scenes/Gombe Tiles.meta
+Assets/Scenes/Gombe.unity
+Assets/Scenes/Gombe.unity.meta

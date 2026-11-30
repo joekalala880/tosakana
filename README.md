@@ -180,6 +180,16 @@ before time runs out. Every job pays money.
 - Before the switch the whole project was backed up (git tag `backup-before-urp` + a full copy)
 - Next: bought assets (roads, cars, minibus) and realistic people. See [Docs/ASSET_SHOPPING_LIST.md](Docs/ASSET_SHOPPING_LIST.md)
 
+## Version 17 (in progress): the real Kinshasa, streamed 🗺️
+- **Real streets and buildings from OpenStreetMap** (© OpenStreetMap contributors, ODbL): 9.3 × 5.1 km (47 km²) around Gombe,
+  Lingwala, Barumbu, Kinshasa and Kintambo; 2,536 real roads and 31,207 buildings (14,232 real outlines + buildings along the streets)
+- Raised sidewalks with curbs, lane markings, zebra crossings, palms, street lights; buildings with ledges, roof walls, water tanks, AC units, awnings
+- Cars and yellow taxis on the real lanes, people on the sidewalks, street vendors (pooled near you)
+- **World streaming**: 292 tiles of 400 m, each its own scene, loaded around you; distance culling (LOD)
+- Open `Assets/Scenes/Gombe.unity` (W A S D, E = car, C = view from the sky)
+- The city files are generated (about 650 MB, not in git): **Tools → Tosakana → Build Gombe (V17 benchmark)** makes them (about 3 minutes)
+- Plan: [Docs/V17_RECONSTRUCTION.md](Docs/V17_RECONSTRUCTION.md)
+
 ## How to open
 Open the folder in Unity Hub (Unity 2022.3, URP). The game is in `Assets/Scenes/Main.unity`. Press ▶ Play.
 To rebuild the city: **Tools → Tosakana → Build City**.

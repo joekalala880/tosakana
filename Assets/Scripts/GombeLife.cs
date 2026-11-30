@@ -37,6 +37,10 @@ public class GombeLife : MonoBehaviour
 	}
 
 	readonly List<Mover> cars = new List<Mover>(), people = new List<Mover>();
+	const float Cell = 100f;
+	readonly Dictionary<Vector2Int, List<Vector2>> laneCells = new Dictionary<Vector2Int, List<Vector2>>(), walkCells = new Dictionary<Vector2Int, List<Vector2>>();
+	readonly Dictionary<int, GameObject> vendorsNow = new Dictionary<int, GameObject>();
+	float vendorTimer;
 	float[][] laneLen, walkLen;          // distance from the start of each point
 	List<int>[] laneNext;                // which lanes start where a lane ends
 	Transform focus;
@@ -60,13 +64,15 @@ public class GombeLife : MonoBehaviour
 		play = FindObjectOfType<BenchmarkPlay>();
 		laneLen = Lengths(lanePoints, laneStart, laneLength);
 		walkLen = Lengths(walkPoints, walkStart, walkLength);
+		Index(lanePoints, laneStart, laneLen, laneCells, 20f);
+		Index(walkPoints, walkStart, walkLen, walkCells, 15f);
 		// Connect the lanes: the next lane starts near where this one ends and does not turn back
 		laneNext = new List<int>[laneStart.Length];
 		for (int a = 0; a < laneStart.Length; a++)
 		{
 			laneNext[a] = new List<int>();
 			Vector3 end = LanePoint(a, laneLength[a] - 1), endDir = (end - LanePoint(a, laneLength[a] - 2)).normalized;
-			for (int b = 0; b < laneStart.Length; b++)
+			foreach (int b in LanesStartingNear(end))
 			{
 				if (a == b) continue;
 				Vector3 s = LanePoint(b, 0);
@@ -76,10 +82,24 @@ public class GombeLife : MonoBehaviour
 			}
 		}
 		for (int i = 0; i < carCount; i++) cars.Add(NewCar(i));
-		if (vendorSpots != null)
-			for (int i = 0; i < vendorSpots.Length; i++)
+		for (int i = 0; i < peopleCount; i++) people.Add(NewPerson());
+		UpdateVendors();
+	}
+
+	void UpdateVendors()
+	{
+		Transform f = Focus();
+		if (vendorSpots == null || f == null) return;
+		for (int i = 0; i < vendorSpots.Length; i++)
+		{
+			float d = (vendorSpots[i] - f.position).sqrMagnitude;
+			GameObject have;
+			bool exists = vendorsNow.TryGetValue(i, out have);
+			if (exists && d > 380f * 380f) { Destroy(have); vendorsNow.Remove(i); continue; }
+			if (exists || d > 300f * 300f) continue;
 			{
 				GameObject v = Instantiate(personPrefab, vendorSpots[i], Quaternion.Euler(0, vendorYaw[i], 0), transform);
+				vendorsNow[i] = v;
 				v.name = "Gombe Vendor";
 				Pedestrian old = v.GetComponent<Pedestrian>();
 				if (old != null) Destroy(old);
@@ -88,9 +108,9 @@ public class GombeLife : MonoBehaviour
 					if (r.name == "Basin" || r.name == "Goods") r.gameObject.SetActive(true);
 				Body b = v.GetComponent<Body>();
 				if (b != null) b.Stand();
-				Vendors++;
 			}
-		for (int i = 0; i < peopleCount; i++) people.Add(NewPerson());
+		}
+		Vendors = vendorsNow.Count;
 	}
 
 	static float[][] Lengths(Vector3[] pts, int[] start, int[] count)
@@ -101,6 +121,58 @@ public class GombeLife : MonoBehaviour
 			r[p] = new float[count[p]];
 			for (int i = 1; i < count[p]; i++) r[p][i] = r[p][i - 1] + Vector3.Distance(pts[start[p] + i - 1], pts[start[p] + i]);
 		}
+		return r;
+	}
+
+	// Every few meters of every lane / sidewalk, filed by 100 m cell
+	static void Index(Vector3[] pts, int[] start, float[][] len, Dictionary<Vector2Int, List<Vector2>> cells, float step)
+	{
+		for (int p = 0; p < start.Length; p++)
+		{
+			float total = len[p][len[p].Length - 1];
+			for (float d = 0; d <= total; d += step)
+			{
+				Vector3 dir;
+				Vector3 at = Sample(pts, start[p], len[p], d, out dir);
+				Vector2Int c = new Vector2Int(Mathf.FloorToInt(at.x / Cell), Mathf.FloorToInt(at.z / Cell));
+				List<Vector2> list;
+				if (!cells.TryGetValue(c, out list)) { list = new List<Vector2>(); cells[c] = list; }
+				list.Add(new Vector2(p, d));
+			}
+		}
+	}
+
+	// A random spot (path, distance) between minD and maxD from you
+	bool PickNear(Dictionary<Vector2Int, List<Vector2>> cells, Transform f, float minD, float maxD, out Vector2 pick)
+	{
+		pick = Vector2.zero;
+		Vector3 c = f != null ? f.position : Vector3.zero;
+		int reach = Mathf.CeilToInt(maxD / Cell);
+		for (int tries = 0; tries < 12; tries++)
+		{
+			Vector2Int cell = new Vector2Int(Mathf.FloorToInt(c.x / Cell) + Random.Range(-reach, reach + 1), Mathf.FloorToInt(c.z / Cell) + Random.Range(-reach, reach + 1));
+			List<Vector2> list;
+			if (!cells.TryGetValue(cell, out list) || list.Count == 0) continue;
+			Vector3 center = new Vector3((cell.x + 0.5f) * Cell, 0, (cell.y + 0.5f) * Cell);
+			float dist = Vector3.Distance(new Vector3(c.x, 0, c.z), center);
+			if (dist < minD || dist > maxD) continue;
+			pick = list[Random.Range(0, list.Count)];
+			return true;
+		}
+		return false;
+	}
+
+	List<int> LanesStartingNear(Vector3 p)
+	{
+		List<int> r = new List<int>();
+		Vector2Int c = new Vector2Int(Mathf.FloorToInt(p.x / Cell), Mathf.FloorToInt(p.z / Cell));
+		for (int a = -1; a <= 1; a++)
+			for (int b = -1; b <= 1; b++)
+			{
+				List<Vector2> list;
+				if (!laneCells.TryGetValue(new Vector2Int(c.x + a, c.y + b), out list)) continue;
+				foreach (Vector2 e in list) if (e.y == 0f && !r.Contains((int)e.x)) r.Add((int)e.x);
+			}
 		return r;
 	}
 
@@ -146,8 +218,10 @@ public class GombeLife : MonoBehaviour
 		Transform f = Focus();
 		for (int tries = 0; tries < 40; tries++)
 		{
-			int lane = Random.Range(0, laneStart.Length);
-			float d = Random.Range(0f, laneLen[lane][laneLen[lane].Length - 1]);
+			Vector2 pick;
+			if (!PickNear(laneCells, f, anywhere ? 0f : 90f, radius * 0.9f, out pick)) continue;
+			int lane = (int)pick.x;
+			float d = pick.y;
 			Vector3 dir;
 			Vector3 p = Sample(lanePoints, laneStart[lane], laneLen[lane], d, out dir);
 			float fromYou = f != null ? Vector3.Distance(p, f.position) : 0f;
@@ -242,8 +316,10 @@ public class GombeLife : MonoBehaviour
 		Transform f = Focus();
 		for (int tries = 0; tries < 40; tries++)
 		{
-			int path = Random.Range(0, walkStart.Length);
-			float d = Random.Range(0f, walkLen[path][walkLen[path].Length - 1]);
+			Vector2 pick;
+			if (!PickNear(walkCells, f, anywhere ? 0f : 50f, radius * 0.6f, out pick)) continue;
+			int path = (int)pick.x;
+			float d = pick.y;
 			Vector3 dir;
 			Vector3 p = Sample(walkPoints, walkStart[path], walkLen[path], d, out dir);
 			float fromYou = f != null ? Vector3.Distance(p, f.position) : 0f;
@@ -273,6 +349,8 @@ public class GombeLife : MonoBehaviour
 	void Update()
 	{
 		float dt = Time.deltaTime;
+		vendorTimer -= dt;
+		if (vendorTimer < 0f) { vendorTimer = 1f; UpdateVendors(); }
 		Transform f = Focus();
 		foreach (Mover m in cars) DriveCar(m, dt, f);
 		foreach (Mover m in people) WalkPerson(m, dt);

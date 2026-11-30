@@ -29,6 +29,7 @@ public class DayNight : MonoBehaviour
 		if (lampGlow != null)
 		{
 			Material saved = lampGlow;
+			savedLamp = saved;
 			lampGlow = new Material(saved);
 			foreach (Renderer r in FindObjectsOfType<Renderer>())
 				if (r.sharedMaterial == saved) r.sharedMaterial = lampGlow;
@@ -37,6 +38,16 @@ public class DayNight : MonoBehaviour
 	}
 
 	float skyExposure = -1f;
+	Material savedLamp;
+
+	// Version 17: a city tile was just loaded: its lamp bulbs use the glowing copy too
+	public void AdoptLamps(UnityEngine.SceneManagement.Scene scene)
+	{
+		if (savedLamp == null || !scene.IsValid()) return;
+		foreach (GameObject root in scene.GetRootGameObjects())
+			foreach (Renderer r in root.GetComponentsInChildren<Renderer>(true))
+				if (r.sharedMaterial == savedLamp) r.sharedMaterial = lampGlow;
+	}
 
 	void OnDestroy()
 	{
@@ -111,10 +122,12 @@ public class DayNight : MonoBehaviour
 		float glow = Mathf.Clamp01((Darkness - 0.35f) / 0.4f);
 		Shader.SetGlobalFloat("_TosakanaNight", glow * 0.9f);
 		bool lampsWanted = glow > 0.15f;
-		if (streetLights != null && lampsWanted != lampsOn)
+		if (lampsWanted != lampsOn)
 		{
 			lampsOn = lampsWanted;
-			foreach (Light l in streetLights) if (l != null) l.enabled = lampsWanted;
+			if (streetLights != null) foreach (Light l in streetLights) if (l != null) l.enabled = lampsWanted;
+			StreetLight.On = lampsWanted;
+			foreach (Light l in StreetLight.All) if (l != null) l.enabled = lampsWanted;
 		}
 		if (lampGlow != null)
 			lampGlow.color = Color.Lerp(new Color(0.55f, 0.52f, 0.45f), new Color(1f, 0.85f, 0.45f), glow);

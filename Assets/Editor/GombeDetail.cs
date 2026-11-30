@@ -11,8 +11,9 @@ public static partial class CityBuilder
 	static List<Vector4> junctions;     // x, z, radius
 	static bool[,] occ;
 	const float OccCell = 2.5f;
-	static int occN;
-	static float occOrigin;
+	static int occNX, occNZ;
+	static float occOriginX, occOriginZ;
+	static Dictionary<Vector2Int, List<Vector4>> junctionHash;
 	static Material ledgeMat, paintMat, tankMat;
 	public static int GombeFilled;
 
@@ -23,27 +24,29 @@ public static partial class CityBuilder
 	// ---------- Where things already are (so new buildings never sit on a road or another building) ----------
 	static void OccInit()
 	{
-		occOrigin = -(GombeHalf + 100f);
-		occN = Mathf.CeilToInt(2f * (GombeHalf + 100f) / OccCell);
-		occ = new bool[occN, occN];
+		occOriginX = areaXMin - 100f;
+		occOriginZ = areaZMin - 100f;
+		occNX = Mathf.CeilToInt((areaXMax - areaXMin + 200f) / OccCell);
+		occNZ = Mathf.CeilToInt((areaZMax - areaZMin + 200f) / OccCell);
+		occ = new bool[occNX, occNZ];
 	}
 
 	static bool OccFree(Vector3 p)
 	{
-		int x = Mathf.FloorToInt((p.x - occOrigin) / OccCell), z = Mathf.FloorToInt((p.z - occOrigin) / OccCell);
-		return x >= 0 && z >= 0 && x < occN && z < occN && !occ[x, z];
+		int x = Mathf.FloorToInt((p.x - occOriginX) / OccCell), z = Mathf.FloorToInt((p.z - occOriginZ) / OccCell);
+		return x >= 0 && z >= 0 && x < occNX && z < occNZ && !occ[x, z];
 	}
 
 	static void OccMarkCircle(Vector3 p, float r)
 	{
-		int x0 = Mathf.FloorToInt((p.x - r - occOrigin) / OccCell), x1 = Mathf.FloorToInt((p.x + r - occOrigin) / OccCell);
-		int z0 = Mathf.FloorToInt((p.z - r - occOrigin) / OccCell), z1 = Mathf.FloorToInt((p.z + r - occOrigin) / OccCell);
+		int x0 = Mathf.FloorToInt((p.x - r - occOriginX) / OccCell), x1 = Mathf.FloorToInt((p.x + r - occOriginX) / OccCell);
+		int z0 = Mathf.FloorToInt((p.z - r - occOriginZ) / OccCell), z1 = Mathf.FloorToInt((p.z + r - occOriginZ) / OccCell);
 		float rr = (r + OccCell * 0.5f) * (r + OccCell * 0.5f);
-		for (int x = Mathf.Max(0, x0); x <= Mathf.Min(occN - 1, x1); x++)
-			for (int z = Mathf.Max(0, z0); z <= Mathf.Min(occN - 1, z1); z++)
+		for (int x = Mathf.Max(0, x0); x <= Mathf.Min(occNX - 1, x1); x++)
+			for (int z = Mathf.Max(0, z0); z <= Mathf.Min(occNZ - 1, z1); z++)
 			{
 				// a real circle (a square reaches too far along diagonal roads)
-				float cx = occOrigin + (x + 0.5f) * OccCell - p.x, cz = occOrigin + (z + 0.5f) * OccCell - p.z;
+				float cx = occOriginX + (x + 0.5f) * OccCell - p.x, cz = occOriginZ + (z + 0.5f) * OccCell - p.z;
 				if (cx * cx + cz * cz <= rr) occ[x, z] = true;
 			}
 	}
@@ -176,27 +179,59 @@ public static partial class CityBuilder
 				widest[k] = Mathf.Max(w, r.w);
 			}
 		junctions = new List<Vector4>();
+		junctionHash = new Dictionary<Vector2Int, List<Vector4>>();
 		foreach (var kv in count)
 			if (kv.Value >= 3)
-				junctions.Add(new Vector4(kv.Key.x / 10f, kv.Key.y / 10f, widest[kv.Key] / 2f + 4.5f, 0));
+			{
+				Vector4 j = new Vector4(kv.Key.x / 10f, kv.Key.y / 10f, widest[kv.Key] / 2f + 4.5f, 0);
+				junctions.Add(j);
+				Vector2Int cell = new Vector2Int(Mathf.FloorToInt(j.x / 50f), Mathf.FloorToInt(j.y / 50f));
+				List<Vector4> list;
+				if (!junctionHash.TryGetValue(cell, out list)) { list = new List<Vector4>(); junctionHash[cell] = list; }
+				list.Add(j);
+			}
 	}
 
 	static bool NearJunction(Vector3 p, float extra)
 	{
-		foreach (Vector4 j in junctions)
-		{
-			float dx = p.x - j.x, dz = p.z - j.y, r = j.z + extra;
-			if (dx * dx + dz * dz < r * r) return true;
-		}
+		int cx = Mathf.FloorToInt(p.x / 50f), cz = Mathf.FloorToInt(p.z / 50f);
+		for (int a = -1; a <= 1; a++)
+			for (int b = -1; b <= 1; b++)
+			{
+				List<Vector4> list;
+				if (!junctionHash.TryGetValue(new Vector2Int(cx + a, cz + b), out list)) continue;
+				foreach (Vector4 j in list)
+				{
+					float dx = p.x - j.x, dz = p.z - j.y, r = j.z + extra;
+					if (dx * dx + dz * dz < r * r) return true;
+				}
+			}
 		return false;
 	}
 
 	static void RoadDetail(RoadInfo r)
 	{
-		List<Vector3> pts = Resample(r.pts, 2f);
-		r.pts = pts;
+		List<Vector3> all = Resample(r.pts, 2f);
+		r.pts = all;
 		r.nearJunction = new List<bool>();
-		foreach (Vector3 p in pts) r.nearJunction.Add(NearJunction(p, 0f));
+		foreach (Vector3 p in all) r.nearJunction.Add(NearJunction(p, 0f));
+		// Cut the road where it crosses into another tile (each tile is its own scene)
+		int from = 0;
+		for (int i = 1; i <= all.Count; i++)
+		{
+			if (i < all.Count && TileOf(all[i]) == TileOf(all[from])) continue;
+			int to = Mathf.Min(i, all.Count - 1);   // overlap one point so the pieces join
+			if (to - from >= 1)
+			{
+				curTile = TileOf(all[from]);
+				RoadPiece(r, all.GetRange(from, to - from + 1), r.nearJunction.GetRange(from, to - from + 1));
+			}
+			from = i;
+		}
+	}
+
+	static void RoadPiece(RoadInfo r, List<Vector3> pts, List<bool> nearJunction)
+	{
 		float w = r.w, sw = SidewalkWidth(r.rank);
 		Ribbon(Part("Roads", asphalt, false), pts, w, RoadY + r.rank * 0.002f);
 
@@ -205,7 +240,7 @@ public static partial class CityBuilder
 		int start = -1;
 		for (int i = 0; i <= pts.Count; i++)
 		{
-			bool ok = i < pts.Count && !r.nearJunction[i];
+			bool ok = i < pts.Count && !nearJunction[i];
 			if (ok && start < 0) start = i;
 			if (!ok && start >= 0)
 			{
@@ -231,7 +266,7 @@ public static partial class CityBuilder
 				Vector3 a = pts[i - 1], b = pts[i];
 				float len = Vector3.Distance(a, b);
 				dist += len;
-				if (r.nearJunction[i] || r.nearJunction[i - 1] || len < 0.01f) continue;
+				if (nearJunction[i] || nearJunction[i - 1] || len < 0.01f) continue;
 				Vector3 along = (b - a).normalized, mid = (a + b) / 2f;
 				Vector3 side = new Vector3(-along.z, 0, along.x);
 				float y = RoadY + 0.02f + r.rank * 0.002f;
@@ -250,8 +285,8 @@ public static partial class CityBuilder
 			// Zebra crossings where the avenue meets a crossroad
 			for (int i = 1; i < pts.Count; i++)
 			{
-				if (r.nearJunction[i] == r.nearJunction[i - 1]) continue;
-				Vector3 at = r.nearJunction[i] ? pts[i - 1] : pts[i];
+				if (nearJunction[i] == nearJunction[i - 1]) continue;
+				Vector3 at = nearJunction[i] ? pts[i - 1] : pts[i];
 				Vector3 along = (pts[i] - pts[i - 1]).normalized;
 				Vector3 side = new Vector3(-along.z, 0, along.x);
 				for (float o = -w / 2f + 0.8f; o < w / 2f - 0.5f; o += 1.2f)
@@ -267,8 +302,9 @@ public static partial class CityBuilder
 		Vector3 c = Vector3.zero;
 		foreach (Vector3 v in poly) c += v;
 		c /= poly.Count;
-		string cell = Mathf.FloorToInt((c.x + 2000) / 300f) + "," + Mathf.FloorToInt((c.z + 2000) / 300f);
-		MeshPart p = Part("Buildings " + m.name + " " + cell, m, true);
+		curTile = TileOf(c);
+		string cell = "";
+		MeshPart p = Part("Buildings " + m.name, m, true);
 		float top = h + (h > 6f ? 1f : 0.5f);
 		MeshPart parapet = Part("Parapets " + cell, ledgeMat, false);
 		for (int i = 0; i < poly.Count; i++)
@@ -322,7 +358,8 @@ public static partial class CityBuilder
 		// Shop awnings over the ground floor facing the street
 		if (frontShops && floors >= 2)
 		{
-			MeshPart awn = Part("Awnings " + cell, Pick(stallMats), false);
+			Material cloth = Pick(stallMats);
+			MeshPart awn = Part("Awnings " + cloth.name, cloth, false);
 			for (int i = 0; i < poly.Count; i++)
 			{
 				Vector3 a = poly[i], b = poly[(i + 1) % poly.Count];
@@ -359,7 +396,7 @@ public static partial class CityBuilder
 			foreach (float sideSign in new[] { 1f, -1f })
 			{
 				int i = 2;
-				while (i < pts.Count - 2 && GombeFilled < 2600)
+				while (i < pts.Count - 2 && GombeFilled < 40000)
 				{
 					if (r.nearJunction[i]) { i++; continue; }
 					Vector3 along = (pts[Mathf.Min(pts.Count - 1, i + 1)] - pts[i - 1]).normalized;
@@ -432,14 +469,14 @@ public static partial class CityBuilder
 						AddPath(wp, ws, wl, run, off, false, SidewalkY);
 						AddPath(wp, ws, wl, run, -off, false, SidewalkY);
 						// a vendor with a stall now and then on the busy avenues
-						if (r.rank >= 1 && vendors.Count < 45 && rng.NextDouble() < 0.5)
+						if (r.rank >= 1 && vendors.Count < 600 && rng.NextDouble() < 0.5)
 						{
 							int k = start + (i - start) / 2;
 							Vector3 side = SideAt(r.pts, k) * (rng.NextDouble() < 0.5 ? 1f : -1f);
 							Vector3 at = r.pts[k] + side * (r.w / 2f + SidewalkWidth(r.rank) - 1.1f) + Vector3.up * SidewalkY;
 							if (Inside(at, -15f))
 							{
-								Stall(street, at, side);
+								Stall(TileRoot(TileOf(at)), at, side);
 								vendors.Add(at - side * 1.2f);
 								vendorYaw.Add(Quaternion.LookRotation(-side).eulerAngles.y);
 							}

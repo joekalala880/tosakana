@@ -18,6 +18,11 @@ public class GombeSnapshotTaker : MonoBehaviour
 		string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
 		Directory.CreateDirectory(folder);
 		dn.SetHour(10.5f);
+		// wait for the city tiles around you to load (world streaming)
+		WorldStreamer streamer = FindObjectOfType<WorldStreamer>();
+		float wait = Time.realtimeSinceStartup + 60f;
+		while (streamer != null && (!streamer.Settled || streamer.LoadedCount == 0) && Time.realtimeSinceStartup < wait) yield return null;
+		if (streamer != null) Debug.Log("TOSAKANA-GOMBE-STREAM " + streamer.LoadedCount + " of " + streamer.tileScenes.Length + " tiles loaded");
 		yield return new WaitForSeconds(1.2f);
 		bp.rig.SetYaw(bp.player.transform.eulerAngles.y + 20f);
 		bp.rig.SetPitch(6f);

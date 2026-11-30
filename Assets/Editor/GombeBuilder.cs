@@ -16,14 +16,15 @@ public static partial class CityBuilder
 	const float GombeHalf = 750f;
 	static double metersPerLon;
 
-	class MeshPart { public List<Vector3> v = new List<Vector3>(); public List<int> t = new List<int>(); public Material mat; public bool solid; }
+	class MeshPart { public List<Vector3> v = new List<Vector3>(); public List<int> t = new List<int>(); public Material mat; public bool solid; public Vector2Int tile; public string kind; }
 	static Dictionary<string, MeshPart> parts;
 	public static int GombeBuildings, GombeRoads;
 
 	static MeshPart Part(string key, Material m, bool solid)
 	{
+		string full = key + " T" + curTile.x + "_" + curTile.y;   // every piece belongs to the tile being built
 		MeshPart p;
-		if (!parts.TryGetValue(key, out p)) { p = new MeshPart { mat = m, solid = solid }; parts[key] = p; }
+		if (!parts.TryGetValue(full, out p)) { p = new MeshPart { mat = m, solid = solid, tile = curTile, kind = key }; parts[full] = p; }
 		return p;
 	}
 
@@ -33,7 +34,25 @@ public static partial class CityBuilder
 		return new Vector3((float)((lon - GombeLon) * metersPerLon), 0, (float)((lat - GombeLat) * 111320.0));
 	}
 
-	static bool Inside(Vector3 p, float margin) { return Mathf.Abs(p.x) < GombeHalf + margin && Mathf.Abs(p.z) < GombeHalf + margin; }
+	// The playable area: the whole OpenStreetMap download (lat -4.335..-4.288, lon 15.255..15.340), about 9.4 km x 5.2 km
+	static float areaXMin, areaXMax, areaZMin, areaZMax;
+	static bool Inside(Vector3 p, float margin) { return p.x > areaXMin - margin && p.x < areaXMax + margin && p.z > areaZMin - margin && p.z < areaZMax + margin; }
+
+	// ---------- Tiles (world streaming): 400 m x 400 m, each one its own scene ----------
+	const float TileSize = 400f;
+	static Vector2Int curTile;
+	static Dictionary<Vector2Int, Transform> tileRoots;
+	static Vector2Int TileOf(Vector3 p) { return new Vector2Int(Mathf.FloorToInt((p.x - areaXMin) / TileSize), Mathf.FloorToInt((p.z - areaZMin) / TileSize)); }
+	static Transform TileRoot(Vector2Int t)
+	{
+		Transform r;
+		if (!tileRoots.TryGetValue(t, out r))
+		{
+			r = new GameObject("Tile " + t.x + "_" + t.y).transform;   // a root object: it becomes its own scene
+			tileRoots[t] = r;
+		}
+		return r;
+	}
 
 	static float RoadWidthOf(string kind)
 	{
@@ -185,11 +204,20 @@ public static partial class CityBuilder
 			string path = "Assets/Gombe/" + kv.Key.Replace(",", "_").Replace(" ", "_") + ".asset";
 			mesh = SaveAsset(mesh, path);
 			GameObject go = new GameObject(kv.Key);
-			go.transform.SetParent(parent, false);
+			go.transform.SetParent(TileRoot(p.tile), false);
 			go.AddComponent<MeshFilter>().sharedMesh = mesh;
-			go.AddComponent<MeshRenderer>().sharedMaterial = p.mat;
+			MeshRenderer mr = go.AddComponent<MeshRenderer>();
+			mr.sharedMaterial = p.mat;
 			if (p.solid) go.AddComponent<MeshCollider>().sharedMesh = mesh;
 			Static(go);
+			// Far away the small things are not drawn (LOD): roof props and awnings early, buildings when very small
+			bool small = p.kind.StartsWith("Roof Props") || p.kind.StartsWith("Awnings") || p.kind.StartsWith("Ledges") || p.kind.StartsWith("Road Paint");
+			if (small || p.kind.StartsWith("Buildings") || p.kind.StartsWith("Parapets"))
+			{
+				LODGroup lod = go.AddComponent<LODGroup>();
+				lod.SetLODs(new[] { new LOD(small ? 0.06f : 0.01f, new Renderer[] { mr }) });
+				lod.RecalculateBounds();
+			}
 		}
 	}
 
@@ -208,6 +236,7 @@ public static partial class CityBuilder
 		l.color = new Color(1f, 0.74f, 0.45f);
 		l.shadows = LightShadows.None;
 		l.enabled = false;
+		lg.AddComponent<StreetLight>();   // switched on at night even in a tile loaded later
 		lampLights.Add(l);
 	}
 
@@ -228,6 +257,14 @@ public static partial class CityBuilder
 		MakePostProcessing();
 		city = new GameObject("Gombe (OpenStreetMap)").transform;
 		metersPerLon = 111320.0 * Math.Cos(GombeLat * Math.PI / 180.0);
+		areaXMin = (float)((15.255 - GombeLon) * metersPerLon) + 60f;
+		areaXMax = (float)((15.340 - GombeLon) * metersPerLon) - 60f;
+		areaZMin = (float)((-4.335 - GombeLat) * 111320.0) + 60f;
+		areaZMax = (float)((-4.288 - GombeLat) * 111320.0) - 60f;
+		tileRoots = new Dictionary<Vector2Int, Transform>();
+		curTile = Vector2Int.zero;
+		AssetDatabase.DeleteAsset("Assets/Gombe");
+		AssetDatabase.DeleteAsset("Assets/Scenes/Gombe Tiles");
 		parts = new Dictionary<string, MeshPart>();
 		lampLights.Clear();
 		GombeBuildings = 0;
@@ -235,7 +272,7 @@ public static partial class CityBuilder
 
 		// Kinshasa's red earth between the buildings (the real ground of the city), a little darker in the shade of yards
 		Material earth = GroundMat("Gombe Earth", "red_dirt_mud_01", 5f, new Color(0.78f, 0.68f, 0.6f), 0.06f);
-		Cube(city, "Ground", earth, new Vector3(0, -0.05f, 0), new Vector3(2 * GombeHalf + 600, 0.1f, 2 * GombeHalf + 600), true);
+		Cube(city, "Ground", earth, new Vector3((areaXMin + areaXMax) / 2f, -0.05f, (areaZMin + areaZMax) / 2f), new Vector3(areaXMax - areaXMin + 1500f, 0.1f, areaZMax - areaZMin + 1500f), true);
 		Transform street = new GameObject("Street Furniture").transform;
 		street.SetParent(city);
 
@@ -263,7 +300,7 @@ public static partial class CityBuilder
 			{
 				string kind = (string)tags["highway"];
 				float w = RoadWidthOf(kind);
-				if (w <= 0f) { Ribbon(Part("Footways", sidewalk, false), pts, 2.4f, 0.08f); continue; }
+				if (w <= 0f) { curTile = TileOf(pts[pts.Count / 2]); Ribbon(Part("Footways", sidewalk, false), pts, 2.4f, 0.08f); continue; }
 				int rank = kind == "trunk" ? 4 : kind == "primary" ? 3 : kind == "secondary" ? 2 : kind == "tertiary" ? 1 : 0;
 				object ow, jn;
 				bool oneway = (tags.TryGetValue("oneway", out ow) && (ow.ToString() == "yes" || ow.ToString() == "1" || ow.ToString() == "true")) ||
@@ -304,9 +341,9 @@ public static partial class CityBuilder
 					Vector3 side = SideAt(pts, i);
 					float s = (i / 16) % 2 == 0 ? 1f : -1f;
 					Vector3 ground = Vector3.up * SidewalkY;
-					if (palms < 420) { Palm(street, pts[i] + side * s * (r.w / 2f + sw - 1f) + ground); palms++; }
-					if (lampLights.Count < 170 && (i / 16) % 2 == 1)
-						LampAt(street, pts[i] - side * s * (r.w / 2f + 0.8f) + ground, side * s);
+					Vector3 palmAt = pts[i] + side * s * (r.w / 2f + sw - 1f) + ground, lampAt = pts[i] - side * s * (r.w / 2f + 0.8f) + ground;
+					if (palms < 6000) { Palm(TileRoot(TileOf(palmAt)), palmAt); palms++; }
+					if ((i / 16) % 2 == 1) LampAt(TileRoot(TileOf(lampAt)), lampAt, side * s);
 				}
 			}
 			if (r.name == "Boulevard du 30 Juin")
@@ -337,10 +374,11 @@ public static partial class CityBuilder
 		DayNight dn = play.AddComponent<DayNight>();
 		dn.sun = UnityEngine.Object.FindObjectOfType<Light>();
 		dn.lampGlow = lampGlow;
-		dn.streetLights = lampLights.ToArray();
+		dn.streetLights = new Light[0];   // the lamps live in the tiles: they register themselves (StreetLight)
 		dn.hour = 10f;
 		BenchmarkPlay bp = play.AddComponent<BenchmarkPlay>();
 		MakeGombeLife(play, street);
+		WorldStreamer streamer = play.AddComponent<WorldStreamer>();
 		bp.player = player;
 		bp.car = car;
 		bp.rig = rig;
@@ -357,9 +395,30 @@ public static partial class CityBuilder
 		Label(canvasGo.transform, "Credit", "GOMBE  ·  Version 17 benchmark  ·  map data © OpenStreetMap contributors", 20, TextAnchor.MiddleRight,
 			new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -20), new Vector2(1000, 30), new Color(1, 1, 1, 0.85f), FontStyle.Bold);
 
+		var buildScenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true), new EditorBuildSettingsScene("Assets/Scenes/Gombe.unity", true) };
+		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");   // (Unity needs it saved before it makes the tile scenes)
+		Folder("Assets/Scenes", "Gombe Tiles");
+		List<string> tileNames = new List<string>();
+		List<Vector3> tileCenters = new List<Vector3>();
+		foreach (var kv in tileRoots)
+		{
+			string tileName = "Gombe " + kv.Value.name;
+			string tilePath = "Assets/Scenes/Gombe Tiles/" + tileName + ".unity";
+			var tileScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+			UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(kv.Value.gameObject, tileScene);
+			EditorSceneManager.SaveScene(tileScene, tilePath);
+			EditorSceneManager.CloseScene(tileScene, true);
+			buildScenes.Add(new EditorBuildSettingsScene(tilePath, true));
+			tileNames.Add(tileName);
+			tileCenters.Add(new Vector3(areaXMin + (kv.Key.x + 0.5f) * TileSize, 0, areaZMin + (kv.Key.y + 0.5f) * TileSize));
+		}
+		streamer.tileScenes = tileNames.ToArray();
+		streamer.tileCenters = tileCenters.ToArray();
+		streamer.tileSize = TileSize;
+		EditorSceneManager.SetActiveScene(scene);
 		EditorSceneManager.SaveScene(scene, "Assets/Scenes/Gombe.unity");
-		EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true), new EditorBuildSettingsScene("Assets/Scenes/Gombe.unity", true) };
+		EditorBuildSettings.scenes = buildScenes.ToArray();
 		AssetDatabase.SaveAssets();
-		Debug.Log("TOSAKANA-GOMBE done: " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		Debug.Log("TOSAKANA-GOMBE done: " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
 	}
 }
