@@ -241,6 +241,36 @@ public class GombeSnapshotTaker : MonoBehaviour
 			gp.ResetWanted();
 			lifeP.CalmEveryone();
 
+			// The story: Chapter 1, mission 1
+			GombeStory story = FindObjectOfType<GombeStory>();
+			if (story != null)
+			{
+				if (bp.InCar) bp.ToggleCar();
+				int moneyBeforeStory = gg.Money;
+				story.Begin();
+				string log = "";
+				bool talkShot = false, beatShot = false;
+				for (int guard = 0; guard < 40 && story.Running; guard++)
+				{
+					GombeStory.Kind k = story.CurrentKind;
+					log += k + " ";
+					if (k == GombeStory.Kind.Talk && !talkShot) { yield return new WaitForSeconds(0.5f); talkShot = true; Save(cam, rt, folder, "78_story_cutscene"); }
+					if (k == GombeStory.Kind.Beat && !beatShot)
+					{
+						yield return new WaitForSeconds(1.5f);
+						beatShot = true;
+						cam.transform.SetPositionAndRotation(bp.player.transform.position - bp.player.transform.forward * 5f + Vector3.up * 2.5f, Quaternion.LookRotation(bp.player.transform.forward + Vector3.down * 0.15f));
+						bp.cameraOverride = true;
+						yield return null;
+						Save(cam, rt, folder, "79_story_bozi_boys");
+						bp.cameraOverride = false;
+					}
+					story.TestSkipStep();
+					yield return new WaitForSeconds(0.6f);
+				}
+				Debug.Log("TOSAKANA-GOMBE-STORY steps: " + log + "| passed " + story.Done + ", money " + moneyBeforeStory + " -> " + gg.Money + ", fails " + story.Fails);
+			}
+
 			gg.SaveGame();
 			int m1 = gg.Money;
 			gg.AddMoney(999);

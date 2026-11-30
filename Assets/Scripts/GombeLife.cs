@@ -430,6 +430,43 @@ public class GombeLife : MonoBehaviour
 		return true;
 	}
 
+	// ---------- For the story ----------
+	// People who come to fight you (Bozi's boys): they wear red bandanas
+	public List<Transform> SpawnEnemies(Vector3 at, int n)
+	{
+		List<Transform> list = new List<Transform>();
+		for (int i = 0; i < n; i++)
+		{
+			Mover m = NewPerson();
+			m.t.position = at + new Vector3(Random.Range(-3f, 3f), 0.25f, Random.Range(-3f, 3f));
+			m.mood = 1;
+			m.moodTimer = 9999f;
+			m.attackTimer = 1f + i * 0.6f;
+			m.health = 70;
+			MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+			foreach (Renderer r in m.t.GetComponentsInChildren<Renderer>(true))
+			{
+				if (r.name == "Bandana") r.gameObject.SetActive(true);
+				if (r.name == "Shirt") { r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.12f)); r.SetPropertyBlock(mpb); }
+			}
+			m.t.name = "Bozi's Boy";
+			people.Add(m);
+			list.Add(m.t);
+		}
+		return list;
+	}
+
+	public bool IsUp(Transform t)
+	{
+		foreach (Mover m in people) if (m.t == t) return !m.down && m.mood == 1;   // still fighting you
+		return false;
+	}
+
+	public void KnockDownTransform(Transform t)
+	{
+		foreach (Mover m in people) if (m.t == t && !m.down) { KnockDown(m, false); return; }
+	}
+
 	public void CalmEveryone()
 	{
 		foreach (Mover m in people) if (m.mood != 0 && !m.down) { m.mood = 0; PlacePerson(m, false); }

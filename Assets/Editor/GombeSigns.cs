@@ -312,6 +312,18 @@ public static partial class CityBuilder
 		GombePolice police = play.AddComponent<GombePolice>();
 		police.starsText = Label(canvas, "Wanted Stars", "", 46, TextAnchor.MiddleRight, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-36, -196), new Vector2(400, 56), new Color(1f, 0.85f, 0.2f), FontStyle.Bold);
 		police.starsText.supportRichText = true;
+		// The story (Chapter 1): subtitles in Lingala, French and English, and the objective
+		GombeStory story = play.AddComponent<GombeStory>();
+		RectTransform sub = Rect(canvas, "Subtitles", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 190), new Vector2(1300, 190), new Color(0, 0, 0, 0.6f), null);
+		story.subtitlePanel = sub.gameObject;
+		story.speakerText = Label(sub, "Speaker", "", 28, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -8), new Vector2(1200, 36), new Color(1f, 0.85f, 0.3f), FontStyle.Bold);
+		story.lingalaText = Label(sub, "Lingala", "", 34, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -48), new Vector2(1260, 44), Color.white, FontStyle.Bold);
+		story.frenchText = Label(sub, "French", "", 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -98), new Vector2(1260, 32), new Color(0.85f, 0.9f, 1f), FontStyle.Italic);
+		story.englishText = Label(sub, "English", "", 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -134), new Vector2(1260, 32), new Color(0.8f, 0.8f, 0.8f), FontStyle.Normal);
+		Label(sub, "Skip", "Space = next", 18, TextAnchor.MiddleRight, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-14, 6), new Vector2(300, 24), new Color(1, 1, 1, 0.6f), FontStyle.Normal);
+		story.objectiveText = Label(canvas, "Objective", "", 28, TextAnchor.UpperLeft, new Vector2(0, 1), new Vector2(0, 1), new Vector2(36, -78), new Vector2(1200, 40), new Color(1f, 0.85f, 0.3f), FontStyle.Normal);
+		story.objectiveText.supportRichText = true;
+		sub.gameObject.SetActive(false);
 		Debug.Log("TOSAKANA-GOMBE game: " + names.Count + " street names, " + pn.Count + " places for jobs");
 	}
 }

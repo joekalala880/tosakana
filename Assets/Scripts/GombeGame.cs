@@ -104,6 +104,14 @@ public class GombeGame : MonoBehaviour
 		if (Input.GetKeyDown(KeyCode.F5)) Big(SaveGame() ? "SAVED" : "COULD NOT SAVE", "F9 = load", Color.white);
 		if (Input.GetKeyDown(KeyCode.F9)) Big(LoadGame() ? "LOADED" : "NO SAVE YET", "", Color.white);
 
+		// The story is running: no jobs (the story shows its own way)
+		if (Paused)
+		{
+			if (jobText != null) jobText.text = "";
+			if (timerText != null) timerText.text = "";
+			if (bigTimer > 0f) { bigTimer -= dt; if (bigTimer <= 0f && bigText != null) bigText.text = ""; }
+			return;
+		}
 		// A new job after a short break
 		if (stage == 0)
 		{
@@ -186,6 +194,42 @@ public class GombeGame : MonoBehaviour
 		if (marker != null) marker.gameObject.SetActive(false);
 		if (mapDot != null) mapDot.gameObject.SetActive(false);
 		if (arrow != null) arrow.gameObject.SetActive(false);
+	}
+
+	// ---------- For the story ----------
+	public bool Paused { get; set; }
+
+	public void CancelJob()
+	{
+		stage = 0;
+		nextJobTimer = 5f;
+		HideTarget();
+	}
+
+	public void ShowTarget(Vector3 target, string name)
+	{
+		if (marker != null) marker.gameObject.SetActive(true);
+		if (mapDot != null) mapDot.gameObject.SetActive(true);
+		Vector3 d = target - Focus().position;
+		d.y = 0;
+		if (marker != null) marker.position = target;
+		if (mapDot != null) mapDot.position = new Vector3(target.x, 300f, target.z);
+		if (arrow != null)
+		{
+			arrow.gameObject.SetActive(true);
+			Vector3 look = Camera.main.transform.forward;
+			look.y = 0;
+			arrow.localEulerAngles = new Vector3(0, 0, -Vector3.SignedAngle(look, d, Vector3.up));
+		}
+		if (arrowText != null) arrowText.text = name + "  ·  " + Mathf.RoundToInt(d.magnitude) + " m";
+	}
+
+	public void HideTarget()
+	{
+		if (marker != null) marker.gameObject.SetActive(false);
+		if (mapDot != null) mapDot.gameObject.SetActive(false);
+		if (arrow != null) arrow.gameObject.SetActive(false);
+		if (arrowText != null) arrowText.text = "";
 	}
 
 	void ShowWay(Vector3 target, Vector3 d)
