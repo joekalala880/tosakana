@@ -5,7 +5,6 @@ using UnityEngine.UI;
 
 // Version 14: the toy-city look. Emoji pins over every place, digital billboards, FLEUVE CONGO on the water,
 // the city view from the sky (C), and the "Your look" screen (man or woman, skin, hair, clothes).
-// The emoji pictures are Twemoji (CC-BY 4.0, by Twitter/X and contributors), in Assets/Textures/Pins.
 public static partial class CityBuilder
 {
 	const int PinLayer = 30;
@@ -148,92 +147,39 @@ public static partial class CityBuilder
 		looks.pagneParts = pag.ToArray();
 	}
 
-	// ---------- Emoji pins over the places ----------
-	static Texture2D PinIcon(string name)
-	{
-		string path = "Assets/Textures/Pins/" + name + ".png";
-		TextureImporter imp = AssetImporter.GetAtPath(path) as TextureImporter;
-		if (imp != null && (!imp.alphaIsTransparency || imp.wrapMode != TextureWrapMode.Clamp))
-		{
-			imp.alphaIsTransparency = true;
-			imp.wrapMode = TextureWrapMode.Clamp;
-			imp.mipmapEnabled = true;
-			imp.SaveAndReimport();
-		}
-		return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
-	}
-
-	// The white pin: a round head with a point at the bottom, and a soft gray edge
-	static Texture2D PinDiscTexture()
-	{
-		const int w = 128, hgt = 160;
-		Texture2D t = new Texture2D(w, hgt, TextureFormat.RGBA32, true);
-		t.wrapMode = TextureWrapMode.Clamp;
-		Vector2 c = new Vector2(64, 96);
-		for (int y = 0; y < hgt; y++)
-			for (int x = 0; x < w; x++)
-			{
-				float d = Vector2.Distance(new Vector2(x, y), c);
-				// the point: a triangle from the circle down to (64, 4)
-				float half = Mathf.Lerp(0f, 34f, Mathf.InverseLerp(4f, 60f, y));
-				bool point = y >= 4 && y <= 70 && Mathf.Abs(x - 64) <= half;
-				float edge = Mathf.Min(d - 58f, point ? -3f : 99f);
-				float alpha = Mathf.Clamp01(1f - (edge + 2f) / 3f);
-				Color col = Color.white;
-				if (d > 53f && d <= 61f && !(point && y < 50)) col = new Color(0.82f, 0.85f, 0.9f);
-				col.a = alpha;
-				t.SetPixel(x, y, col);
-			}
-		t.Apply();
-		return t;
-	}
-
-	static Material PinMaterial(string name, Texture2D tex, int queue)
-	{
-		Material m = new Material(Shader.Find("Unlit/Transparent"));
-		m.mainTexture = tex;
-		m.renderQueue = queue;   // the emoji is drawn after (on top of) the white pin
-		return SaveMat(m, name);
-	}
-
+	// ---------- The places on the maps (Version 16: flat map icons, nothing floats in the sky) ----------
 	static void MakePins(GameObject gameGo, List<Place> places)
 	{
 		PlacePins pins = gameGo.AddComponent<PlacePins>();
 		Transform parent = new GameObject("Place Pins").transform;
 		parent.gameObject.layer = PinLayer;
-		Material disc = PinMaterial("Pin Disc", SaveTexture(PinDiscTexture(), "Assets/Textures/PinDisc.asset"), 3100);
 		List<PlacePins.Pin> list = new List<PlacePins.Pin>();
 
 		System.Func<string, Place> place = n => places.Find(pl => pl.placeName == n);
-		System.Action<string, string, string, Vector3, float, Vector3> add = (name, icon, info, at, height, goTo) =>
+		System.Action<string, string, string, Vector3, float, Vector3> add = (name, glyph, info, at, height, goTo) =>
 		{
-			Texture2D tex = PinIcon(icon);
-			GameObject root = new GameObject("Pin - " + name);
+			GameObject root = new GameObject("Place - " + name);
 			root.layer = PinLayer;
 			root.transform.SetParent(parent, false);
 			root.transform.position = new Vector3(at.x, height, at.z);
-			GameObject d = Named(Part(root, PrimitiveType.Quad, disc, new Vector3(0, 0.625f, 0), new Vector3(1f, 1.25f, 1f)), "Pin");
-			d.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			GameObject ic = Named(Part(root, PrimitiveType.Quad, PinMaterial("Pin " + icon, tex, 3101), new Vector3(0, 0.75f, -0.02f), Vector3.one * 0.6f), "Emoji");
-			ic.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-			list.Add(new PlacePins.Pin { name = name, info = info, root = root.transform, icon = tex, goTo = new Vector3(goTo.x, 0, goTo.z) });
+			list.Add(new PlacePins.Pin { name = name, info = info, glyph = glyph, root = root.transform, goTo = new Vector3(goTo.x, 0, goTo.z) });
 		};
-		System.Action<string, string, string, float> addPlace = (name, icon, info, height) =>
+		System.Action<string, string, string, float> addPlace = (name, glyph, info, height) =>
 		{
 			Place pl = place(name);
 			if (pl == null) { Debug.LogWarning("TOSAKANA-BUILD no place " + name); return; }
-			add(name, icon, info, pl.transform.position, height, pl.markerPosition);
+			add(name, glyph, info, pl.transform.position, height, pl.markerPosition);
 		};
 
 		// Famous places
 		Place plaza = place("Place du 30 Juin");
-		add("Place du 30 Juin", "flag_drc", "The big plaza with the giant DRC flag", plaza.transform.position + new Vector3(-10f, 0, -8f), 24f, plaza.markerPosition);
+		add("Place du 30 Juin", "flag", "The big plaza with the giant DRC flag", plaza.transform.position + new Vector3(-10f, 0, -8f), 24f, plaza.markerPosition);
 		FightClub ring = gameGo.GetComponent<FightClub>();
 		if (ring != null)
-			add("Ring ya Kin", "boxing", "Fight for money: $400 up to $1,500", ring.ringCenter, 13f, ring.ringCenter + new Vector3(0, 0, -11f));
+			add("Ring ya Kin", "ring", "Fight for money: $400 up to $1,500", ring.ringCenter, 13f, ring.ringCenter + new Vector3(0, 0, -11f));
 		addPlace("Grand Marché", "market", "Fruits, cassava, fish and wax cloth", 15f);
 		addPlace("Stade des Martyrs", "stadium", "The home of the Leopards", 33f);
-		addPlace("Port de Ngobila", "ferry", "Boats and pirogues on the Fleuve Congo", 13f);
+		addPlace("Port de Ngobila", "boat", "Boats and pirogues on the Fleuve Congo", 13f);
 		Place airport = place("Aéroport de N'djili");
 		if (airport != null)
 			add("Aéroport de N'djili", "plane", "Planes you can fly  ·  press E next to one", new Vector3(850f, 0, 126f), 30f, airport.markerPosition);
@@ -264,7 +210,7 @@ public static partial class CityBuilder
 			new[] { "Kingasani", "palm", "Palm trees and quiet roads" },
 		};
 		foreach (string[] c in communes)
-			addPlace(c[0], c[1], c[2], 21f);
+			addPlace(c[0], "", c[2], 21f);   // communes: just their name on the map
 
 		pins.pins = list.ToArray();
 		SetLayer(parent.gameObject, PinLayer);
@@ -301,7 +247,7 @@ public static partial class CityBuilder
 		Material[] looks = new Material[grads.Length];
 		for (int i = 0; i < grads.Length; i++)
 		{
-			Material m = new Material(Shader.Find("Unlit/Texture"));
+			Material m = new Material(UnlitShader);
 			m.mainTexture = SaveTexture(GradientTexture(grads[i][0], grads[i][1], grads[i][2]), "Assets/Textures/Billboard" + i + ".asset");
 			looks[i] = SaveMat(m, "Billboard Screen " + i);
 		}

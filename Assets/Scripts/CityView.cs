@@ -34,6 +34,7 @@ public class CityView : MonoBehaviour
 	CursorLockMode lockBefore;
 	bool hudBefore = true;
 	readonly List<Text> labels = new List<Text>();
+	readonly List<RawImage> markers = new List<RawImage>();
 
 	void Awake()
 	{
@@ -60,10 +61,26 @@ public class CityView : MonoBehaviour
 			t.fontSize = 19;
 			t.fontStyle = FontStyle.Bold;
 			t.alignment = TextAnchor.UpperCenter;
-			t.color = new Color(0.12f, 0.14f, 0.2f);
+			bool commune = string.IsNullOrEmpty(p.glyph);
+			t.color = commune ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 0.95f, 0.8f);
+			t.fontSize = commune ? 22 : 18;
+			t.text = commune ? p.name.ToUpper() : p.name;
 			t.raycastTarget = false;
-			go.GetComponent<Outline>().effectColor = new Color(1, 1, 1, 0.9f);
+			go.GetComponent<Outline>().effectColor = new Color(0, 0, 0, 0.85f);
 			labels.Add(t);
+			// the flat map icon above the name (famous places only)
+			RawImage icon = null;
+			if (!commune)
+			{
+				GameObject ig = new GameObject("Pin Icon", typeof(RectTransform), typeof(RawImage));
+				RectTransform irt = (RectTransform)ig.transform;
+				irt.SetParent(labelLayer, false);
+				irt.sizeDelta = new Vector2(46, 46);
+				icon = ig.GetComponent<RawImage>();
+				icon.texture = p.icon;
+				icon.raycastTarget = false;
+			}
+			markers.Add(icon);
 		}
 	}
 
@@ -191,9 +208,12 @@ public class CityView : MonoBehaviour
 			Vector3 v = cam.WorldToViewportPoint(pins.PinPosition(i));
 			bool show = v.z > 0 && v.x > 0.01f && v.x < 0.99f && v.y > 0.02f && v.y < 0.98f;
 			labels[i].gameObject.SetActive(show);
+			if (markers[i] != null) markers[i].gameObject.SetActive(show);
 			if (!show) continue;
 			Rect r = labelLayer.rect;
-			labels[i].rectTransform.anchoredPosition = new Vector2(r.xMin + v.x * r.width, r.yMin + v.y * r.height - 8f);
+			Vector2 at = new Vector2(r.xMin + v.x * r.width, r.yMin + v.y * r.height);
+			labels[i].rectTransform.anchoredPosition = at + new Vector2(0, markers[i] != null ? -34f : 0f);
+			if (markers[i] != null) markers[i].rectTransform.anchoredPosition = at;
 		}
 	}
 
@@ -209,7 +229,7 @@ public class CityView : MonoBehaviour
 		{
 			Transform r = pins.pins[i].root;
 			if (r == null) continue;
-			Vector3 s = cam.WorldToScreenPoint(r.position + r.up * r.localScale.y * 0.75f);   // the round part
+			Vector3 s = cam.WorldToScreenPoint(r.position);
 			if (s.z <= 0) continue;
 			float d = Vector2.Distance(screen, new Vector2(s.x, s.y));
 			if (d < bestD) { bestD = d; best = i; }
@@ -220,7 +240,7 @@ public class CityView : MonoBehaviour
 	public Vector2 PinScreenPoint(int i)
 	{
 		Transform r = PlacePins.Instance.pins[i].root;
-		Vector3 s = Camera.main.WorldToScreenPoint(r.position + r.up * r.localScale.y * 0.75f);
+		Vector3 s = Camera.main.WorldToScreenPoint(r.position);
 		return new Vector2(s.x, s.y);
 	}
 
@@ -234,6 +254,7 @@ public class CityView : MonoBehaviour
 		cardTitle.text = p.name;
 		cardInfo.text = p.info;
 		cardIcon.texture = p.icon;
+		cardIcon.enabled = p.icon != null;   // communes have no icon, just their name
 		TosakanaGame.Instance.sound.Pickup();
 	}
 

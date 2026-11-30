@@ -14,6 +14,7 @@ public static partial class CityBuilder
 		rt = SaveAsset(rt, "Assets/Textures/BigMap.renderTexture");
 		GameObject camGo = new GameObject("Big Map Camera");
 		Camera cam = camGo.AddComponent<Camera>();
+		CameraLook(cam, false);
 		cam.orthographic = true;
 		cam.orthographicSize = 150f;
 		cam.clearFlags = CameraClearFlags.SolidColor;

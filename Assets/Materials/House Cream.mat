@@ -27,9 +27,20 @@ Material:
         m_Texture: {fileID: 2800000, guid: 0d3c696d7637d4f7f82f0355ccebe149, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _RoofTex:
+        m_Texture: {fileID: 2800000, guid: 43bb43b33c1cb417e8bedd862df49129, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _WallTex:
+        m_Texture: {fileID: 2800000, guid: 12f39015a878c4c88a7940ddcc55f5d1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
-    m_Floats: []
+    m_Floats:
+    - _RoofScale: 0.4
+    - _WallScale: 0.33333334
     m_Colors:
-    - _Color: {r: 0.93, g: 0.88, b: 0.75, a: 1}
+    - _Color: {r: 0.86, g: 0.8, b: 0.67, a: 1}
+    - _RoofColor: {r: 1, g: 1, b: 1, a: 1}
     - _Tile: {r: 0.2857143, g: 0.3030303, b: 0, a: 0}
   m_BuildTextureStacks: []

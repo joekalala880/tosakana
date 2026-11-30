@@ -168,7 +168,7 @@ public class PedestrianManager : MonoBehaviour
 			if (c.HasValue)
 			{
 				r.GetPropertyBlock(mpb);
-				mpb.SetColor("_Color", c.Value);
+				mpb.SetColor("_BaseColor", c.Value);   // URP Lit
 				r.SetPropertyBlock(mpb);
 			}
 		}

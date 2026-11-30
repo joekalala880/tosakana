@@ -246,6 +246,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		Check("The waiting driver shouts in Lingala (\"" + Said(stopper.gameObject) + "\")", IsLine(Said(stopper.gameObject), Lingala.Honk));
 
 		// Taking a car from the traffic
+		ClearAround(stopCar.transform.position, 14f, stopCar);   // only this car next to you
 		player.Teleport(stopCar.transform.position - stopCar.transform.right * 2.4f, 0f);
 		yield return null;
 		int peopleBefore = Pedestrian.All.Count;
@@ -841,7 +842,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 
 		TrafficDriver cityCar = tm.Drivers.Find(d => d != null && d.enabled);
 		Renderer window = cityCar.transform.Find("Glass").GetComponent<Renderer>();
-		Check("City cars have a driver inside and see-through windows", cityCar.transform.Find("Driver").gameObject.activeSelf && window.sharedMaterial.shader.name.Contains("Transparent"));
+		Check("City cars have a driver inside and see-through windows", cityCar.transform.Find("Driver").gameObject.activeSelf && window.sharedMaterial.renderQueue >= 3000);   // URP: a transparent material
 
 		player.Teleport(taxi.transform.position - taxi.transform.right * 2.3f, 0f);
 		ClearAround(taxi.transform.position, 8f);
@@ -1248,16 +1249,14 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		BigMap.ClearWaypoint();
 		Material side = FindDeep(GameObject.Find("City").transform, "Sidewalk").GetComponent<Renderer>().sharedMaterial;
 		Material river = FindDeep(GameObject.Find("City").transform, "Water").GetComponent<Renderer>().sharedMaterial;
-		Check("Bright toy-city colors: pale green blocks, blue river", side.color.g > side.color.r + 0.08f && side.color.g > 0.7f && river.color.b > river.color.r + 0.3f);
+		Check("Version 16: real photo textures on the ground (" + side.shader.name + "), the brown Fleuve Congo", side.shader.name == "Tosakana/Ground" && side.mainTexture != null &&
+			river.color.r > river.color.b);
 		PlacePins pins = PlacePins.Instance;
 		int withIcon = 0;
-		foreach (PlacePins.Pin p in pins.pins) if (p.icon != null && p.root != null) withIcon++;
-		Check("Emoji pins over the places (" + pins.pins.Length + " pins, " + withIcon + " with an emoji)", pins.pins.Length >= 26 && withIcon == pins.pins.Length &&
-			pins.Find("Matonge") >= 0 && pins.Find("Aéroport de N'djili") >= 0 && pins.Find("Ring ya Kin") >= 0 && pins.Find("Grand Marché") >= 0);
-		yield return new WaitForSeconds(0.2f);
-		Transform matongePin = pins.pins[pins.Find("Matonge")].root;
-		Check("The pins float in the sky and turn to face you", matongePin.gameObject.activeSelf && matongePin.position.y > 15f &&
-			Quaternion.Angle(matongePin.rotation, Camera.main.transform.rotation) < 1f);
+		foreach (PlacePins.Pin p in pins.pins) if (p.icon != null) withIcon++;
+		Check("Places on the maps (" + pins.pins.Length + " places, " + withIcon + " famous places with a flat map icon)", pins.pins.Length >= 26 && withIcon >= 9 &&
+			pins.Find("Matonge") >= 0 && pins.pins[pins.Find("Aéroport de N'djili")].icon != null && pins.pins[pins.Find("Ring ya Kin")].icon != null && pins.Find("Grand Marché") >= 0);
+		Check("Version 16: nothing floats in the sky (no emoji pins in the street)", GameObject.Find("Place Pins").GetComponentsInChildren<Renderer>(true).Length == 0);
 		BillboardAds ads = game.GetComponent<BillboardAds>();
 		string ad0 = ads.titles[0].text;
 		ads.Next();
@@ -1271,7 +1270,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		yield return null;
 		int pick = view.PinAtScreen(view.PinScreenPoint(pins.Find("Matonge")));
 		view.ShowCard(pick);
-		Check("Click a pin: a card about the place (\"" + view.cardTitle.text + "\": " + view.cardInfo.text + ")", pick == pins.Find("Matonge") && view.card.activeSelf && view.cardTitle.text == "Matonge" && view.cardIcon.texture != null);
+		Check("Click a pin: a card about the place (\"" + view.cardTitle.text + "\": " + view.cardInfo.text + ")", pick == pins.Find("Matonge") && view.card.activeSelf && view.cardTitle.text == "Matonge");
 		view.GoThere();
 		yield return null;
 		Vector3 matongeGo = pins.pins[pins.Find("Matonge")].goTo;
@@ -1355,6 +1354,40 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		Check("Title screen has Continue (shows when there is a save)", game.GetComponent<LookScreen>().continueButton != null);
 		for (int sl = 0; sl < SaveSystem.Slots; sl++) SaveSystem.Delete(sl);
 		player.Teleport(new Vector3(8f, 0.05f, -22.6f), 90f);
+
+		// ================= Version 16: URP, the GTA-style look, real photo textures =================
+		var pipeline = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+		Check("The game runs on URP (" + (pipeline != null ? pipeline.name : "none") + "), long soft sun shadows (" + (pipeline != null ? pipeline.shadowDistance : 0) + " m)",
+			pipeline != null && pipeline.shadowDistance >= 150f && pipeline.supportsSoftShadows);
+		var camData = UnityEngine.Rendering.Universal.CameraExtensions.GetUniversalAdditionalCameraData(Camera.main);
+		var volume = FindObjectOfType<UnityEngine.Rendering.Volume>();
+		UnityEngine.Rendering.Universal.Tonemapping tone16 = null;
+		bool hasTone = volume != null && volume.sharedProfile != null && volume.sharedProfile.TryGet(out tone16);
+		Check("Film look: post-processing on the camera, ACES colors, bloom", camData.renderPostProcessing && hasTone && tone16.mode.value == UnityEngine.Rendering.Universal.TonemappingMode.ACES &&
+			volume.sharedProfile.Has<UnityEngine.Rendering.Universal.Bloom>());
+		Check("A real sky photo (" + (RenderSettings.skybox != null ? RenderSettings.skybox.shader.name : "none") + ")", RenderSettings.skybox != null && RenderSettings.skybox.shader.name == "Skybox/Panoramic");
+		// No broken (pink) materials: every material in the city uses a URP shader or one of ours
+		int broken = 0, total = 0;
+		string brokenNames = "";
+		System.Collections.Generic.HashSet<Material> seen = new System.Collections.Generic.HashSet<Material>();
+		foreach (Renderer r in FindObjectsOfType<Renderer>(true))
+			foreach (Material m in r.sharedMaterials)
+			{
+				if (m == null || !seen.Add(m)) continue;
+				total++;
+				string sh = m.shader.name;
+				bool ok = m.shader.isSupported && (sh.StartsWith("Universal Render Pipeline/") || sh.StartsWith("Tosakana/") || sh.StartsWith("GUI/") || sh.StartsWith("UI/") || sh == "Sprites/Default");
+				if (!ok) { broken++; if (brokenNames.Length < 160) brokenNames += m.name + " (" + sh + ") "; }
+			}
+		Check("No broken materials after the switch (" + total + " materials, " + broken + " broken) " + brokenNames, broken == 0 && total > 50);
+		Renderer bld = null;
+		foreach (Renderer r in GameObject.Find("City").GetComponentsInChildren<Renderer>()) if (r.name == "Building" && r.sharedMaterial.shader.name == "Tosakana/Building") { bld = r; break; }
+		Check("Buildings: real plaster walls and tile / tin / concrete roofs", bld != null && bld.sharedMaterial.GetTexture("_WallTex") != null && bld.sharedMaterial.GetTexture("_RoofTex") != null);
+		Pedestrian clothed16 = Pedestrian.All.Find(pp => pp != null && !pp.IsDown);
+		MaterialPropertyBlock block = new MaterialPropertyBlock();
+		bool painted = false;
+		foreach (Renderer r in clothed16.GetComponentsInChildren<Renderer>()) { r.GetPropertyBlock(block); if (block.GetColor("_BaseColor") != new Color(0, 0, 0, 0)) { painted = true; break; } }
+		Check("People still get their own clothes colors (URP)", painted);
 
 		Debug.Log("TOSAKANA-CHECK DONE: " + passed + " passed, " + failed + " failed");
 	}

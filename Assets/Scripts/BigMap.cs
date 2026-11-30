@@ -59,20 +59,21 @@ public class BigMap : MonoBehaviour
 		}
 		// Icons (on top of the names)
 		if (FightClub.Instance != null)
-			AddIcon("$", new Color(0.95f, 0.15f, 0.15f), () => FightClub.Instance.ringCenter);
+			AddIcon("$", new Color(0.95f, 0.15f, 0.15f), () => FightClub.Instance.ringCenter, "ring");
 		if (Kuluna.Instance != null && Kuluna.Instance.spots != null)
 			foreach (Vector3 s in Kuluna.Instance.spots)
 			{
 				Vector3 spot = s;
-				AddIcon("K", new Color(0.7f, 0.05f, 0.05f), () => spot);
+				AddIcon("K", new Color(0.7f, 0.05f, 0.05f), () => spot, "warning");
 			}
-		AddIcon("✈", new Color(0.2f, 0.5f, 1f), () => new Vector3(850f, 0, 126f));
-		AddIcon("!", new Color(1f, 0.82f, 0.1f), () => game.missions.Target != null ? (Vector3?)game.missions.Target.markerPosition : null);
-		AddIcon("W", new Color(0.7f, 0.25f, 1f), () => HasWaypoint ? (Vector3?)Waypoint : null);
+		AddIcon("✈", new Color(0.2f, 0.5f, 1f), () => new Vector3(850f, 0, 126f), "plane");
+		AddIcon("!", new Color(1f, 0.82f, 0.1f), () => game.missions.Target != null ? (Vector3?)game.missions.Target.markerPosition : null, "mission");
+		AddIcon("W", new Color(0.7f, 0.25f, 1f), () => HasWaypoint ? (Vector3?)Waypoint : null, "waypoint");
 		AddIcon("▲", Color.white, () => game.Focus.position);   // you (turns the way you look)
 	}
 
-	Icon AddIcon(string letter, Color color, System.Func<Vector3?> where)
+	// Version 16: famous places get a flat map icon (MapGlyphs) instead of a letter
+	Icon AddIcon(string letter, Color color, System.Func<Vector3?> where, string glyph = null)
 	{
 		GameObject go = new GameObject("Map Icon " + letter, typeof(RectTransform), typeof(Image));
 		RectTransform rt = (RectTransform)go.transform;
@@ -82,6 +83,13 @@ public class BigMap : MonoBehaviour
 		img.sprite = dot;
 		img.color = color;
 		img.raycastTarget = false;
+		if (glyph != null)
+		{
+			img.sprite = MapGlyphs.Sprite(glyph);
+			img.color = Color.white;
+			rt.sizeDelta = new Vector2(38, 38);
+			letter = "";
+		}
 		Text t = MakeText(letter, 18, letter == "▲" ? Color.black : Color.white);
 		t.rectTransform.SetParent(rt, false);
 		t.rectTransform.anchoredPosition = Vector2.zero;

@@ -54,7 +54,10 @@ public static class GameSettings
 		int levels = QualitySettings.names.Length;
 		int level = Quality == 0 ? 0 : Quality == 1 ? levels / 2 : levels - 1;
 		QualitySettings.SetQualityLevel(level, true);
-		QualitySettings.shadowDistance = Quality == 0 ? 70f : Quality == 1 ? 120f : 180f;
+		float shadows = Quality == 0 ? 80f : Quality == 1 ? 150f : 220f;
+		QualitySettings.shadowDistance = shadows;
+		var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+		if (urp != null) urp.shadowDistance = shadows;   // Version 16: URP keeps its own shadow distance
 		Camera cam = Camera.main;
 		if (cam != null) cam.farClipPlane = Quality == 0 ? 700f : 1500f;
 	}

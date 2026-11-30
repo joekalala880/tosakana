@@ -461,6 +461,36 @@ public class TosakanaSnapshotTaker : MonoBehaviour
 		Save(cam, rt, folder, "50_stats");
 		menu.Close();
 		SaveSystem.Delete(1);
+
+		// Version 16: the realistic URP look
+		DayNight dn16 = game.GetComponent<DayNight>();
+		dn16.SetHour(10f);
+		game.player.Teleport(new Vector3(-150f, 0.05f, 22f), 90f);   // on Boulevard du 30 Juin, looking east
+		rig.SetYaw(90f);
+		rig.SetPitch(8f);
+		yield return new WaitForSeconds(0.6f);
+		Save(cam, rt, folder, "51_urp_boulevard_morning");
+		game.player.Teleport(new Vector3(-30f, 0.05f, -88f), 0f);   // a side street in Kalamu
+		rig.SetYaw(30f);
+		rig.SetPitch(6f);
+		yield return new WaitForSeconds(0.6f);
+		Save(cam, rt, folder, "52_urp_side_street");
+		dn16.SetHour(17.7f);
+		game.player.Teleport(new Vector3(200f, 0.05f, 22f), 270f);
+		rig.SetYaw(270f);
+		rig.SetPitch(10f);
+		yield return new WaitForSeconds(0.6f);
+		Save(cam, rt, folder, "53_urp_sunset_boulevard");
+		dn16.SetHour(21f);
+		yield return new WaitForSeconds(0.4f);
+		Save(cam, rt, folder, "54_urp_night");
+		dn16.SetHour(11f);
+		game.player.Teleport(new Vector3(30f, 0.05f, -22.6f), 0f);
+		yield return new WaitForSeconds(0.3f);
+		view.Open();
+		yield return new WaitForSecondsRealtime(0.3f);
+		Save(cam, rt, folder, "55_city_view_map_icons");
+		view.Close();
 		Finished = true;
 	}
 

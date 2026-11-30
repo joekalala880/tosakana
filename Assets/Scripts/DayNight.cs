@@ -10,14 +10,16 @@ public class DayNight : MonoBehaviour
 	[Range(0, 24)] public float hour = 9f;  // starts in the morning
 	public Material lampGlow;               // street lamp bulbs
 	public Light carLights;                 // your car's headlights (follows the car you drive)
+	public Light[] streetLights;            // Version 16: real lights in the boulevard lamps
+	bool lampsOn;
 	public Text clockText;
 
 	public bool IsNight { get { return hour < 6f || hour > 19f; } }
 	public float Darkness { get; private set; }   // 0 = full day, 1 = deep night
 	public float WindowGlow { get { return Shader.GetGlobalFloat("_TosakanaNight"); } }
 
-	static readonly Color daySky = new Color(0.66f, 0.72f, 0.84f), nightSky = new Color(0.08f, 0.1f, 0.2f);
-	static readonly Color dayFog = new Color(0.82f, 0.89f, 0.96f), duskFog = new Color(0.95f, 0.6f, 0.4f), nightFog = new Color(0.05f, 0.06f, 0.12f);
+	static readonly Color daySky = new Color(0.55f, 0.62f, 0.74f), nightSky = new Color(0.22f, 0.26f, 0.4f);   // Version 16: moonlight you can see by
+	static readonly Color dayFog = new Color(0.74f, 0.77f, 0.8f), duskFog = new Color(0.95f, 0.6f, 0.4f), nightFog = new Color(0.08f, 0.09f, 0.15f);
 	static readonly Color daySun = new Color(1f, 0.95f, 0.84f), duskSun = new Color(1f, 0.55f, 0.3f), moon = new Color(0.55f, 0.65f, 1f);
 
 	void Start()
@@ -34,7 +36,18 @@ public class DayNight : MonoBehaviour
 		Apply();
 	}
 
-	void OnDestroy() { Shader.SetGlobalFloat("_TosakanaNight", 0f); }
+	float skyExposure = -1f;
+
+	void OnDestroy()
+	{
+		Shader.SetGlobalFloat("_TosakanaNight", 0f);
+		// put the saved sky back the way it was
+		if (RenderSettings.skybox != null && skyExposure >= 0f && RenderSettings.skybox.HasProperty("_Exposure"))
+		{
+			RenderSettings.skybox.SetFloat("_Exposure", skyExposure);
+			if (RenderSettings.skybox.HasProperty("_Tint")) RenderSettings.skybox.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f));
+		}
+	}
 
 	void Update()
 	{
@@ -54,7 +67,7 @@ public class DayNight : MonoBehaviour
 	{
 		// e = how high the sun is: 1 at noon, 0 at 6:00 and 18:00, below 0 at night
 		float e = Mathf.Sin((hour - 6f) / 12f * Mathf.PI);
-		Darkness = Mathf.Clamp01(0.45f - e * 3f);
+		Darkness = Mathf.Clamp01(0.3f - e * 3f);   // the evening stays light until the sun is really down
 		float sunsetGlow = Mathf.Clamp01(1f - Mathf.Abs(e) * 4f);   // strong when the sun is near the horizon
 
 		if (sun != null)
@@ -65,21 +78,29 @@ public class DayNight : MonoBehaviour
 				float yaw = -90f + (hour - 6f) / 12f * 180f;              // from the east in the morning to the west at night
 				sun.transform.rotation = Quaternion.Euler(elevation, yaw, 0);
 				sun.color = Color.Lerp(duskSun, daySun, Mathf.Clamp01(e * 2.5f));
-				sun.intensity = Mathf.Lerp(0.3f, 1.1f, Mathf.Clamp01(e * 2f));
+				sun.intensity = Mathf.Lerp(0.75f, 1.35f, Mathf.Clamp01(e * 2f));   // a bright golden evening
 			}
 			else
 			{
 				sun.transform.rotation = Quaternion.Euler(50f, 30f, 0);   // the moon
 				sun.color = moon;
-				sun.intensity = Mathf.Lerp(0.3f, 0.16f, Darkness);
+				sun.intensity = Mathf.Lerp(0.45f, 0.35f, Darkness);
 			}
 		}
 		float sunset = sunsetGlow;
 		RenderSettings.ambientSkyColor = Color.Lerp(daySky, nightSky, Darkness);
-		RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.58f, 0.6f, 0.57f), new Color(0.07f, 0.08f, 0.14f), Darkness);
-		RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.4f, 0.38f, 0.33f), new Color(0.04f, 0.04f, 0.06f), Darkness);
+		RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.5f, 0.5f, 0.47f), new Color(0.16f, 0.17f, 0.26f), Darkness);
+		RenderSettings.ambientGroundColor = Color.Lerp(new Color(0.32f, 0.29f, 0.25f), new Color(0.07f, 0.07f, 0.1f), Darkness);
 		Color fog = Color.Lerp(dayFog, nightFog, Darkness);
 		RenderSettings.fogColor = Color.Lerp(fog, duskFog, sunset * (1f - Darkness * 0.7f));
+		// Version 16: the sky photo gets darker and warmer in the evening
+		Material sky = RenderSettings.skybox;
+		if (sky != null && sky.HasProperty("_Exposure"))
+		{
+			if (skyExposure < 0f) skyExposure = sky.GetFloat("_Exposure");
+			sky.SetFloat("_Exposure", Mathf.Lerp(skyExposure, 0.12f, Darkness));
+			if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", Color.Lerp(new Color(0.5f, 0.5f, 0.5f), new Color(0.62f, 0.45f, 0.38f), sunset * (1f - Darkness)));
+		}
 		Camera cam = Camera.main;
 		if (cam != null)
 		{
@@ -89,6 +110,12 @@ public class DayNight : MonoBehaviour
 
 		float glow = Mathf.Clamp01((Darkness - 0.35f) / 0.4f);
 		Shader.SetGlobalFloat("_TosakanaNight", glow * 0.9f);
+		bool lampsWanted = glow > 0.15f;
+		if (streetLights != null && lampsWanted != lampsOn)
+		{
+			lampsOn = lampsWanted;
+			foreach (Light l in streetLights) if (l != null) l.enabled = lampsWanted;
+		}
 		if (lampGlow != null)
 			lampGlow.color = Color.Lerp(new Color(0.55f, 0.52f, 0.45f), new Color(1f, 0.85f, 0.45f), glow);
 

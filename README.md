@@ -171,10 +171,19 @@ before time runs out. Every job pays money.
 - **The game doesn't end at $25,000**: the respect ladder goes Mwana ya Kin → Bilenge ya Kin → Yaya ya quartier → Mokonzi ya Kinshasa → Nkolo ya Kin → Legend of Kin
 - The full plan for the big open-world game is in [Docs/ROADMAP.md](Docs/ROADMAP.md)
 
+## Version 16 adds: URP and a realistic, GTA-style look 🌆
+- **Universal Render Pipeline (URP)** with a film look: ACES colors, bloom, ambient occlusion, a warm tropical white balance, long soft sun shadows
+- **Real photo textures** (Poly Haven, CC0): cracked asphalt, concrete sidewalks, plaster walls, orange tile and rusty tin roofs, concrete towers, grass, red earth
+- **A real sky photo** that darkens and turns gold in the evening; the brown Fleuve Congo
+- **Street lights that really light the street** at night (Forward+ lighting)
+- **No more floating emojis**: flat, professional map icons on the big map and the city view only
+- Before the switch the whole project was backed up (git tag `backup-before-urp` + a full copy)
+- Next: bought assets (roads, cars, minibus) and realistic people. See [Docs/ASSET_SHOPPING_LIST.md](Docs/ASSET_SHOPPING_LIST.md)
+
 ## How to open
-Open the folder in Unity Hub (Unity 2022.3). The game is in `Assets/Scenes/Main.unity`. Press ▶ Play.
+Open the folder in Unity Hub (Unity 2022.3, URP). The game is in `Assets/Scenes/Main.unity`. Press ▶ Play.
 To rebuild the city: **Tools → Tosakana → Build City**.
 
 ## Credits
 Game design: Joel Kalala. Built with help from Claude (AI assistant).
-Emoji pictures: [Twemoji](https://github.com/jdecked/twemoji) by Twitter, Inc. and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/) (in `Assets/Textures/Pins`).
+Photo textures and the sky: [Poly Haven](https://polyhaven.com) (CC0, public domain), in `Assets/Textures/PolyHaven`.

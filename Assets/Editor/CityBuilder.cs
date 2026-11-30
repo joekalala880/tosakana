@@ -50,6 +50,7 @@ public static partial class CityBuilder
 	static List<Vector3> markerSpots = new List<Vector3>();
 	static int buildingCount;
 
+	static Material redEarth;
 	static Material asphalt, sidewalk, dash, grass, sand, water, concrete, roofMat, metal, darkMetal, trunk, leaf, white, black,
 		glass, wood, signBlue, signGreen, tire, hub, red, yellow, blue, skin, shirt, pants, hair, markerMat, beamMat,
 		mapPlayer, mapTarget, flagMat, lightMat, tailMat, fieldMat, farBank;
@@ -69,10 +70,13 @@ public static partial class CityBuilder
 		Folder("Assets", "Textures");
 		Folder("Assets", "Scenes");
 		Folder("Assets", "Prefabs");
+		SetupURP();          // Version 16: the Universal Render Pipeline
 		MakeMaterials();
 
 		var scene = EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
 		SetupLight();
+		SkyPhoto();
+		MakePostProcessing();
 		city = new GameObject("City").transform;
 
 		BuildGround();
@@ -142,6 +146,7 @@ public static partial class CityBuilder
 		cam.farClipPlane = 1500f;
 		cam.fieldOfView = 60f;
 		cam.cullingMask = ~(1 << MapLayer);
+		CameraLook(cam, true);
 		cam.transform.position = new Vector3(0, 80, -165);
 		game.cameraRig = cam.gameObject.AddComponent<CameraRig>();
 		game.cameraRig.target = player.transform;
@@ -160,6 +165,7 @@ public static partial class CityBuilder
 		hl.enabled = false;
 		dn.carLights = hl;
 		StreetLamps();
+		dn.streetLights = lampLights.ToArray();
 		Flags();
 		gameGo.AddComponent<CarRadio>();
 
@@ -202,26 +208,26 @@ public static partial class CityBuilder
 		Texture2D flag = SaveTexture(FlagTexture(), "Assets/Textures/DRCFlag.asset");
 		starTexture = SaveTexture(StarTexture(), "Assets/Textures/Star.asset");
 
-		asphalt = Mat("Asphalt", new Color(0.4f, 0.42f, 0.47f), 0.1f);   // Version 14: bright toy-city colors
-		asphalt.mainTexture = noise;
-		asphalt.mainTextureScale = new Vector2(280, 280);
-		sidewalk = Mat("Sidewalk", new Color(0.64f, 0.76f, 0.52f), 0.05f);
-		grass = Mat("Grass", new Color(0.42f, 0.68f, 0.32f), 0.05f);
-		sand = Mat("Sand", new Color(0.86f, 0.77f, 0.56f), 0.05f);
-		water = Mat("River", new Color(0.42f, 0.7f, 0.95f), 0.45f);
+		// Version 16: real photo textures (Poly Haven, CC0) laid by world position
+		asphalt = GroundMat("Asphalt", "asphalt_02", 5f, new Color(0.78f, 0.78f, 0.8f), 0.18f);
+		sidewalk = GroundMat("Sidewalk", "concrete_pavement", 3f, new Color(0.92f, 0.9f, 0.86f), 0.12f);
+		grass = GroundMat("Grass", "sparse_grass", 4f, new Color(0.95f, 1f, 0.9f), 0.05f);
+		sand = GroundMat("Sand", "coast_sand_01", 4f, new Color(0.95f, 0.88f, 0.78f), 0.08f);
+		water = Mat("River", new Color(0.38f, 0.33f, 0.24f), 0.9f);   // the Fleuve Congo is brown with mud
 		water.mainTexture = waterTex;
 		water.mainTextureScale = new Vector2(30, 20);
-		concrete = Mat("Concrete", new Color(0.8f, 0.78f, 0.74f), 0.1f);
-		roofMat = Mat("Roof", new Color(0.48f, 0.46f, 0.5f), 0.1f);
-		rust = Mat("Tin Roof Rust", new Color(0.55f, 0.32f, 0.2f), 0.35f);
+		concrete = GroundMat("Concrete", "concrete_wall_008", 3f, Color.white, 0.1f);
+		roofMat = GroundMat("Roof", "dirty_concrete", 4f, new Color(0.8f, 0.78f, 0.76f), 0.05f);
+		rust = GroundMat("Tin Roof Rust", "rusty_corrugated_iron", 2.5f, Color.white, 0.3f);
+		redEarth = GroundMat("Red Earth", "red_dirt_mud_01", 4f, new Color(1f, 0.92f, 0.85f), 0.05f);
 		leopardsBlue = Mat("Leopards Blue", new Color(0.0f, 0.55f, 0.95f), 0.3f);
 		jeans = Mat("Jeans", new Color(0.18f, 0.28f, 0.5f), 0.15f);
 		lampGlow = Unlit("Lamp Glow", new Color(0.55f, 0.52f, 0.45f));
 		PeopleMaterials();
 		metal = Mat("Metal", new Color(0.55f, 0.62f, 0.68f), 0.4f);
 		darkMetal = Mat("DarkMetal", new Color(0.28f, 0.33f, 0.4f), 0.3f);
-		trunk = Mat("PalmTrunk", new Color(0.62f, 0.46f, 0.3f), 0.1f);
-		leaf = Mat("PalmLeaf", new Color(0.26f, 0.66f, 0.3f), 0.15f);
+		trunk = Mat("PalmTrunk", new Color(0.4f, 0.33f, 0.25f), 0.1f);
+		leaf = Mat("PalmLeaf", new Color(0.17f, 0.36f, 0.12f), 0.25f);
 		white = Mat("White", Color.white, 0.3f);
 		black = Mat("Black", new Color(0.06f, 0.06f, 0.06f), 0.3f);
 		glass = Mat("CarGlass", new Color(0.12f, 0.17f, 0.22f), 0.9f);
@@ -239,8 +245,8 @@ public static partial class CityBuilder
 		shirt = Mat("Shirt", new Color(0.0f, 0.45f, 0.9f), 0.2f);
 		pants = Mat("Pants", new Color(0.15f, 0.15f, 0.2f), 0.2f);
 		hair = Mat("Hair", new Color(0.04f, 0.03f, 0.03f), 0.2f);
-		fieldMat = Mat("Field", new Color(0.45f, 0.78f, 0.38f), 0.05f);
-		farBank = Mat("FarBank", new Color(0.5f, 0.72f, 0.45f), 0.05f);
+		fieldMat = GroundMat("Field", "sparse_grass", 5f, new Color(0.9f, 1f, 0.85f), 0.05f);
+		farBank = Mat("FarBank", new Color(0.22f, 0.32f, 0.17f), 0.05f);
 		lightMat = Unlit("Headlight", new Color(1f, 1f, 0.85f));
 		tailMat = Unlit("Taillight", new Color(0.9f, 0.05f, 0.05f));
 		mapPlayer = Unlit("MapPlayer", Color.white);
@@ -249,9 +255,11 @@ public static partial class CityBuilder
 		sirenBlue = Unlit("Siren Blue", new Color(0.1f, 0.35f, 1f));
 		policeWhite = Mat("Police White", new Color(0.95f, 0.95f, 0.97f), 0.6f);
 
-		dash = new Material(Shader.Find("Legacy Shaders/Transparent/Cutout/Diffuse"));
-		dash.color = new Color(1f, 0.95f, 0.7f);
+		dash = new Material(LitShader);
+		dash.color = new Color(0.92f, 0.9f, 0.82f);
 		dash.mainTexture = dashTex;
+		dash.SetFloat("_Smoothness", 0.25f);
+		SetCutout(dash, 0.5f);
 		dash.mainTextureScale = new Vector2(1, 2f * Inner / 6f);
 		dash = SaveMat(dash, "RoadDash");
 
@@ -263,28 +271,28 @@ public static partial class CityBuilder
 
 		houseMats = new[]
 		{
-			Building("House Cream", new Color(0.93f, 0.88f, 0.75f), windows),
-			Building("House Sand", new Color(0.85f, 0.72f, 0.52f), windows),
-			Building("House White", new Color(0.95f, 0.95f, 0.93f), windows),
-			Building("House Terracotta", new Color(0.78f, 0.45f, 0.32f), windows),
-			Building("House Pale Blue", new Color(0.65f, 0.8f, 0.9f), windows),
-			Building("House Gray", new Color(0.7f, 0.7f, 0.7f), windows),
+			Building("House Cream", new Color(0.86f, 0.8f, 0.67f), windows, "plastered_wall_02", "roof_tiles_14"),
+			Building("House Sand", new Color(0.8f, 0.67f, 0.5f), windows, "painted_plaster_wall", "rusty_corrugated_iron"),
+			Building("House White", new Color(0.88f, 0.87f, 0.83f), windows, "white_plaster_rough_02", "roof_tiles_14"),
+			Building("House Terracotta", new Color(0.7f, 0.45f, 0.34f), windows, "plastered_wall_02", "rusty_corrugated_iron"),
+			Building("House Pale Blue", new Color(0.6f, 0.7f, 0.76f), windows, "painted_plaster_wall", "roof_tiles_14"),
+			Building("House Gray", new Color(0.64f, 0.63f, 0.6f), windows, "white_plaster_rough_02", "rusty_corrugated_iron"),
 		};
 		brightMats = new[]
 		{
-			Building("Bright Yellow", new Color(1f, 0.82f, 0.25f), windows),
-			Building("Bright Pink", new Color(0.95f, 0.5f, 0.6f), windows),
-			Building("Bright Mint", new Color(0.5f, 0.85f, 0.65f), windows),
-			Building("Bright Blue", new Color(0.3f, 0.6f, 0.95f), windows),
-			Building("Bright Orange", new Color(1f, 0.6f, 0.25f), windows),
-			Building("Bright Purple", new Color(0.65f, 0.45f, 0.85f), windows),
+			Building("Bright Yellow", new Color(0.88f, 0.74f, 0.4f), windows, "painted_plaster_wall", "rusty_corrugated_iron"),
+			Building("Bright Pink", new Color(0.8f, 0.58f, 0.56f), windows, "plastered_wall_02", "roof_tiles_14"),
+			Building("Bright Mint", new Color(0.58f, 0.74f, 0.64f), windows, "painted_plaster_wall", "rusty_corrugated_iron"),
+			Building("Bright Blue", new Color(0.44f, 0.58f, 0.74f), windows, "plastered_wall_02", "rusty_corrugated_iron"),
+			Building("Bright Orange", new Color(0.84f, 0.58f, 0.38f), windows, "painted_plaster_wall", "roof_tiles_14"),
+			Building("Bright Purple", new Color(0.6f, 0.54f, 0.66f), windows, "white_plaster_rough_02", "rusty_corrugated_iron"),
 		};
 		towerMats = new[]
 		{
-			Building("Tower Glass Blue", new Color(0.45f, 0.6f, 0.75f), windows),
-			Building("Tower Glass Green", new Color(0.45f, 0.65f, 0.6f), windows),
-			Building("Tower White", new Color(0.9f, 0.9f, 0.88f), windows),
-			Building("Tower Bronze", new Color(0.6f, 0.5f, 0.4f), windows),
+			Building("Tower Glass Blue", new Color(0.5f, 0.58f, 0.66f), windows, "concrete_wall_008", "dirty_concrete"),
+			Building("Tower Glass Green", new Color(0.5f, 0.6f, 0.58f), windows, "concrete_wall_008", "dirty_concrete"),
+			Building("Tower White", new Color(0.84f, 0.83f, 0.8f), windows, "concrete_wall_008", "dirty_concrete"),
+			Building("Tower Bronze", new Color(0.56f, 0.49f, 0.42f), windows, "concrete_wall_008", "dirty_concrete"),
 		};
 		carMats = new[]
 		{
@@ -318,7 +326,7 @@ public static partial class CityBuilder
 			"Assets/Materials/Slippery.physicMaterial");
 	}
 
-	static Material Building(string name, Color color, Texture2D windows)
+	static Material Building(string name, Color color, Texture2D windows, string wallPhoto = "plastered_wall_02", string roofPhoto = "dirty_concrete")
 	{
 		Shader s = Shader.Find("Tosakana/Building");
 		if (s == null)
@@ -327,6 +335,11 @@ public static partial class CityBuilder
 		m.color = color;
 		m.mainTexture = windows;
 		m.SetVector("_Tile", new Vector4(1f / 3.5f, 1f / 3.3f, 0, 0));
+		m.SetTexture("_WallTex", Photo(wallPhoto + "_albedo"));
+		m.SetFloat("_WallScale", 1f / 3f);
+		m.SetTexture("_RoofTex", Photo(roofPhoto + "_albedo"));
+		m.SetFloat("_RoofScale", roofPhoto == "roof_tiles_14" ? 1f / 2.5f : 1f / 4f);
+		m.SetColor("_RoofColor", roofPhoto == "rusty_corrugated_iron" ? new Color(0.85f, 0.8f, 0.75f) : Color.white);
 		return SaveMat(m, name);
 	}
 
@@ -336,21 +349,21 @@ public static partial class CityBuilder
 		sun.name = "Sun";
 		sun.transform.rotation = Quaternion.Euler(48f, -35f, 0f);
 		sun.color = new Color(1f, 0.95f, 0.84f);
-		sun.intensity = 1.1f;
+		sun.intensity = 1.35f;
 		sun.shadows = LightShadows.Soft;
-		sun.shadowStrength = 0.5f;
+		sun.shadowStrength = 0.85f;
 		// Soft fill light from the sky and the ground, so the shady side of buildings is not black
 		RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-		RenderSettings.ambientSkyColor = new Color(0.66f, 0.72f, 0.84f);
-		RenderSettings.ambientEquatorColor = new Color(0.58f, 0.6f, 0.57f);
-		RenderSettings.ambientGroundColor = new Color(0.4f, 0.38f, 0.33f);
+		RenderSettings.ambientSkyColor = new Color(0.55f, 0.62f, 0.74f);
+		RenderSettings.ambientEquatorColor = new Color(0.5f, 0.5f, 0.47f);
+		RenderSettings.ambientGroundColor = new Color(0.32f, 0.29f, 0.25f);
 		RenderSettings.reflectionIntensity = 0.5f;
 		RenderSettings.fog = true;
 		RenderSettings.fogMode = FogMode.Linear;
-		RenderSettings.fogStartDistance = 320f;
-		RenderSettings.fogEndDistance = 1400f;
-		RenderSettings.fogColor = new Color(0.82f, 0.89f, 0.96f);
-		QualitySettings.shadowDistance = 160f;
+		RenderSettings.fogStartDistance = 180f;
+		RenderSettings.fogEndDistance = 1500f;
+		RenderSettings.fogColor = new Color(0.74f, 0.77f, 0.8f);   // the hazy Kinshasa air
+		QualitySettings.shadowDistance = 220f;
 	}
 
 	// ---------- Ground, streets, outside ----------
@@ -790,8 +803,11 @@ public static partial class CityBuilder
 	}
 
 	// Street lamps along both boulevards (their bulbs glow at night)
+	static readonly List<Light> lampLights = new List<Light>();
+
 	static void StreetLamps()
 	{
+		lampLights.Clear();
 		Transform lamps = new GameObject("Street Lamps").transform;
 		lamps.SetParent(city);
 		for (float x = -189; x <= CityEast - 10; x += 29)
@@ -807,6 +823,18 @@ public static partial class CityBuilder
 				Shape(lamps, PrimitiveType.Cube, "Lamp Arm", darkMetal, at + new Vector3(0, 7f, -side * 0.8f), new Vector3(0.12f, 0.12f, 1.8f), Vector3.zero, false);
 				GameObject bulb = Shape(lamps, PrimitiveType.Sphere, "Lamp Bulb", lampGlow, at + new Vector3(0, 6.85f, -side * 1.6f), new Vector3(0.6f, 0.35f, 0.6f), Vector3.zero, false);
 				bulb.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+				// Version 16: a real light, so the road shines orange under the lamps at night
+				GameObject lightGo = new GameObject("Lamp Light");
+				lightGo.transform.SetParent(lamps);
+				lightGo.transform.position = at + new Vector3(0, 6.4f, -side * 1.6f);
+				Light l = lightGo.AddComponent<Light>();
+				l.type = LightType.Point;
+				l.range = 26f;
+				l.intensity = 30f;   // URP lights fade like real light (with distance squared)
+				l.color = new Color(1f, 0.74f, 0.45f);
+				l.shadows = LightShadows.None;
+				l.enabled = false;
+				lampLights.Add(l);
 			}
 		}
 	}
@@ -1463,6 +1491,7 @@ public static partial class CityBuilder
 
 		GameObject camGo = new GameObject("Mini-Map Camera");
 		Camera cam = camGo.AddComponent<Camera>();
+		CameraLook(cam, false);
 		cam.orthographic = true;
 		cam.orthographicSize = 85f;
 		cam.clearFlags = CameraClearFlags.SolidColor;
@@ -1765,25 +1794,28 @@ public static partial class CityBuilder
 			AssetDatabase.CreateFolder(parent, name);
 	}
 
+	// Version 16: URP materials (Lit = lit by the sun, Unlit = always the same color, like lights and map icons)
 	static Material Mat(string name, Color color, float smooth)
 	{
-		Material m = new Material(Shader.Find("Standard"));
+		Material m = new Material(LitShader);
 		m.color = color;
-		m.SetFloat("_Glossiness", smooth);
+		m.SetFloat("_Smoothness", smooth);
 		return SaveMat(m, name);
 	}
 
 	static Material Unlit(string name, Color color)
 	{
-		Material m = new Material(Shader.Find("Unlit/Color"));
+		Material m = new Material(UnlitShader);
 		m.color = color;
 		return SaveMat(m, name);
 	}
 
 	static Material Transparent(string name, Color color)
 	{
-		Material m = new Material(Shader.Find("Legacy Shaders/Transparent/Diffuse"));
+		Material m = new Material(LitShader);
 		m.color = color;
+		m.SetFloat("_Smoothness", 0.6f);
+		SetTransparent(m);
 		return SaveMat(m, name);
 	}
 

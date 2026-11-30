@@ -106,7 +106,7 @@ public class Appearance : MonoBehaviour
 			skinMats = new Material[SkinColors.Length];
 			for (int k = 0; k < skinMats.Length; k++)
 			{
-				skinMats[k] = baseSkin != null ? new Material(baseSkin) : new Material(Shader.Find("Standard"));
+				skinMats[k] = baseSkin != null ? new Material(baseSkin) : new Material(Shader.Find("Universal Render Pipeline/Lit"));
 				skinMats[k].color = SkinColors[k];
 				skinMats[k].name = "Skin";
 			}
