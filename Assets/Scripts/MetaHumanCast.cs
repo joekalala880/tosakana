@@ -265,6 +265,7 @@ public class MetaHumanCast : MonoBehaviour
 		player.go.SetActive(true);
 		player.mo.Snap();
 		playerBody.mh = player.mo;
+		player.mo.speaker = playerBody.transform;
 		Hide(playerInfo, true);
 	}
 
@@ -361,6 +362,7 @@ public class MetaHumanCast : MonoBehaviour
 		s.mo.pose = MetaHumanMotion.Pose.Walk;
 		s.mo.Snap();
 		b.mh = s.mo;
+		s.mo.speaker = b.transform;   // their Lingala recordings move this MetaHuman's mouth
 		Hide(i, true);
 	}
 
@@ -369,7 +371,7 @@ public class MetaHumanCast : MonoBehaviour
 		if (s.owner != null) s.owner.mh = null;
 		if (s.info != null) { Hide(s.info, false); s.info.slot = null; }
 		s.owner = null; s.info = null;
-		s.mo.talking = false; s.mo.mood = MetaHumanMotion.Mood.Auto;
+		s.mo.talking = false; s.mo.mood = MetaHumanMotion.Mood.Auto; s.mo.speaker = null;
 		s.go.SetActive(false);
 	}
 

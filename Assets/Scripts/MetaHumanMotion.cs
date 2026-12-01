@@ -19,6 +19,7 @@ public class MetaHumanMotion : MonoBehaviour
 	public Mood mood = Mood.Auto;
 	public bool talking;
 	public bool faceOn = true;      // facial animation (switched off far from the camera)
+	public Transform speaker;       // the person this MetaHuman plays (their recorded Lingala voice moves the mouth)
 
 	[Header("Walking style")]
 	public float stepScale = 1f, armSwing = 1f, lean = 0f, bounce = 1f, sway = 1f, tempo = 1f;
@@ -32,6 +33,8 @@ public class MetaHumanMotion : MonoBehaviour
 	Vector3 lastPos; bool hasLast, snap = true;
 	Vector3 bodyOffset; float bodyRoll, bodyYaw;
 	public float MeasuredSpeed { get { return measured; } }
+	public float MouthOpen { get { return faceJaw; } }
+	public bool LipSyncing { get { return voiceSrc != null && voice != null && voice.Speaking; } }
 
 	static int M(string name) { for (int i = 0; i < HumanTrait.MuscleCount; i++) if (HumanTrait.MuscleName[i] == name) return i; return -1; }
 	static readonly string[] Names =
@@ -66,6 +69,36 @@ public class MetaHumanMotion : MonoBehaviour
 	Group jawG, lidL, lidR, lowL, lowR, browL, browR, cornL, cornR;
 	Vector3 headRight, headUp;   // the person's right / up in the head bone's space
 	float faceJaw, faceSmile, faceFrown, faceSquint;
+	VoiceSpeaker voice; AudioSource voiceSrc; float voiceLook, voiceLevel;
+	readonly float[] voiceBuf = new float[256];
+
+	// Lip sync: how loud the person's recording is right now (0..1), or -1 when they are not speaking a recording
+	float VoiceOpen(float dt)
+	{
+		if (speaker == null) { voice = null; return -1f; }
+		if (voice == null || voice.transform != speaker)
+		{
+			if (Time.time < voiceLook) return -1f;
+			voiceLook = Time.time + 0.5f;
+			voice = speaker.GetComponent<VoiceSpeaker>(); voiceSrc = null;
+			if (voice == null) return -1f;
+		}
+		if (!voice.Speaking || voice.CurrentClip == null) return -1f;
+		if (voiceSrc == null || voiceSrc.clip != voice.CurrentClip)
+		{
+			voiceSrc = null;
+			foreach (AudioSource a in voice.GetComponents<AudioSource>()) if (a.clip == voice.CurrentClip) { voiceSrc = a; break; }
+			if (voiceSrc == null) return -1f;
+		}
+		voiceSrc.GetOutputData(voiceBuf, 0);
+		float sum = 0f;
+		for (int i = 0; i < voiceBuf.Length; i++) sum += voiceBuf[i] * voiceBuf[i];
+		float rms = Mathf.Sqrt(sum / voiceBuf.Length) / Mathf.Max(0.05f, voiceSrc.volume);
+		// syllables: open quickly on a loud sound, close a little slower
+		float target = Mathf.Clamp01((rms - 0.015f) * 7f);
+		voiceLevel = Mathf.Lerp(voiceLevel, target, 1f - Mathf.Exp(-(target > voiceLevel ? 40f : 18f) * dt));
+		return voiceLevel;
+	}
 
 	void Awake() { Init(); seed = Random.value * 100f; }
 
@@ -308,11 +341,13 @@ public class MetaHumanMotion : MonoBehaviour
 		float frown = m == Mood.Angry ? 1f : m == Mood.Hurt ? 0.6f : 0f;
 		float squint = m == Mood.Hurt ? 0.55f : m == Mood.Angry ? 0.3f : 0f;
 		float open = 0f;
-		if (talking) open = Mathf.Clamp01(Mathf.PerlinNoise(t * 9f, seed) * 1.6f - 0.35f) * (0.6f + 0.4f * Mathf.Sin(t * 2.1f)) * 0.6f;
+		float spoken = VoiceOpen(dt);
+		if (spoken >= 0f) open = spoken;
+		else if (talking) open = Mathf.Clamp01(Mathf.PerlinNoise(t * 9f, seed) * 1.6f - 0.35f) * (0.6f + 0.4f * Mathf.Sin(t * 2.1f)) * 0.6f;
 		if (m == Mood.Hurt && pose == Pose.Hit) open = Mathf.Max(open, 0.6f);
 		if (pose == Pose.Lie) squint = 1f;
 		float fk = 1f - Mathf.Exp(-14f * dt);
-		faceJaw = Mathf.Lerp(faceJaw, open, talking ? 1f - Mathf.Exp(-25f * dt) : fk);
+		faceJaw = Mathf.Lerp(faceJaw, open, talking || spoken >= 0f ? 1f - Mathf.Exp(-25f * dt) : fk);
 		faceSmile = Mathf.Lerp(faceSmile, smile, fk);
 		faceFrown = Mathf.Lerp(faceFrown, frown, fk);
 		faceSquint = Mathf.Lerp(faceSquint, squint, fk);

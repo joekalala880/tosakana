@@ -163,17 +163,53 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		if (story != null)
 		{
 			story.Begin(0);
+			float mouthMax = 0f; int lipFrames = 0, frames = 0;
 			for (int guard = 0; guard < 10 && story.Running && story.CurrentKind != GombeStory.Kind.Talk; guard++) { story.TestSkipStep(); yield return null; }
 			if (story.CurrentKind == GombeStory.Kind.Talk)
 			{
 				for (float t = 0; t < 9f; t += Time.deltaTime)
 				{
+					foreach (Body b in Body.All)
+						if (b != null && b.mh != null && (b.mh.talking || b.mh.LipSyncing))
+						{ mouthMax = Mathf.Max(mouthMax, b.mh.MouthOpen); if (b.mh.LipSyncing) lipFrames++; }
+					frames++;
 					if (t > 2.6f && t - Time.deltaTime <= 2.6f) Still("94_mh_cutscene");
 					if (t > 6.5f && t - Time.deltaTime <= 6.5f) Still("95_mh_cutscene_reply");
 					yield return null;
 				}
 			}
+			Debug.Log("TOSAKANA-MH-PLAY cutscene: mouth opened up to " + mouthMax.ToString("0.00") + ", recorded-voice lip sync on " + lipFrames + " of " + frames + " frames");
 			for (int guard = 0; guard < 60 && story.Running; guard++) { story.TestSkipStep(); yield return null; }
+		}
+		// 9. lip sync: a person near you says one of your Lingala recordings; the mouth follows the sound
+		{
+			Lingala.Line rec = default(Lingala.Line); bool hasRec = false;
+			foreach (var kv in Lingala.AllSpoken()) if (Voice.HasRecording(kv.Value)) { rec = kv.Value; hasRec = true; break; }
+			Body talker = null; float bd = float.MaxValue;
+			foreach (Body b in Body.All)
+			{
+				if (b == null || b.mh == null || b.transform == you) continue;
+				float d = (b.transform.position - you.position).sqrMagnitude;
+				if (d < bd) { bd = d; talker = b; }
+			}
+			if (hasRec && talker != null)
+			{
+				bp.cameraOverride = true;
+				VoiceSpeaker vs = Voice.Say(talker.gameObject, rec);
+				float lipMax = 0f, lipMin = 1f; int lip = 0, n = 0;
+				for (float t = 0; t < 3f; t += Time.deltaTime)
+				{
+					Transform tt = talker.transform;
+					Look(tt.position + tt.forward * 1.4f + Vector3.up * 1.6f, tt.position + Vector3.up * 1.55f);
+					if (talker.mh != null && talker.mh.LipSyncing) { lip++; lipMax = Mathf.Max(lipMax, talker.mh.MouthOpen); lipMin = Mathf.Min(lipMin, talker.mh.MouthOpen); }
+					if (t > 1f && t - Time.deltaTime <= 1f) Still("99_mh_lip_sync");
+					n++;
+					yield return null;
+				}
+				Debug.Log("TOSAKANA-MH-PLAY lip sync: \"" + rec.lingala + "\" playing " + (vs != null && vs.CurrentClip != null ? vs.CurrentClip.name : "none") + ", mouth followed the voice on " + lip + " of " + n + " frames, open " + lipMin.ToString("0.00") + "-" + lipMax.ToString("0.00"));
+				bp.cameraOverride = false;
+			}
+			else Debug.Log("TOSAKANA-MH-PLAY lip sync: no recording or no MetaHuman nearby");
 		}
 		recording = false;
 		Time.captureFramerate = 0;
