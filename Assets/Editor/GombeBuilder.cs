@@ -31,7 +31,9 @@ public static partial class CityBuilder
 	static Vector3 LatLon(Dictionary<string, object> g)
 	{
 		double lat = (double)g["lat"], lon = (double)g["lon"];
-		return new Vector3((float)((lon - GombeLon) * metersPerLon), 0, (float)((lat - GombeLat) * 111320.0));
+		// Version 18: the true Kinshasa world frame (UTM 33S at the Gombe origin). The old flat projection used
+		// 111,320 m per degree of latitude, about 0.7 % too much here; the whole province now uses one frame.
+		return WorldFrame.ToWorld(lat, lon);
 	}
 
 	// The playable area: the whole OpenStreetMap download (lat -4.335..-4.288, lon 15.255..15.340), about 9.4 km x 5.2 km
@@ -259,10 +261,11 @@ public static partial class CityBuilder
 		MakePostProcessing();
 		city = new GameObject("Gombe (OpenStreetMap)").transform;
 		metersPerLon = 111320.0 * Math.Cos(GombeLat * Math.PI / 180.0);
-		areaXMin = (float)((15.255 - GombeLon) * metersPerLon) + 60f;
-		areaXMax = (float)((15.340 - GombeLon) * metersPerLon) - 60f;
-		areaZMin = (float)((-4.335 - GombeLat) * 111320.0) + 60f;
-		areaZMax = (float)((-4.288 - GombeLat) * 111320.0) - 60f;
+		Vector3 areaSW = WorldFrame.ToWorld(-4.335, 15.255), areaNE = WorldFrame.ToWorld(-4.288, 15.340);
+		areaXMin = Mathf.Min(areaSW.x, areaNE.x) + 60f;
+		areaXMax = Mathf.Max(areaSW.x, areaNE.x) - 60f;
+		areaZMin = Mathf.Min(areaSW.z, areaNE.z) + 60f;
+		areaZMax = Mathf.Max(areaSW.z, areaNE.z) - 60f;
 		tileRoots = new Dictionary<Vector2Int, Transform>();
 		curTile = Vector2Int.zero;
 		AssetDatabase.DeleteAsset("Assets/Gombe");
@@ -274,7 +277,7 @@ public static partial class CityBuilder
 
 		// Kinshasa's red earth between the buildings (the real ground of the city), a little darker in the shade of yards
 		Material earth = GroundMat("Gombe Earth", "red_dirt_mud_01", 5f, new Color(0.78f, 0.68f, 0.6f), 0.06f);
-		Cube(city, "Ground", earth, new Vector3((areaXMin + areaXMax) / 2f, -0.05f, (areaZMin + areaZMax) / 2f), new Vector3(areaXMax - areaXMin + 1500f, 0.1f, areaZMax - areaZMin + 1500f), true);
+		Cube(city, "Ground", earth, new Vector3((areaXMin + areaXMax) / 2f, -0.05f, (areaZMin + areaZMax) / 2f), new Vector3(areaXMax - areaXMin, 0.1f, areaZMax - areaZMin), true);   // Version 18: only the hand-built area; the streamed Kinshasa ground goes on around it
 		Transform street = new GameObject("Street Furniture").transform;
 		street.SetParent(city);
 

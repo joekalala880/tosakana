@@ -1,0 +1,292 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Turns a WorldTile into mesh data (vertices, normals, colors, triangles) on a worker thread.
+// No Unity objects are touched here; the streamer uploads the result on the main thread within a time budget.
+public class WorldMesher
+{
+	public class Part
+	{
+		public List<Vector3> v = new List<Vector3>();
+		public List<Vector3> n = new List<Vector3>();
+		public List<Color32> c = new List<Color32>();
+		public List<List<int>> sub = new List<List<int>>();
+		public Part(int subMeshes) { for (int i = 0; i < subMeshes; i++) sub.Add(new List<int>()); }
+		public bool Empty { get { return v.Count == 0; } }
+	}
+
+	public class Result
+	{
+		public WorldTile tile;
+		public Part ground, roads, buildings, water;
+		public int lod;            // 0 = full, 1 = far
+		public int roadCount, buildingCount;
+	}
+
+	public const int RoadAsphalt = 0, RoadDirt = 1;
+	public readonly int wallMaterials;
+	readonly float yOff;
+
+	public WorldMesher(int wallMaterials, float yOffset) { this.wallMaterials = wallMaterials; yOff = yOffset; }
+
+	// ESA WorldCover classes -> ground color
+	static Color32 CoverColor(byte c)
+	{
+		switch (c)
+		{
+			case 10: return new Color32(48, 74, 30, 255);     // trees
+			case 20: return new Color32(98, 96, 52, 255);     // shrubs
+			case 30: return new Color32(112, 116, 58, 255);   // grass / savanna
+			case 40: return new Color32(122, 112, 66, 255);   // farmland
+			case 50: return new Color32(150, 112, 84, 255);   // built-up: red earth and dust
+			case 60: return new Color32(168, 132, 96, 255);   // bare
+			case 80: return new Color32(52, 70, 70, 255);     // water
+			case 90: return new Color32(70, 92, 60, 255);     // wetland
+			default: return new Color32(130, 110, 80, 255);
+		}
+	}
+
+	public Result Build(WorldTile t, int lod)
+	{
+		Result r = new Result { tile = t, lod = lod };
+		r.ground = Ground(t, lod == 0 ? 1 : 4);
+		if (lod == 0) r.roads = Roads(t, out r.roadCount);
+		r.buildings = Buildings(t, lod, out r.buildingCount);
+		r.water = Water(t);
+		return r;
+	}
+
+	// ---------- ground: a height grid colored by the land cover ----------
+	Part Ground(WorldTile t, int stride)
+	{
+		Part p = new Part(1);
+		int n = (t.heightN - 1) / stride + 1;
+		float step = t.size / (t.heightN - 1) * stride;
+		for (int z = 0; z < n; z++)
+			for (int x = 0; x < n; x++)
+			{
+				float lx = x * step, lz = z * step;
+				p.v.Add(new Vector3(lx, t.Height(lx, lz, yOff), lz));
+				// the land cover blended over about 20 m, so its 10 m pixels don't show as steps
+				int r0 = 0, g0 = 0, b0 = 0, k = 0;
+				for (int ox = -1; ox <= 1; ox++)
+					for (int oz = -1; oz <= 1; oz++)
+					{
+						Color32 cc = CoverColor(t.CoverAt(Mathf.Clamp(lx + ox * 9f, 0, t.size - 1), Mathf.Clamp(lz + oz * 9f, 0, t.size - 1)));
+						r0 += cc.r; g0 += cc.g; b0 += cc.b; k++;
+					}
+				p.c.Add(new Color32((byte)(r0 / k), (byte)(g0 / k), (byte)(b0 / k), 255));
+			}
+		for (int z = 0; z < n; z++)
+			for (int x = 0; x < n; x++)
+			{
+				float hl = p.v[z * n + Mathf.Max(0, x - 1)].y, hr = p.v[z * n + Mathf.Min(n - 1, x + 1)].y;
+				float hd = p.v[Mathf.Max(0, z - 1) * n + x].y, hu = p.v[Mathf.Min(n - 1, z + 1) * n + x].y;
+				float dx = (x > 0 && x < n - 1 ? 2 : 1) * step, dz = (z > 0 && z < n - 1 ? 2 : 1) * step;
+				p.n.Add(new Vector3(-(hr - hl) / dx, 1f, -(hu - hd) / dz).normalized);
+			}
+		List<int> tri = p.sub[0];
+		for (int z = 0; z < n - 1; z++)
+			for (int x = 0; x < n - 1; x++)
+			{
+				int a = z * n + x;
+				tri.Add(a); tri.Add(a + n); tri.Add(a + 1);
+				tri.Add(a + 1); tri.Add(a + n); tri.Add(a + n + 1);
+			}
+		return p;
+	}
+
+	// ---------- water: flat surfaces at the river's level ----------
+	Part Water(WorldTile t)
+	{
+		Part p = new Part(1);
+		foreach (WorldTile.Water w in t.water)
+		{
+			int s = p.v.Count;
+			p.v.Add(new Vector3(w.a.x, w.level, w.a.y)); p.v.Add(new Vector3(w.b.x, w.level, w.b.y)); p.v.Add(new Vector3(w.c.x, w.level, w.c.y));
+			for (int i = 0; i < 3; i++) { p.n.Add(Vector3.up); p.c.Add(new Color32(255, 255, 255, 255)); }
+			// clockwise seen from above (Unity's front face)
+			float cross = (w.b.x - w.a.x) * (w.c.y - w.a.y) - (w.c.x - w.a.x) * (w.b.y - w.a.y);
+			if (cross > 0) { p.sub[0].Add(s); p.sub[0].Add(s + 2); p.sub[0].Add(s + 1); }
+			else { p.sub[0].Add(s); p.sub[0].Add(s + 1); p.sub[0].Add(s + 2); }
+		}
+		return p;
+	}
+
+	// ---------- roads: ribbons laid on the ground, cut every 6 m so they follow the hills ----------
+	Part Roads(WorldTile t, out int count)
+	{
+		Part p = new Part(2);
+		count = 0;
+		foreach (WorldTile.Road r in t.roads)
+		{
+			if (r.pts.Length < 2 || (r.flags & 8) != 0) continue;   // 8 = only a name (hand-built Gombe draws the road)
+			count++;
+			bool dirt = r.cls >= 8 && r.cls <= 10;   // tracks, paths (11 runway, 12 taxiway are asphalt)
+			float half = r.width * 0.5f;
+			float lift = 0.14f + (10 - r.cls) * 0.006f;   // bigger roads drawn on top where they meet
+			List<Vector2> pts = new List<Vector2>();
+			for (int i = 0; i < r.pts.Length - 1; i++)
+			{
+				Vector2 a = r.pts[i], b = r.pts[i + 1];
+				int cuts = Mathf.Max(1, Mathf.CeilToInt(Vector2.Distance(a, b) / 6f));
+				for (int k = 0; k < cuts; k++) pts.Add(Vector2.Lerp(a, b, k / (float)cuts));
+			}
+			pts.Add(r.pts[r.pts.Length - 1]);
+			List<int> tri = p.sub[dirt ? RoadDirt : RoadAsphalt];
+			int start = p.v.Count;
+			for (int i = 0; i < pts.Count; i++)
+			{
+				Vector2 d = (pts[Mathf.Min(i + 1, pts.Count - 1)] - pts[Mathf.Max(i - 1, 0)]).normalized;
+				Vector2 side = new Vector2(-d.y, d.x) * half;
+				Vector2 L = pts[i] + side, R = pts[i] - side;
+				p.v.Add(new Vector3(L.x, t.Height(L.x, L.y, yOff) + lift, L.y));
+				p.v.Add(new Vector3(R.x, t.Height(R.x, R.y, yOff) + lift, R.y));
+				p.n.Add(Vector3.up); p.n.Add(Vector3.up);
+				p.c.Add(new Color32(255, 255, 255, 255)); p.c.Add(new Color32(255, 255, 255, 255));
+				if (i > 0)
+				{
+					int a = start + (i - 1) * 2;
+					tri.Add(a); tri.Add(a + 2); tri.Add(a + 1);
+					tri.Add(a + 1); tri.Add(a + 2); tri.Add(a + 3);
+				}
+			}
+		}
+		return p;
+	}
+
+	// ---------- buildings: real OpenStreetMap outlines pulled up to their height ----------
+	// Small one-storey houses get a sloped roof (most of Kinshasa); the rest a flat roof.
+	Part Buildings(WorldTile t, int lod, out int count)
+	{
+		Part p = new Part(wallMaterials);
+		count = 0;
+		foreach (WorldTile.Building b in t.buildings)
+		{
+			int n = b.pts.Length;
+			if (n < 3) continue;
+			// far away: only the bigger buildings
+			float area = SignedArea(b.pts);
+			if (lod > 0 && Mathf.Abs(area) < 120f && b.levels <= 1) continue;
+			count++;
+			Vector2[] pts = b.pts;
+			if (area < 0) { pts = (Vector2[])pts.Clone(); System.Array.Reverse(pts); }   // counter-clockwise
+			float baseY = float.MaxValue;
+			foreach (Vector2 q in pts) baseY = Mathf.Min(baseY, t.Height(q.x, q.y, yOff));
+			baseY -= 0.3f;
+			float top = baseY + 0.3f + Mathf.Max(2.8f, b.height);
+			uint hash = (uint)(pts[0].x * 73856093) ^ (uint)(pts[0].y * 19349663);
+			List<int> tri = p.sub[(int)(hash % (uint)wallMaterials)];
+			// walls
+			for (int i = 0; i < n; i++)
+			{
+				Vector2 a = pts[i], c = pts[(i + 1) % n];
+				Vector2 e = c - a;
+				if (e.sqrMagnitude < 0.0001f) continue;
+				Vector3 normal = new Vector3(e.y, 0, -e.x).normalized;
+				int s = p.v.Count;
+				p.v.Add(new Vector3(a.x, baseY, a.y)); p.v.Add(new Vector3(c.x, baseY, c.y));
+				p.v.Add(new Vector3(a.x, top, a.y)); p.v.Add(new Vector3(c.x, top, c.y));
+				for (int k = 0; k < 4; k++) { p.n.Add(normal); p.c.Add(new Color32(255, 255, 255, 255)); }
+				tri.Add(s); tri.Add(s + 2); tri.Add(s + 1);
+				tri.Add(s + 1); tri.Add(s + 2); tri.Add(s + 3);
+			}
+			// roof
+			if (n == 4 && b.levels <= 1 && Mathf.Abs(area) < 260f) GableRoof(p, tri, pts, top);
+			else FlatRoof(p, tri, pts, top);
+		}
+		return p;
+	}
+
+	static float SignedArea(Vector2[] p)
+	{
+		float a = 0;
+		for (int i = 0; i < p.Length; i++) { Vector2 u = p[i], w = p[(i + 1) % p.Length]; a += u.x * w.y - w.x * u.y; }
+		return a * 0.5f;
+	}
+
+	static void FlatRoof(Part p, List<int> tri, Vector2[] pts, float top)
+	{
+		int s = p.v.Count;
+		foreach (Vector2 q in pts) { p.v.Add(new Vector3(q.x, top, q.y)); p.n.Add(Vector3.up); p.c.Add(new Color32(255, 255, 255, 255)); }
+		List<int> t = Triangulate(pts);
+		for (int i = 0; i < t.Count; i += 3) { tri.Add(s + t[i]); tri.Add(s + t[i + 2]); tri.Add(s + t[i + 1]); }
+	}
+
+	// A tin roof with its ridge along the long side, 1.1 m high
+	static void GableRoof(Part p, List<int> tri, Vector2[] q, float top)
+	{
+		int k = (q[1] - q[0]).sqrMagnitude >= (q[2] - q[1]).sqrMagnitude ? 0 : 1;   // the long side starts at q[k]
+		Vector2 a = q[k], b = q[k + 1], c = q[(k + 2) % 4], d = q[(k + 3) % 4];
+		Vector2 r1 = (a + d) * 0.5f, r2 = (b + c) * 0.5f;
+		float ridge = top + 1.1f;
+		Vector3 A = new Vector3(a.x, top, a.y), B = new Vector3(b.x, top, b.y), C = new Vector3(c.x, top, c.y), D = new Vector3(d.x, top, d.y);
+		Vector3 R1 = new Vector3(r1.x, ridge, r1.y), R2 = new Vector3(r2.x, ridge, r2.y);
+		Quad(p, tri, A, B, R2, R1);   // one slope
+		Quad(p, tri, C, D, R1, R2);   // the other
+		Tri(p, tri, B, C, R2);        // gable ends
+		Tri(p, tri, D, A, R1);
+	}
+
+	static void Quad(Part p, List<int> tri, Vector3 a, Vector3 b, Vector3 c, Vector3 d)
+	{
+		Vector3 nrm = Vector3.Cross(b - a, d - a).normalized;
+		if (nrm.y < 0) nrm = -nrm;
+		int s = p.v.Count;
+		p.v.Add(a); p.v.Add(b); p.v.Add(c); p.v.Add(d);
+		for (int i = 0; i < 4; i++) { p.n.Add(nrm); p.c.Add(new Color32(255, 255, 255, 255)); }
+		tri.Add(s); tri.Add(s + 3); tri.Add(s + 1); tri.Add(s + 1); tri.Add(s + 3); tri.Add(s + 2);
+	}
+
+	static void Tri(Part p, List<int> tri, Vector3 a, Vector3 b, Vector3 c)
+	{
+		Vector3 nrm = Vector3.Cross(c - a, b - a).normalized;
+		int s = p.v.Count;
+		p.v.Add(a); p.v.Add(b); p.v.Add(c);
+		for (int i = 0; i < 3; i++) { p.n.Add(nrm); p.c.Add(new Color32(255, 255, 255, 255)); }
+		tri.Add(s); tri.Add(s + 2); tri.Add(s + 1);
+	}
+
+	// Ear clipping for a counter-clockwise outline (small building outlines; falls back to a fan if stuck)
+	static List<int> Triangulate(Vector2[] pts)
+	{
+		List<int> res = new List<int>();
+		List<int> idx = new List<int>();
+		for (int i = 0; i < pts.Length; i++) idx.Add(i);
+		int guard = pts.Length * pts.Length;
+		while (idx.Count > 3 && guard-- > 0)
+		{
+			bool cut = false;
+			for (int i = 0; i < idx.Count; i++)
+			{
+				int i0 = idx[(i + idx.Count - 1) % idx.Count], i1 = idx[i], i2 = idx[(i + 1) % idx.Count];
+				Vector2 a = pts[i0], b = pts[i1], c = pts[i2];
+				if ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) <= 0) continue;   // not convex
+				bool inside = false;
+				foreach (int j in idx)
+				{
+					if (j == i0 || j == i1 || j == i2) continue;
+					if (InTri(pts[j], a, b, c)) { inside = true; break; }
+				}
+				if (inside) continue;
+				res.Add(i0); res.Add(i1); res.Add(i2);
+				idx.RemoveAt(i);
+				cut = true;
+				break;
+			}
+			if (!cut) break;
+		}
+		if (idx.Count == 3) { res.Add(idx[0]); res.Add(idx[1]); res.Add(idx[2]); }
+		else for (int i = 1; i < idx.Count - 1; i++) { res.Add(idx[0]); res.Add(idx[i]); res.Add(idx[i + 1]); }
+		return res;
+	}
+
+	static bool InTri(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+	{
+		float d1 = (p.x - b.x) * (a.y - b.y) - (a.x - b.x) * (p.y - b.y);
+		float d2 = (p.x - c.x) * (b.y - c.y) - (b.x - c.x) * (p.y - c.y);
+		float d3 = (p.x - a.x) * (c.y - a.y) - (c.x - a.x) * (p.y - a.y);
+		bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+		return !(neg && pos);
+	}
+}

@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3cb4ccebc073d45c6aa3940441456e01, type: 3}
+  m_Name: WorldLook
+  m_EditorClassIdentifier: 
+  ground: {fileID: 2100000, guid: 64670c518cd8d450493968889245ea6e, type: 2}
+  asphalt: {fileID: 2100000, guid: 9e24da03c00c1498f9a86d0465cb6336, type: 2}
+  dirt: {fileID: 2100000, guid: 11c7fb8e661794989a8b48654a7445e3, type: 2}
+  walls:
+  - {fileID: 2100000, guid: 8332d7ae15d744a00ba458521d83a7b9, type: 2}
+  - {fileID: 2100000, guid: 78c544254bf3f43198ed9304e91f72d0, type: 2}
+  - {fileID: 2100000, guid: 4a9a8d20d15f74e0e92ab970ba0ce581, type: 2}
+  - {fileID: 2100000, guid: 40810a04b263e4703b29c3437cc3ec0a, type: 2}
+  - {fileID: 2100000, guid: 06f39007a9a4a4679ba145b15d9f4d7a, type: 2}
+  - {fileID: 2100000, guid: f2eaa61b001034ec893f89dbad1a2004, type: 2}
+  water: {fileID: 2100000, guid: 793c6c29d54e74c018550179658b16ca, type: 2}

@@ -1,0 +1,1115 @@
+{
+ "summary": {
+  "province_osm_km2": 10736.0,
+  "communes": 24,
+  "communes_km2_sum": 10663.0,
+  "road_km_all": 15072.7,
+  "road_km_drivable": 14658.0,
+  "unique_street_names": 3771,
+  "buildings": 670093,
+  "places": {
+   "business": 2921,
+   "church": 1461,
+   "health": 1325,
+   "school": 1185,
+   "market": 73,
+   "worship_other": 32,
+   "university": 78
+  },
+  "built_km2": 293.8
+ },
+ "communes": [
+  {
+   "commune": "Bandalungwa",
+   "km2": 7.2,
+   "built_km2": 6.3,
+   "road_km_all": 153.0,
+   "road_km_drivable": 145.0,
+   "named_drivable_km": 50.7,
+   "unnamed_drivable_km": 94.3,
+   "named_pct": 34.9,
+   "unique_streets": 123,
+   "buildings": 2034,
+   "buildings_per_built_km2": 323,
+   "places": {
+    "business": 82,
+    "church": 20,
+    "health": 29,
+    "school": 49,
+    "market": 3,
+    "worship_other": 1,
+    "university": 3
+   },
+   "elev_m_min_median_max": [
+    275.5,
+    290.5,
+    308.2
+   ],
+   "cover_pct": {
+    "built": 87.5,
+    "grass": 6.3,
+    "tree": 5.1,
+    "bare": 0.8
+   },
+   "road_km_by_class": {
+    "residential": 95.5,
+    "service": 24.7,
+    "path": 7.3,
+    "living_street": 6.7,
+    "unclassified": 6.2,
+    "primary": 4.5,
+    "tertiary": 3.8,
+    "trunk": 3.2,
+    "footway": 0.7,
+    "trunk_link": 0.1,
+    "secondary": 0.1,
+    "primary_link": 0.0
+   }
+  },
+  {
+   "commune": "Barumbu",
+   "km2": 4.5,
+   "built_km2": 3.7,
+   "road_km_all": 74.7,
+   "road_km_drivable": 74.4,
+   "named_drivable_km": 45.1,
+   "unnamed_drivable_km": 29.3,
+   "named_pct": 60.6,
+   "unique_streets": 62,
+   "buildings": 1285,
+   "buildings_per_built_km2": 347,
+   "places": {
+    "business": 18,
+    "school": 7,
+    "health": 20,
+    "church": 8,
+    "worship_other": 1,
+    "university": 1
+   },
+   "elev_m_min_median_max": [
+    265.5,
+    278.7,
+    289.1
+   ],
+   "cover_pct": {
+    "built": 81.4,
+    "grass": 14.1,
+    "cropland": 1.7,
+    "tree": 1.7,
+    "bare": 0.9
+   },
+   "road_km_by_class": {
+    "residential": 44.6,
+    "service": 8.4,
+    "secondary": 7.6,
+    "tertiary": 7.5,
+    "unclassified": 3.5,
+    "primary": 2.5,
+    "track": 0.4,
+    "path": 0.1,
+    "footway": 0.1
+   }
+  },
+  {
+   "commune": "Bumbu",
+   "km2": 4.4,
+   "built_km2": 4.3,
+   "road_km_all": 96.3,
+   "road_km_drivable": 96.3,
+   "named_drivable_km": 71.2,
+   "unnamed_drivable_km": 25.1,
+   "named_pct": 73.9,
+   "unique_streets": 57,
+   "buildings": 1722,
+   "buildings_per_built_km2": 400,
+   "places": {
+    "school": 5,
+    "market": 1,
+    "business": 3,
+    "church": 4,
+    "health": 29
+   },
+   "elev_m_min_median_max": [
+    295.3,
+    311.3,
+    353.0
+   ],
+   "cover_pct": {
+    "built": 97.3,
+    "tree": 1.4,
+    "bare": 0.9
+   },
+   "road_km_by_class": {
+    "residential": 80.1,
+    "unclassified": 13.2,
+    "tertiary": 2.5,
+    "trunk": 0.5,
+    "service": 0.1
+   }
+  },
+  {
+   "commune": "Gombe",
+   "km2": 12.3,
+   "built_km2": 9.7,
+   "road_km_all": 201.2,
+   "road_km_drivable": 178.3,
+   "named_drivable_km": 105.5,
+   "unnamed_drivable_km": 72.8,
+   "named_pct": 59.2,
+   "unique_streets": 142,
+   "buildings": 4086,
+   "buildings_per_built_km2": 421,
+   "places": {
+    "business": 626,
+    "university": 14,
+    "school": 33,
+    "church": 13,
+    "worship_other": 3,
+    "health": 39,
+    "market": 2
+   },
+   "elev_m_min_median_max": [
+    259.5,
+    281.9,
+    314.9
+   ],
+   "cover_pct": {
+    "built": 78.7,
+    "tree": 15.4,
+    "grass": 4.3,
+    "bare": 0.8,
+    "cropland": 0.5
+   },
+   "road_km_by_class": {
+    "residential": 49.3,
+    "service": 48.3,
+    "tertiary": 30.3,
+    "unclassified": 21.6,
+    "footway": 20.3,
+    "primary": 16.8,
+    "secondary": 11.6,
+    "path": 2.5,
+    "pedestrian": 0.2,
+    "tertiary_link": 0.2,
+    "primary_link": 0.2,
+    "road": 0.0
+   }
+  },
+  {
+   "commune": "Kalamu",
+   "km2": 6.0,
+   "built_km2": 5.4,
+   "road_km_all": 150.1,
+   "road_km_drivable": 146.0,
+   "named_drivable_km": 93.4,
+   "unnamed_drivable_km": 52.6,
+   "named_pct": 64.0,
+   "unique_streets": 235,
+   "buildings": 2510,
+   "buildings_per_built_km2": 465,
+   "places": {
+    "business": 83,
+    "school": 24,
+    "church": 17,
+    "market": 3,
+    "worship_other": 2,
+    "health": 32
+   },
+   "elev_m_min_median_max": [
+    275.9,
+    290.3,
+    301.2
+   ],
+   "cover_pct": {
+    "built": 90.7,
+    "grass": 3.7,
+    "tree": 2.0,
+    "bare": 1.9,
+    "cropland": 1.7
+   },
+   "road_km_by_class": {
+    "residential": 109.7,
+    "unclassified": 11.2,
+    "tertiary": 8.7,
+    "service": 6.1,
+    "secondary": 5.5,
+    "trunk": 3.0,
+    "footway": 2.2,
+    "primary": 1.6,
+    "path": 1.5,
+    "pedestrian": 0.3,
+    "secondary_link": 0.2,
+    "bridleway": 0.1,
+    "trunk_link": 0.1,
+    "primary_link": 0.1
+   }
+  },
+  {
+   "commune": "Kasa-Vubu",
+   "km2": 3.8,
+   "built_km2": 3.4,
+   "road_km_all": 76.5,
+   "road_km_drivable": 75.8,
+   "named_drivable_km": 58.0,
+   "unnamed_drivable_km": 17.8,
+   "named_pct": 76.5,
+   "unique_streets": 74,
+   "buildings": 775,
+   "buildings_per_built_km2": 228,
+   "places": {
+    "business": 47,
+    "school": 27,
+    "church": 17,
+    "health": 29,
+    "market": 1,
+    "university": 5
+   },
+   "elev_m_min_median_max": [
+    279.1,
+    291.3,
+    299.5
+   ],
+   "cover_pct": {
+    "built": 90.2,
+    "bare": 3.5,
+    "grass": 3.3,
+    "tree": 2.9
+   },
+   "road_km_by_class": {
+    "residential": 42.6,
+    "tertiary": 11.2,
+    "service": 8.1,
+    "secondary": 4.6,
+    "unclassified": 3.7,
+    "trunk": 3.0,
+    "primary": 2.6,
+    "pedestrian": 0.3,
+    "footway": 0.2,
+    "trunk_link": 0.1,
+    "path": 0.1
+   }
+  },
+  {
+   "commune": "Kimbanseke",
+   "km2": 77.6,
+   "built_km2": 23.2,
+   "road_km_all": 1372.4,
+   "road_km_drivable": 1327.8,
+   "named_drivable_km": 268.5,
+   "unnamed_drivable_km": 1059.3,
+   "named_pct": 20.2,
+   "unique_streets": 356,
+   "buildings": 105739,
+   "buildings_per_built_km2": 4558,
+   "places": {
+    "business": 124,
+    "school": 217,
+    "health": 126,
+    "market": 15,
+    "church": 210,
+    "worship_other": 6
+   },
+   "elev_m_min_median_max": [
+    276.0,
+    333.6,
+    466.5
+   ],
+   "cover_pct": {
+    "tree": 29.9,
+    "built": 29.8,
+    "grass": 27.0,
+    "cropland": 11.2,
+    "shrub": 1.8
+   },
+   "road_km_by_class": {
+    "residential": 1196.2,
+    "track": 52.7,
+    "unclassified": 43.3,
+    "tertiary": 28.2,
+    "path": 26.7,
+    "construction": 8.7,
+    "footway": 8.2,
+    "trunk": 5.2,
+    "service": 1.8,
+    "pedestrian": 1.0,
+    "trunk_link": 0.5,
+    "steps": 0.0
+   }
+  },
+  {
+   "commune": "Kinshasa",
+   "km2": 3.1,
+   "built_km2": 2.9,
+   "road_km_all": 74.6,
+   "road_km_drivable": 74.3,
+   "named_drivable_km": 65.2,
+   "unnamed_drivable_km": 9.1,
+   "named_pct": 87.8,
+   "unique_streets": 60,
+   "buildings": 2016,
+   "buildings_per_built_km2": 695,
+   "places": {
+    "business": 30,
+    "health": 17,
+    "church": 7,
+    "university": 1,
+    "worship_other": 1,
+    "school": 5,
+    "market": 2
+   },
+   "elev_m_min_median_max": [
+    265.7,
+    280.8,
+    304.4
+   ],
+   "cover_pct": {
+    "built": 94.2,
+    "grass": 3.1,
+    "tree": 1.4,
+    "bare": 1.2
+   },
+   "road_km_by_class": {
+    "residential": 42.7,
+    "service": 8.4,
+    "tertiary": 8.2,
+    "secondary": 6.7,
+    "living_street": 3.7,
+    "primary": 2.2,
+    "unclassified": 1.5,
+    "trunk": 0.6,
+    "footway": 0.2,
+    "pedestrian": 0.2,
+    "secondary_link": 0.1,
+    "trunk_link": 0.1
+   }
+  },
+  {
+   "commune": "Kintambo",
+   "km2": 4.0,
+   "built_km2": 3.5,
+   "road_km_all": 74.8,
+   "road_km_drivable": 73.8,
+   "named_drivable_km": 47.3,
+   "unnamed_drivable_km": 26.5,
+   "named_pct": 64.1,
+   "unique_streets": 89,
+   "buildings": 2084,
+   "buildings_per_built_km2": 595,
+   "places": {
+    "business": 32,
+    "school": 16,
+    "market": 1,
+    "university": 1,
+    "church": 21,
+    "health": 15
+   },
+   "elev_m_min_median_max": [
+    270.9,
+    293.0,
+    319.7
+   ],
+   "cover_pct": {
+    "built": 86.5,
+    "tree": 11.6,
+    "grass": 1.5
+   },
+   "road_km_by_class": {
+    "residential": 62.5,
+    "tertiary": 3.3,
+    "unclassified": 3.0,
+    "service": 2.4,
+    "secondary": 1.7,
+    "primary": 0.9,
+    "path": 0.8,
+    "construction": 0.1,
+    "footway": 0.1
+   }
+  },
+  {
+   "commune": "Kisenso",
+   "km2": 15.8,
+   "built_km2": 8.1,
+   "road_km_all": 323.6,
+   "road_km_drivable": 303.3,
+   "named_drivable_km": 236.7,
+   "unnamed_drivable_km": 66.6,
+   "named_pct": 78.0,
+   "unique_streets": 476,
+   "buildings": 41969,
+   "buildings_per_built_km2": 5181,
+   "places": {
+    "business": 439,
+    "school": 208,
+    "market": 7,
+    "church": 332,
+    "university": 7,
+    "health": 163,
+    "worship_other": 5
+   },
+   "elev_m_min_median_max": [
+    274.5,
+    329.3,
+    429.6
+   ],
+   "cover_pct": {
+    "built": 51.1,
+    "tree": 38.0,
+    "cropland": 6.6,
+    "grass": 3.7
+   },
+   "road_km_by_class": {
+    "residential": 292.7,
+    "path": 18.5,
+    "service": 5.0,
+    "tertiary": 4.9,
+    "footway": 1.9,
+    "track": 0.5,
+    "unclassified": 0.1
+   }
+  },
+  {
+   "commune": "Lemba",
+   "km2": 13.7,
+   "built_km2": 9.0,
+   "road_km_all": 251.0,
+   "road_km_drivable": 235.3,
+   "named_drivable_km": 129.4,
+   "unnamed_drivable_km": 106.0,
+   "named_pct": 55.0,
+   "unique_streets": 313,
+   "buildings": 24793,
+   "buildings_per_built_km2": 2755,
+   "places": {
+    "business": 260,
+    "school": 59,
+    "church": 98,
+    "health": 69,
+    "university": 5,
+    "market": 4,
+    "worship_other": 2
+   },
+   "elev_m_min_median_max": [
+    286.0,
+    347.1,
+    503.7
+   ],
+   "cover_pct": {
+    "built": 65.6,
+    "tree": 20.7,
+    "grass": 11.0,
+    "cropland": 2.0,
+    "bare": 0.6
+   },
+   "road_km_by_class": {
+    "residential": 160.7,
+    "service": 41.7,
+    "path": 13.3,
+    "tertiary": 11.9,
+    "unclassified": 9.7,
+    "trunk": 7.3,
+    "secondary": 3.9,
+    "footway": 2.1,
+    "trunk_link": 0.2,
+    "steps": 0.2,
+    "bus_stop": 0.1,
+    "secondary_link": 0.0
+   }
+  },
+  {
+   "commune": "Limete",
+   "km2": 28.8,
+   "built_km2": 19.2,
+   "road_km_all": 408.3,
+   "road_km_drivable": 392.2,
+   "named_drivable_km": 200.0,
+   "unnamed_drivable_km": 192.2,
+   "named_pct": 51.0,
+   "unique_streets": 408,
+   "buildings": 39519,
+   "buildings_per_built_km2": 2058,
+   "places": {
+    "business": 232,
+    "church": 124,
+    "university": 9,
+    "school": 69,
+    "health": 124,
+    "worship_other": 3,
+    "market": 3
+   },
+   "elev_m_min_median_max": [
+    263.3,
+    282.1,
+    304.6
+   ],
+   "cover_pct": {
+    "built": 66.7,
+    "cropland": 14.0,
+    "grass": 6.8,
+    "tree": 5.9,
+    "wetland": 3.6,
+    "bare": 1.5,
+    "water": 1.3
+   },
+   "road_km_by_class": {
+    "residential": 259.7,
+    "service": 45.3,
+    "unclassified": 40.8,
+    "tertiary": 20.2,
+    "trunk": 12.7,
+    "footway": 9.0,
+    "primary": 7.1,
+    "path": 5.7,
+    "secondary": 4.0,
+    "trunk_link": 1.2,
+    "cycleway": 1.0,
+    "secondary_link": 0.7,
+    "living_street": 0.4,
+    "pedestrian": 0.3,
+    "steps": 0.1,
+    "tertiary_link": 0.0
+   }
+  },
+  {
+   "commune": "Lingwala",
+   "km2": 2.8,
+   "built_km2": 2.6,
+   "road_km_all": 63.3,
+   "road_km_drivable": 62.4,
+   "named_drivable_km": 42.1,
+   "unnamed_drivable_km": 20.3,
+   "named_pct": 67.4,
+   "unique_streets": 52,
+   "buildings": 1107,
+   "buildings_per_built_km2": 426,
+   "places": {
+    "business": 70,
+    "university": 5,
+    "church": 9,
+    "worship_other": 2,
+    "health": 18,
+    "school": 11,
+    "market": 1
+   },
+   "elev_m_min_median_max": [
+    275.2,
+    283.0,
+    303.7
+   ],
+   "cover_pct": {
+    "built": 91.1,
+    "tree": 3.9,
+    "grass": 3.5,
+    "bare": 1.4
+   },
+   "road_km_by_class": {
+    "residential": 36.0,
+    "service": 10.7,
+    "tertiary": 6.9,
+    "secondary": 4.0,
+    "primary": 2.9,
+    "trunk": 1.2,
+    "unclassified": 0.5,
+    "path": 0.4,
+    "pedestrian": 0.3,
+    "footway": 0.2,
+    "secondary_link": 0.2,
+    "trunk_link": 0.1
+   }
+  },
+  {
+   "commune": "Makala",
+   "km2": 5.2,
+   "built_km2": 4.5,
+   "road_km_all": 113.9,
+   "road_km_drivable": 113.6,
+   "named_drivable_km": 57.9,
+   "unnamed_drivable_km": 55.7,
+   "named_pct": 51.0,
+   "unique_streets": 89,
+   "buildings": 3605,
+   "buildings_per_built_km2": 801,
+   "places": {
+    "school": 7,
+    "church": 15,
+    "health": 15,
+    "business": 14,
+    "university": 2
+   },
+   "elev_m_min_median_max": [
+    292.6,
+    308.2,
+    413.4
+   ],
+   "cover_pct": {
+    "built": 86.4,
+    "tree": 11.0,
+    "grass": 1.2,
+    "cropland": 0.9
+   },
+   "road_km_by_class": {
+    "residential": 105.0,
+    "unclassified": 5.6,
+    "secondary": 1.4,
+    "trunk": 1.1,
+    "tertiary": 0.5,
+    "footway": 0.2,
+    "service": 0.0,
+    "yes": 0.0
+   }
+  },
+  {
+   "commune": "Maluku",
+   "km2": 8639.5,
+   "built_km2": 11.2,
+   "road_km_all": 4031.6,
+   "road_km_drivable": 3919.2,
+   "named_drivable_km": 1.3,
+   "unnamed_drivable_km": 3917.9,
+   "named_pct": 0.0,
+   "unique_streets": 4,
+   "buildings": 54905,
+   "buildings_per_built_km2": 4902,
+   "places": {
+    "school": 6,
+    "church": 12,
+    "business": 12,
+    "health": 38,
+    "market": 1
+   },
+   "elev_m_min_median_max": [
+    268.0,
+    651.3,
+    796.2
+   ],
+   "cover_pct": {
+    "grass": 74.5,
+    "tree": 11.3,
+    "shrub": 9.4,
+    "cropland": 3.9,
+    "water": 0.6
+   },
+   "road_km_by_class": {
+    "unclassified": 1704.8,
+    "track": 1511.8,
+    "residential": 250.9,
+    "tertiary": 240.5,
+    "trunk": 108.2,
+    "path": 94.9,
+    "primary": 46.7,
+    "service": 34.3,
+    "secondary": 21.2,
+    "footway": 17.4,
+    "road": 0.7,
+    "living_street": 0.1
+   }
+  },
+  {
+   "commune": "Masina",
+   "km2": 38.8,
+   "built_km2": 12.1,
+   "road_km_all": 329.3,
+   "road_km_drivable": 326.1,
+   "named_drivable_km": 196.6,
+   "unnamed_drivable_km": 129.5,
+   "named_pct": 60.3,
+   "unique_streets": 428,
+   "buildings": 52077,
+   "buildings_per_built_km2": 4304,
+   "places": {
+    "business": 113,
+    "worship_other": 1,
+    "university": 3,
+    "school": 72,
+    "church": 95,
+    "health": 88,
+    "market": 2
+   },
+   "elev_m_min_median_max": [
+    264.4,
+    272.8,
+    308.2
+   ],
+   "cover_pct": {
+    "cropland": 53.1,
+    "built": 31.2,
+    "grass": 4.6,
+    "tree": 4.6,
+    "wetland": 3.3,
+    "water": 2.6
+   },
+   "road_km_by_class": {
+    "residential": 289.5,
+    "unclassified": 12.6,
+    "service": 9.8,
+    "trunk": 7.3,
+    "track": 5.9,
+    "path": 2.6,
+    "trunk_link": 1.0,
+    "footway": 0.3,
+    "construction": 0.2,
+    "steps": 0.0,
+    "tertiary": 0.0
+   }
+  },
+  {
+   "commune": "Matete",
+   "km2": 4.8,
+   "built_km2": 4.2,
+   "road_km_all": 113.5,
+   "road_km_drivable": 97.9,
+   "named_drivable_km": 41.1,
+   "unnamed_drivable_km": 56.8,
+   "named_pct": 42.0,
+   "unique_streets": 63,
+   "buildings": 17881,
+   "buildings_per_built_km2": 4257,
+   "places": {
+    "business": 187,
+    "school": 67,
+    "health": 76,
+    "church": 161,
+    "worship_other": 1,
+    "market": 2
+   },
+   "elev_m_min_median_max": [
+    273.5,
+    295.0,
+    307.8
+   ],
+   "cover_pct": {
+    "built": 88.4,
+    "cropland": 5.7,
+    "tree": 3.8,
+    "bare": 1.0,
+    "grass": 0.8
+   },
+   "road_km_by_class": {
+    "residential": 76.9,
+    "path": 14.6,
+    "tertiary": 8.8,
+    "service": 4.2,
+    "unclassified": 3.9,
+    "trunk": 2.3,
+    "trunk_link": 1.0,
+    "footway": 1.0,
+    "primary": 0.9,
+    "pedestrian": 0.0
+   }
+  },
+  {
+   "commune": "Mont Ngafula",
+   "km2": 477.6,
+   "built_km2": 45.2,
+   "road_km_all": 2436.4,
+   "road_km_drivable": 2376.4,
+   "named_drivable_km": 289.4,
+   "unnamed_drivable_km": 2086.9,
+   "named_pct": 12.2,
+   "unique_streets": 450,
+   "buildings": 130569,
+   "buildings_per_built_km2": 2889,
+   "places": {
+    "business": 87,
+    "school": 54,
+    "church": 59,
+    "health": 98,
+    "university": 8,
+    "market": 9
+   },
+   "elev_m_min_median_max": [
+    236.0,
+    362.7,
+    646.2
+   ],
+   "cover_pct": {
+    "tree": 50.4,
+    "grass": 24.0,
+    "shrub": 14.6,
+    "built": 9.5,
+    "cropland": 1.2
+   },
+   "road_km_by_class": {
+    "residential": 1619.1,
+    "track": 296.1,
+    "unclassified": 250.4,
+    "service": 120.1,
+    "tertiary": 52.1,
+    "path": 30.2,
+    "trunk": 23.7,
+    "construction": 23.4,
+    "secondary": 14.6,
+    "footway": 6.2,
+    "bridleway": 0.2,
+    "living_street": 0.1,
+    "Lutumba": 0.1,
+    "trunk_link": 0.1
+   }
+  },
+  {
+   "commune": "N'djili",
+   "km2": 9.3,
+   "built_km2": 7.6,
+   "road_km_all": 212.3,
+   "road_km_drivable": 212.0,
+   "named_drivable_km": 121.8,
+   "unnamed_drivable_km": 90.2,
+   "named_pct": 57.5,
+   "unique_streets": 298,
+   "buildings": 27180,
+   "buildings_per_built_km2": 3576,
+   "places": {
+    "business": 133,
+    "market": 7,
+    "church": 132,
+    "school": 120,
+    "university": 6,
+    "health": 106
+   },
+   "elev_m_min_median_max": [
+    273.5,
+    299.8,
+    314.0
+   ],
+   "cover_pct": {
+    "built": 82.0,
+    "tree": 8.0,
+    "cropland": 7.7,
+    "bare": 1.1,
+    "water": 0.8
+   },
+   "road_km_by_class": {
+    "residential": 191.7,
+    "tertiary": 7.9,
+    "unclassified": 5.9,
+    "service": 2.4,
+    "trunk": 1.9,
+    "track": 1.6,
+    "trunk_link": 0.5,
+    "path": 0.2,
+    "footway": 0.1,
+    "steps": 0.0
+   }
+  },
+  {
+   "commune": "Ngaba",
+   "km2": 2.9,
+   "built_km2": 2.9,
+   "road_km_all": 65.6,
+   "road_km_drivable": 65.1,
+   "named_drivable_km": 42.3,
+   "unnamed_drivable_km": 22.8,
+   "named_pct": 65.0,
+   "unique_streets": 50,
+   "buildings": 7653,
+   "buildings_per_built_km2": 2639,
+   "places": {
+    "school": 23,
+    "business": 17,
+    "health": 20,
+    "church": 10
+   },
+   "elev_m_min_median_max": [
+    290.1,
+    300.1,
+    328.0
+   ],
+   "cover_pct": {
+    "built": 99.2
+   },
+   "road_km_by_class": {
+    "residential": 54.1,
+    "unclassified": 5.5,
+    "secondary": 2.5,
+    "tertiary": 1.5,
+    "trunk": 0.9,
+    "service": 0.6,
+    "path": 0.6
+   }
+  },
+  {
+   "commune": "Ngaliema",
+   "km2": 67.1,
+   "built_km2": 42.0,
+   "road_km_all": 1005.9,
+   "road_km_drivable": 985.2,
+   "named_drivable_km": 256.5,
+   "unnamed_drivable_km": 728.8,
+   "named_pct": 26.0,
+   "unique_streets": 370,
+   "buildings": 35102,
+   "buildings_per_built_km2": 836,
+   "places": {
+    "business": 234,
+    "church": 42,
+    "health": 75,
+    "worship_other": 1,
+    "school": 66,
+    "market": 6,
+    "university": 5
+   },
+   "elev_m_min_median_max": [
+    218.4,
+    341.4,
+    550.4
+   ],
+   "cover_pct": {
+    "built": 62.5,
+    "tree": 28.2,
+    "grass": 5.4,
+    "shrub": 2.9,
+    "cropland": 0.5
+   },
+   "road_km_by_class": {
+    "residential": 799.4,
+    "service": 79.7,
+    "unclassified": 46.2,
+    "primary": 24.9,
+    "tertiary": 18.2,
+    "path": 11.9,
+    "secondary": 9.3,
+    "footway": 8.4,
+    "trunk": 4.7,
+    "track": 1.4,
+    "living_street": 1.1,
+    "primary_link": 0.3,
+    "pedestrian": 0.3,
+    "steps": 0.1,
+    "tertiary_link": 0.1
+   }
+  },
+  {
+   "commune": "Ngiri-Ngiri",
+   "km2": 3.0,
+   "built_km2": 2.9,
+   "road_km_all": 61.8,
+   "road_km_drivable": 61.7,
+   "named_drivable_km": 57.3,
+   "unnamed_drivable_km": 4.4,
+   "named_pct": 92.9,
+   "unique_streets": 45,
+   "buildings": 7848,
+   "buildings_per_built_km2": 2706,
+   "places": {
+    "business": 24,
+    "school": 11,
+    "church": 19,
+    "health": 30,
+    "university": 1,
+    "worship_other": 1
+   },
+   "elev_m_min_median_max": [
+    290.4,
+    297.9,
+    306.0
+   ],
+   "cover_pct": {
+    "built": 96.1,
+    "bare": 3.1
+   },
+   "road_km_by_class": {
+    "residential": 36.7,
+    "unclassified": 16.1,
+    "tertiary": 6.1,
+    "trunk": 1.2,
+    "primary": 0.7,
+    "service": 0.7,
+    "footway": 0.1,
+    "trunk_link": 0.1,
+    "primary_link": 0.0
+   }
+  },
+  {
+   "commune": "Nsele",
+   "km2": 1211.3,
+   "built_km2": 45.9,
+   "road_km_all": 3050.3,
+   "road_km_drivable": 2984.9,
+   "named_drivable_km": 87.5,
+   "unnamed_drivable_km": 2897.4,
+   "named_pct": 2.9,
+   "unique_streets": 97,
+   "buildings": 50257,
+   "buildings_per_built_km2": 1095,
+   "places": {
+    "school": 6,
+    "business": 24,
+    "church": 28,
+    "health": 29,
+    "market": 2,
+    "worship_other": 1
+   },
+   "elev_m_min_median_max": [
+    264.7,
+    360.2,
+    728.6
+   ],
+   "cover_pct": {
+    "grass": 40.4,
+    "tree": 21.7,
+    "water": 14.4,
+    "shrub": 12.5,
+    "cropland": 3.8,
+    "built": 3.8,
+    "wetland": 3.0
+   },
+   "road_km_by_class": {
+    "residential": 2076.7,
+    "unclassified": 386.8,
+    "track": 359.9,
+    "trunk": 64.2,
+    "tertiary": 47.3,
+    "path": 42.9,
+    "service": 42.8,
+    "footway": 11.4,
+    "construction": 10.4,
+    "secondary": 4.5,
+    "trunk_link": 2.7,
+    "raceway": 0.6,
+    "steps": 0.1
+   }
+  },
+  {
+   "commune": "Selembao",
+   "km2": 19.5,
+   "built_km2": 14.0,
+   "road_km_all": 332.3,
+   "road_km_drivable": 331.0,
+   "named_drivable_km": 79.7,
+   "unnamed_drivable_km": 251.3,
+   "named_pct": 24.1,
+   "unique_streets": 150,
+   "buildings": 53377,
+   "buildings_per_built_km2": 3813,
+   "places": {
+    "business": 30,
+    "worship_other": 1,
+    "school": 23,
+    "health": 40,
+    "university": 2,
+    "church": 8,
+    "market": 1
+   },
+   "elev_m_min_median_max": [
+    293.0,
+    368.2,
+    516.7
+   ],
+   "cover_pct": {
+    "built": 71.8,
+    "tree": 22.7,
+    "shrub": 2.7,
+    "grass": 2.1,
+    "cropland": 0.6
+   },
+   "road_km_by_class": {
+    "residential": 313.5,
+    "unclassified": 7.3,
+    "trunk": 6.3,
+    "service": 3.8,
+    "path": 1.2,
+    "footway": 0.1,
+    "yes": 0.1
+   }
+  }
+ ]
+}

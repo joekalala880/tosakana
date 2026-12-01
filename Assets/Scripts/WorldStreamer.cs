@@ -21,6 +21,9 @@ public class WorldStreamer : MonoBehaviour
 	public int LoadedCount { get { return loaded.Count; } }
 	public int LoadingCount { get { return loading.Count; } }
 	public bool Settled { get; private set; }
+	public static int SceneOpsThisFrame, SceneLoadsDone;   // (benchmarks) scene loads finished / unloads started this frame
+	int opsFrame = -1;
+	void Count() { if (opsFrame != Time.frameCount) { opsFrame = Time.frameCount; SceneOpsThisFrame = 0; } SceneOpsThisFrame++; }
 
 	void Start()
 	{
@@ -41,7 +44,7 @@ public class WorldStreamer : MonoBehaviour
 	{
 		if (play == null) return Vector3.zero;
 		Transform f = play.InCar ? play.car.transform : play.player.transform;
-		return f.position;
+		return f.position + FloatingOrigin.WorldOffset;   // tile centers are in real (not moved) coordinates
 	}
 
 	public void Refresh()
@@ -63,13 +66,18 @@ public class WorldStreamer : MonoBehaviour
 				op.completed += _ =>
 				{
 					loading.Remove(index);
+					Count(); SceneLoadsDone++;
 					loaded.Add(index);
+					// a tile loaded while the world is moved (FloatingOrigin) goes where the rest of the world is
+					if (FloatingOrigin.WorldOffset != Vector3.zero)
+						foreach (GameObject g in SceneManager.GetSceneByName(tileScenes[index]).GetRootGameObjects()) g.transform.position -= FloatingOrigin.WorldOffset;
 					if (dayNight != null) dayNight.AdoptLamps(SceneManager.GetSceneByName(tileScenes[index]));
 				};
 			}
 			else if (d > unload && loaded.Contains(i))
 			{
 				loaded.Remove(i);
+				Count();
 				SceneManager.UnloadSceneAsync(tileScenes[i]);
 			}
 		}

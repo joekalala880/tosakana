@@ -1,0 +1,367 @@
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using Debug = UnityEngine.Debug;
+
+// Version 18: the streamed Kinshasa world around the hand-built Gombe.
+// Tiles of 512 m (made by tools/world/tiler.py from OpenStreetMap, Copernicus DEM and ESA WorldCover) are read and
+// turned into meshes on worker threads, then uploaded on the main thread within a few milliseconds per frame.
+//   ring 0 (<= 1.1 km): ground, roads, every building, collisions near you
+//   ring 1 (<= 3.2 km): a lighter ground and the bigger buildings, no shadows
+// It starts by itself in the Gombe scene when the world files are there (StreamingAssets/World/<region>).
+public class KinshasaWorld : MonoBehaviour
+{
+	public static KinshasaWorld Instance { get; private set; }
+	public static bool Disabled;
+	public string region = "core";
+	public float nearRadius = 1100f, farRadius = 3200f, colliderRadius = 700f;
+	public float uploadBudgetMs = 3f;
+	public int maxJobs = 4;
+
+	class TileState
+	{
+		public int ix, iz, lod = -1, wantLod = -1;
+		public bool busy, collider;
+		public GameObject go;
+		public WorldTile data;
+		public int buildings, roads, triangles;
+	}
+
+	float tileSize = 512f, yOffset;
+	public float YOffset { get { return yOffset; } }
+	string dir;
+	WorldLook look;
+	WorldMesher mesher;
+	readonly Dictionary<long, TileState> tiles = new Dictionary<long, TileState>();
+	readonly ConcurrentQueue<WorldMesher.Result> done = new ConcurrentQueue<WorldMesher.Result>();
+	readonly ConcurrentQueue<KeyValuePair<long, int>> baked = new ConcurrentQueue<KeyValuePair<long, int>>();
+	readonly ConcurrentQueue<string> errors = new ConcurrentQueue<string>();
+	int jobs;
+	float timer;
+	readonly HashSet<long> candidates = new HashSet<long>(), active = new HashSet<long>();
+	Transform root;
+	readonly Stopwatch watch = new Stopwatch();
+
+	// what the benchmarks and tests read
+	public bool Settled { get; private set; }
+	public int TileCount { get { return tiles.Count; } }
+	public int LoadedNear { get; private set; }
+	public int LoadedFar { get; private set; }
+	public int BuildingsShown { get; private set; }
+	public int TrianglesShown { get; private set; }
+	public float WorstUploadMs { get; private set; }
+	public int UploadsThisFrame { get; private set; }
+	public int CollidersThisFrame { get; private set; }
+	public bool PlannedThisFrame { get; private set; }
+	public float PlanMs { get; private set; }
+	public int UnloadsThisFrame { get; private set; }
+	public int DropsThisFrame { get; private set; }
+	public float AverageBuildMs { get; private set; }
+	int builds; double buildMsTotal;
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	static void Boot() { SceneManager.sceneLoaded += (s, m) => TryStart(); TryStart(); }
+
+	public static void TryStart()
+	{
+		if (Instance != null || Disabled) return;
+		if (FindObjectOfType<BenchmarkPlay>() == null) return;
+		string d = Path.Combine(Application.streamingAssetsPath, "World", Region());
+		if (!File.Exists(Path.Combine(d, "manifest.json"))) return;
+		GameObject go = new GameObject("Kinshasa World");
+		if (FindObjectOfType<FloatingOrigin>() == null) go.AddComponent<FloatingOrigin>();
+		go.AddComponent<KinshasaWorld>();
+	}
+
+	// which region to stream: -tosakanaRegion <name> on the command line, else "core"
+	public static string Region()
+	{
+		string[] a = System.Environment.GetCommandLineArgs();
+		int i = System.Array.IndexOf(a, "-tosakanaRegion");
+		return i >= 0 && i + 1 < a.Length ? a[i + 1] : "core";
+	}
+
+	void Awake()
+	{
+		Instance = this;
+		region = Region();
+		dir = Path.Combine(Application.streamingAssetsPath, "World", region);
+		string m = File.ReadAllText(Path.Combine(dir, "manifest.json"));
+		tileSize = Num(m, "tileSize", 512f);
+		yOffset = Num(m, "hBase", 150f) - Num(m, "groundRef", 278f);   // heights are stored above hBase; Gombe's ground is y = 0
+		// every tile file of the region
+		foreach (string f in Directory.GetFiles(dir, "t_*.bin"))
+		{
+			string[] p = Path.GetFileNameWithoutExtension(f).Split('_');
+			int ix = int.Parse(p[1]), iz = int.Parse(p[2]);
+			tiles[Key(ix, iz)] = new TileState { ix = ix, iz = iz };
+		}
+		look = Resources.Load<WorldLook>("World/WorldLook");
+		if (look == null) look = Fallback();
+		mesher = new WorldMesher(look.walls.Length, yOffset);
+		gameObject.AddComponent<WorldLabels>().Load(dir);   // street and commune names
+		root = new GameObject("Kinshasa Tiles").transform;
+		root.SetParent(transform, false);
+		Debug.Log("TOSAKANA-WORLD " + region + ": " + tiles.Count + " tiles of " + tileSize + " m, ground offset " + yOffset.ToString("0.0") + " m");
+	}
+
+	float fogStart0 = -1f, fogEnd0;
+	void Start()
+	{
+		Camera cam = Camera.main;
+		if (cam != null && cam.farClipPlane < farRadius + 800f) cam.farClipPlane = farRadius + 800f;
+		fogStart0 = RenderSettings.fogStartDistance; fogEnd0 = RenderSettings.fogEndDistance;
+	}
+
+	// the haze reaches as far as the far ring at street level, and thins out as the camera goes up (the view from the sky)
+	void LateUpdate()
+	{
+		Camera cam = Camera.main;
+		if (cam == null || fogStart0 < 0f || RenderSettings.fogMode != FogMode.Linear) return;
+		float h = Mathf.Max(0f, cam.transform.position.y);
+		RenderSettings.fogStartDistance = fogStart0 + h * 1.5f;
+		RenderSettings.fogEndDistance = Mathf.Max(fogEnd0, farRadius * 0.95f) + h * 3f;
+		float need = RenderSettings.fogEndDistance + 300f;
+		if (cam.farClipPlane < need) cam.farClipPlane = need;
+	}
+
+	void OnDestroy()
+	{
+		if (Instance == this) Instance = null;
+		if (fogStart0 >= 0f) { RenderSettings.fogStartDistance = fogStart0; RenderSettings.fogEndDistance = fogEnd0; }
+	}
+
+	static float Num(string json, string key, float fallback)
+	{
+		Match m = Regex.Match(json, "\"" + key + "\":\\s*(-?[0-9.eE+-]+)");
+		return m.Success ? float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : fallback;
+	}
+
+	static long Key(int ix, int iz) { return ((long)ix << 32) ^ (uint)iz; }
+
+	// ---------- which tiles we want ----------
+	void Update()
+	{
+		timer -= Time.unscaledDeltaTime;
+		UploadsThisFrame = 0; CollidersThisFrame = 0; PlannedThisFrame = false; UnloadsThisFrame = 0; DropsThisFrame = 0; PlanMs = 0f;
+		if (timer <= 0f) { timer = 0.25f; watch.Restart(); Plan(); PlanMs = (float)watch.Elapsed.TotalMilliseconds; PlannedThisFrame = true; }
+		Upload();
+		string e;
+		while (errors.TryDequeue(out e)) Debug.LogWarning("TOSAKANA-WORLD " + e);
+	}
+
+	void Plan()
+	{
+		Vector3 f = FloatingOrigin.Focus() + FloatingOrigin.WorldOffset;   // real coordinates
+		bool sky = BenchmarkPlay.Instance != null && BenchmarkPlay.Instance.aerial;
+		float near = nearRadius, far = sky ? farRadius * 1.6f : farRadius;
+		bool any = false;
+		int nearCount = 0, farCount = 0, bld = 0, tris = 0;
+		// only the tiles around you (and the ones still shown) are looked at: works for 16,000+ tiles
+		candidates.Clear();
+		int r = Mathf.CeilToInt((far + 300f) / tileSize) + 1, fx = Mathf.FloorToInt(f.x / tileSize), fz = Mathf.FloorToInt(f.z / tileSize);
+		for (int x = fx - r; x <= fx + r; x++)
+			for (int z = fz - r; z <= fz + r; z++)
+			{
+				long k = Key(x, z);
+				if (tiles.ContainsKey(k)) candidates.Add(k);
+			}
+		foreach (long k in active) candidates.Add(k);
+		foreach (long key in candidates)
+		{
+			KeyValuePair<long, TileState> kv = new KeyValuePair<long, TileState>(key, tiles[key]);
+			TileState t = kv.Value;
+			float dx = Mathf.Max(0f, Mathf.Abs(f.x - (t.ix + 0.5f) * tileSize) - tileSize / 2f);
+			float dz = Mathf.Max(0f, Mathf.Abs(f.z - (t.iz + 0.5f) * tileSize) - tileSize / 2f);
+			float d = Mathf.Sqrt(dx * dx + dz * dz);
+			float hold = t.lod >= 0 ? 150f : 0f;   // a little stickiness so tiles don't flip at the edge
+			int want = d < near + (t.lod == 0 ? hold : 0f) ? 0 : d < far + hold ? 1 : -1;
+			t.wantLod = want;
+			if (t.lod == 0) nearCount++; else if (t.lod == 1) farCount++;
+			if (t.lod >= 0) { bld += t.buildings; tris += t.triangles; }
+			if (want != t.lod && !t.busy)
+			{
+				if (want < 0) { Unload(t); continue; }
+				any = true;
+				if (jobs < maxJobs) Request(kv.Key, t, want);
+			}
+			else if (want != t.lod) any = true;
+			// collisions only close to you
+			if (t.lod == 0 && !t.collider && d < colliderRadius && t.go != null && !t.busy) Bake(kv.Key, t);
+			if (t.collider && d > colliderRadius + 300f && t.go != null) DropColliders(t);
+		}
+		LoadedNear = nearCount; LoadedFar = farCount; BuildingsShown = bld; TrianglesShown = tris;
+		active.Clear();
+		foreach (long k in candidates) { TileState t = tiles[k]; if (t.lod >= 0 || t.busy) active.Add(k); }
+		Settled = !any && jobs == 0 && done.IsEmpty;
+	}
+
+	void Request(long key, TileState t, int lod)
+	{
+		t.busy = true;
+		jobs++;
+		string path = Path.Combine(dir, "t_" + t.ix + "_" + t.iz + ".bin");
+		WorldTile cached = t.data;
+		Task.Run(() =>
+		{
+			try
+			{
+				Stopwatch w = Stopwatch.StartNew();
+				WorldTile data = cached ?? WorldTile.Read(File.ReadAllBytes(path));
+				WorldMesher.Result r = mesher.Build(data, lod);
+				lock (this) { builds++; buildMsTotal += w.Elapsed.TotalMilliseconds; }
+				done.Enqueue(r);
+			}
+			catch (System.Exception ex)
+			{
+				errors.Enqueue(path + ": " + ex.Message);
+				done.Enqueue(new WorldMesher.Result { tile = new WorldTile { ix = t.ix, iz = t.iz }, lod = -2 });
+			}
+		});
+	}
+
+	// ---------- main thread: make the meshes, within the budget ----------
+	void Upload()
+	{
+		watch.Restart();
+		float worst = 0f;
+		WorldMesher.Result r;
+		while (watch.Elapsed.TotalMilliseconds < uploadBudgetMs && done.TryDequeue(out r))
+		{
+			float t0 = (float)watch.Elapsed.TotalMilliseconds;
+			jobs--;
+			TileState t;
+			if (!tiles.TryGetValue(Key(r.tile.ix, r.tile.iz), out t)) continue;
+			t.busy = false;
+			if (r.lod == -2) { t.lod = -1; continue; }
+			t.data = r.tile;
+			if (t.wantLod != r.lod) continue;   // you moved on while it was being made
+			Show(t, r);
+			UploadsThisFrame++;
+			worst = Mathf.Max(worst, (float)watch.Elapsed.TotalMilliseconds - t0);
+		}
+		KeyValuePair<long, int> b;
+		while (baked.TryDequeue(out b))
+		{
+			TileState t;
+			if (!tiles.TryGetValue(b.Key, out t) || t.go == null || t.lod != 0) continue;
+			foreach (MeshFilter mf in t.go.GetComponentsInChildren<MeshFilter>())
+				if (mf.sharedMesh != null && mf.sharedMesh.GetInstanceID() == b.Value)
+				{
+					MeshCollider mc = mf.gameObject.GetComponent<MeshCollider>();
+					if (mc == null) mc = mf.gameObject.AddComponent<MeshCollider>();
+					mc.sharedMesh = mf.sharedMesh;
+					CollidersThisFrame++;
+				}
+		}
+		if (worst > WorstUploadMs) WorstUploadMs = worst;
+		if (builds > 0) AverageBuildMs = (float)(buildMsTotal / builds);
+	}
+
+	void Show(TileState t, WorldMesher.Result r)
+	{
+		if (t.go != null) Destroy(t.go, r.tile, false);
+		GameObject go = new GameObject("Tile " + t.ix + "_" + t.iz + (r.lod == 0 ? "" : " far"));
+		go.transform.SetParent(root, false);
+		go.transform.position = new Vector3(t.ix * tileSize, 0, t.iz * tileSize) - FloatingOrigin.WorldOffset;
+		int tris = 0;
+		tris += Piece(go, "Ground", r.ground, new[] { look.ground }, true, ShadowCastingMode.Off);
+		if (r.roads != null) tris += Piece(go, "Roads", r.roads, new[] { look.asphalt, look.dirt }, true, ShadowCastingMode.Off);
+		tris += Piece(go, "Buildings", r.buildings, look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
+		if (look.water != null) tris += Piece(go, "Water", r.water, new[] { look.water }, true, ShadowCastingMode.Off);
+		t.go = go; t.lod = r.lod; t.collider = false;
+		t.buildings = r.buildingCount; t.roads = r.roadCount; t.triangles = tris;
+	}
+
+	int Piece(GameObject parent, string name, WorldMesher.Part p, Material[] mats, bool receive, ShadowCastingMode cast)
+	{
+		if (p == null || p.Empty) return 0;
+		Mesh m = new Mesh { name = parent.name + " " + name };
+		m.indexFormat = p.v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16;
+		m.SetVertices(p.v);
+		m.SetNormals(p.n);
+		m.SetColors(p.c);
+		List<Material> used = new List<Material>();
+		int subs = 0, tris = 0;
+		for (int i = 0; i < p.sub.Count; i++) if (p.sub[i].Count > 0) subs++;
+		m.subMeshCount = subs;
+		int s = 0;
+		for (int i = 0; i < p.sub.Count; i++)
+		{
+			if (p.sub[i].Count == 0) continue;
+			m.SetTriangles(p.sub[i], s++, false);
+			used.Add(mats[Mathf.Min(i, mats.Length - 1)]);
+			tris += p.sub[i].Count / 3;
+		}
+		m.RecalculateBounds();
+		GameObject g = new GameObject(name);
+		g.transform.SetParent(parent.transform, false);
+		g.AddComponent<MeshFilter>().sharedMesh = m;
+		MeshRenderer mr = g.AddComponent<MeshRenderer>();
+		mr.sharedMaterials = used.ToArray();
+		mr.shadowCastingMode = cast;
+		mr.receiveShadows = receive;
+		return tris;
+	}
+
+	void Bake(long key, TileState t)
+	{
+		t.collider = true;
+		foreach (MeshFilter mf in t.go.GetComponentsInChildren<MeshFilter>())
+		{
+			int id = mf.sharedMesh.GetInstanceID();
+			Task.Run(() => { Physics.BakeMesh(id, false); baked.Enqueue(new KeyValuePair<long, int>(key, id)); });
+		}
+	}
+
+	void DropColliders(TileState t)
+	{
+		DropsThisFrame++;
+		foreach (MeshCollider mc in t.go.GetComponentsInChildren<MeshCollider>()) Object.Destroy(mc);
+		t.collider = false;
+	}
+
+	void Unload(TileState t)
+	{
+		UnloadsThisFrame++;
+		if (t.go != null) Destroy(t.go, null, true);
+		t.go = null; t.lod = -1; t.collider = false; t.buildings = t.roads = t.triangles = 0;
+		t.data = null;   // free the tile's data too (it is read again when you come back)
+	}
+
+	static void Destroy(GameObject go, WorldTile keep, bool all)
+	{
+		foreach (MeshFilter mf in go.GetComponentsInChildren<MeshFilter>()) if (mf.sharedMesh != null) Object.Destroy(mf.sharedMesh);
+		Object.Destroy(go);
+	}
+
+	static WorldLook Fallback()
+	{
+		WorldLook l = ScriptableObject.CreateInstance<WorldLook>();
+		Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+		l.ground = new Material(Shader.Find("Tosakana/WorldTerrain") ?? lit);
+		l.asphalt = new Material(lit) { color = new Color(0.22f, 0.22f, 0.23f) };
+		l.dirt = new Material(lit) { color = new Color(0.55f, 0.35f, 0.25f) };
+		l.walls = new[] { new Material(lit) { color = new Color(0.85f, 0.8f, 0.7f) } };
+		return l;
+	}
+
+	// The street names and places in the tile under a point (real coordinates), for the map and the checks
+	public WorldTile TileAt(Vector3 real)
+	{
+		TileState t;
+		return tiles.TryGetValue(Key(Mathf.FloorToInt(real.x / tileSize), Mathf.FloorToInt(real.z / tileSize)), out t) ? t.data : null;
+	}
+
+	public string Report()
+	{
+		return string.Format("{0} tiles near + {1} far loaded (of {2}), {3:N0} buildings and {4:N0} triangles shown, tile build {5:0.0} ms on a worker, worst upload {6:0.0} ms, origin shifts {7}",
+			LoadedNear, LoadedFar, tiles.Count, BuildingsShown, TrianglesShown, AverageBuildMs, WorstUploadMs, FloatingOrigin.Instance != null ? FloatingOrigin.Instance.Shifts : 0);
+	}
+}
