@@ -69,3 +69,11 @@ Look at the screenshots on each page before buying, and check that the compatibi
 - An 8 × 8 km city at GTA detail is years of work for a studio. We get there district by district. The benchmark district decides the quality bar.
 - Automated checks stay, but each version is judged on **screenshots and actual play**, as you asked.
 - **Backups:** before each big change there's a git tag plus a full copy in `~/Tosakana_Backups`.
+
+## MetaHuman characters (done 2026-11-30)
+
+- Made in **Unreal 5.7.4** (MetaHuman Creator works on Mac from 5.7; 5.6 was Windows-only). Project: `~/Documents/Unreal Projects/TosakanaMetaHumans`
+- **MH_Joel** (Cameron preset, twisted braids) and **MH_Nzola** (Asha preset, short twists), "Joints Only" rig, 2K textures, assembled with the **UE Optimized** pipeline
+- Exported as FBX with `~/Documents/TosakanaMetaHumanExport/export_fbx.py` (run in Unreal: `py "<path>"` in the Cmd box)
+- In Unity: files in `Assets/ThirdParty/MetaHumans` (**not in git**: MetaHuman assets may be shared only inside a game), then **Tools → Tosakana → Set Up MetaHumans** builds one prefab per person: the body skeleton with the face's 843 facial bones grafted on, face + body + outfit on one skeleton, hair cards and eyebrows on the head, URP materials (skin, eyes, teeth, eyelashes, hair)
+- Next: make them move (map the skeleton to Unity's Humanoid + animations) and swap them in for the simple characters
