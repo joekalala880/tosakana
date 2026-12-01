@@ -71,6 +71,7 @@ public class BenchmarkPlay : MonoBehaviour
 			player.gameObject.SetActive(false);
 			car.SetDriver(true);
 			rig.SetTarget(car.transform, true);
+			if (MetaHumanCast.Instance != null) MetaHumanCast.Instance.EnterCar(car.transform);   // step to the door, sit down
 		}
 		else
 		{
@@ -82,6 +83,7 @@ public class BenchmarkPlay : MonoBehaviour
 			player.Teleport(car.transform.position - car.transform.right * 2.6f + Vector3.up * 0.1f, car.transform.eulerAngles.y);
 			player.gameObject.SetActive(true);
 			rig.SetTarget(player.transform, false);
+			if (MetaHumanCast.Instance != null) MetaHumanCast.Instance.ExitCar(car.transform);    // stand up, step out
 		}
 	}
 }

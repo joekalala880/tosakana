@@ -1,0 +1,297 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+using UnityEngine.Profiling;
+using Unity.Profiling;
+using System.Collections.Generic;
+
+// Version 17: the MetaHumans in real Gombe gameplay. Records a gameplay film (frames at 30 per second) and pictures:
+// walking, running, stopping, a street fight, getting into a car, driving, getting out, a story cutscene, the crowd.
+// Then measures speed (frames per second) and memory with the MetaHumans, and again with the simple people.
+// In a built game: start it with  -tosakanaFilm  (it films, measures, writes metahuman_perf.txt, then quits).
+[DefaultExecutionOrder(10000)]
+public class MetaHumanPlayTaker : MonoBehaviour
+{
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	static void FromCommandLine()
+	{
+		if (Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "-tosakanaFilm") < 0) return;
+		if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Gombe") { UnityEngine.SceneManagement.SceneManager.LoadScene("Gombe"); UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => { if (s.name == "Gombe" && FindObjectOfType<MetaHumanPlayTaker>() == null) new GameObject("MetaHuman Film").AddComponent<MetaHumanPlayTaker>().quitWhenDone = true; }; return; }
+		new GameObject("MetaHuman Film").AddComponent<MetaHumanPlayTaker>().quitWhenDone = true;
+	}
+	public bool quitWhenDone;
+
+	public bool Finished { get; private set; }
+	const int FW = 1280, FH = 720;
+	Camera cam; RenderTexture rt, still; Texture2D tex, stillTex;
+	string framesDir, folder; int frame; bool recording;
+	BenchmarkPlay bp; Transform you;
+
+	IEnumerator Start()
+	{
+		cam = Camera.main;
+		bp = FindObjectOfType<BenchmarkPlay>();
+		you = bp.player.transform;
+		folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+		framesDir = Environment.GetEnvironmentVariable("TOSAKANA_FRAMES");
+		if (string.IsNullOrEmpty(framesDir)) framesDir = Path.Combine(Application.temporaryCachePath, "frames");
+		Directory.CreateDirectory(framesDir);
+		foreach (string f in Directory.GetFiles(framesDir, "*.jpg")) File.Delete(f);
+		rt = new RenderTexture(FW, FH, 24); tex = new Texture2D(FW, FH, TextureFormat.RGB24, false);
+		still = new RenderTexture(1600, 900, 24); stillTex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
+		FindObjectOfType<DayNight>().SetHour(10.5f);
+		WorldStreamer streamer = FindObjectOfType<WorldStreamer>();
+		float wait = Time.realtimeSinceStartup + 60f;
+		while (streamer != null && (!streamer.Settled || streamer.LoadedCount == 0) && Time.realtimeSinceStartup < wait) yield return null;
+		yield return new WaitForSeconds(2f);
+
+		MetaHumanCast cast = MetaHumanCast.Instance;
+		Body yourBody = you.GetComponent<Body>();
+		Debug.Log("TOSAKANA-MH-PLAY cast " + (cast != null) + ", you wear a MetaHuman " + (yourBody != null && yourBody.mh != null) + (cast != null ? ", " + cast.Report() : ""));
+		if (cast == null) { Finished = true; yield break; }
+
+		string before = null;
+		yield return Measure(r => before = r);
+		Debug.Log("TOSAKANA-MH-PERF at the start (before the film): " + before);
+		File.WriteAllText(Path.Combine(folder, "metahuman_perf_start.txt"), before + "\n");
+
+		// ---- the film ----
+		Time.captureFramerate = 30;
+		recording = true;
+		bp.cameraOverride = true;
+
+		// 1. standing: the camera comes around to the front
+		for (float t = 0; t < 2.5f; t += Time.deltaTime)
+		{
+			float a = Mathf.Lerp(150f, 200f, t / 2.5f);
+			Orbit(a, 2.6f, 1.55f, 1.45f);
+			yield return null;
+		}
+		Still("85_mh_you_standing");
+
+		// 2. walking (camera beside you, then behind)
+		float yaw = you.eulerAngles.y;
+		bp.rig.SetYaw(yaw);
+		you.GetComponent<PlayerController>().testMove = new Vector2(0, 1);
+		for (float t = 0; t < 4f; t += Time.deltaTime)
+		{
+			if (t < 2.5f) Side(3.0f, 1.25f, 0.95f); else Behind(3.4f, 1.7f);
+			if (t > 1.6f && t - Time.deltaTime <= 1.6f) Still("86_mh_walking");
+			yield return null;
+		}
+		// 3. running
+		you.GetComponent<PlayerController>().testRun = true;
+		for (float t = 0; t < 4f; t += Time.deltaTime)
+		{
+			Side(3.6f, 1.2f, 0.95f);
+			if (t > 2f && t - Time.deltaTime <= 2f) Still("87_mh_running");
+			yield return null;
+		}
+		// 4. slow down, turn, stop
+		you.GetComponent<PlayerController>().testRun = false;
+		you.GetComponent<PlayerController>().testMove = new Vector2(0.7f, 0.7f);
+		for (float t = 0; t < 1.2f; t += Time.deltaTime) { Side(3.2f, 1.3f, 0.95f); yield return null; }
+		you.GetComponent<PlayerController>().testMove = Vector2.zero;
+		for (float t = 0; t < 1.8f; t += Time.deltaTime) { Side(3.2f, 1.3f, 0.95f); yield return null; }
+
+		// 5. a street fight
+		GombeFight gf = FindObjectOfType<GombeFight>();
+		GameObject target = Nearest("Gombe Person");
+		if (target != null && gf != null)
+		{
+			Vector3 tp = target.transform.position;
+			Vector3 face = tp - you.position; face.y = 0;
+			bp.player.Teleport(tp - face.normalized * 1.25f + Vector3.up * 0.1f, Quaternion.LookRotation(face).eulerAngles.y);
+			int hits = gf.Hits; bool shot = false;
+			for (float t = 0; t < 6f && target != null; t += Time.deltaTime)
+			{
+				Vector3 mid = (you.position + target.transform.position) * 0.5f;
+				Vector3 ax = target.transform.position - you.position; ax.y = 0; ax.Normalize();
+				Vector3 side = Vector3.Cross(Vector3.up, ax);
+				Look(mid + side * 3.2f - ax * 0.6f + Vector3.up * 1.4f, mid + Vector3.up * 1.0f);
+				int k = Mathf.FloorToInt(t / 0.45f);
+				if (t - Time.deltaTime < k * 0.45f || t < Time.deltaTime) { if (k % 4 == 3) gf.testKick = true; else gf.testPunch = true; }
+				if (!shot && gf.Hits - hits >= 2) { shot = true; Still("88_mh_street_fight"); }
+				yield return null;
+			}
+			if (!shot) Still("88_mh_street_fight");
+			Debug.Log("TOSAKANA-MH-PLAY fight hits " + (gf.Hits - hits));
+			GombePolice gp = FindObjectOfType<GombePolice>(); if (gp != null) gp.ResetWanted();
+			GombeLife lf = FindObjectOfType<GombeLife>(); if (lf != null) lf.CalmEveryone();
+		}
+
+		// 6. into the car, drive, out again
+		Transform car = bp.car.transform;
+		bp.player.Teleport(car.position - car.right * 3.2f - car.forward * 0.8f + Vector3.up * 0.1f, car.eulerAngles.y + 60f);
+		yield return null;
+		for (float t = 0; t < 0.6f; t += Time.deltaTime) { Door(car); yield return null; }
+		bp.ToggleCar();
+		for (float t = 0; t < 1.6f; t += Time.deltaTime) { Door(car); if (t > 0.55f && t - Time.deltaTime <= 0.55f) Still("89_mh_getting_in"); yield return null; }
+		bp.cameraOverride = false;
+		bp.car.testBrake = false; bp.car.testThrottle = 0.8f;
+		for (float t = 0; t < 4f; t += Time.deltaTime) { if (t > 2.5f && t - Time.deltaTime <= 2.5f) Still("90_mh_driving"); yield return null; }
+		bp.car.testThrottle = 0f; bp.car.testBrake = true;
+		for (float t = 0; t < 1.5f; t += Time.deltaTime) yield return null;
+		bp.cameraOverride = true;
+		bp.ToggleCar();
+		for (float t = 0; t < 1.8f; t += Time.deltaTime) { Door(car); if (t > 0.4f && t - Time.deltaTime <= 0.4f) Still("91_mh_getting_out"); yield return null; }
+
+		// 7. the crowd on the street
+		bp.cameraOverride = false;
+		bp.rig.SetYaw(you.eulerAngles.y + 160f); bp.rig.SetPitch(8f);
+		you.GetComponent<PlayerController>().testMove = new Vector2(0, 1);
+		for (float t = 0; t < 4f; t += Time.deltaTime) { if (t > 2.5f && t - Time.deltaTime <= 2.5f) Still("92_mh_crowd"); yield return null; }
+		you.GetComponent<PlayerController>().testMove = Vector2.zero;
+		// people up close, to see faces, builds and clothes
+		bp.cameraOverride = true;
+		GameObject near = Nearest("Gombe Person");
+		if (near != null)
+		{
+			for (float t = 0; t < 2.5f; t += Time.deltaTime)
+			{
+				Transform n = near != null ? near.transform : you;
+				Look(n.position + n.forward * 3.2f + n.right * 1.2f + Vector3.up * 1.5f, n.position + Vector3.up * 1.0f);
+				if (t > 1.2f && t - Time.deltaTime <= 1.2f) Still("93_mh_person_close");
+				yield return null;
+			}
+		}
+
+		// 8. a story cutscene (mission 1: Ya Kasongo)
+		bp.cameraOverride = false;
+		GombeStory story = FindObjectOfType<GombeStory>();
+		if (story != null)
+		{
+			story.Begin(0);
+			for (int guard = 0; guard < 10 && story.Running && story.CurrentKind != GombeStory.Kind.Talk; guard++) { story.TestSkipStep(); yield return null; }
+			if (story.CurrentKind == GombeStory.Kind.Talk)
+			{
+				for (float t = 0; t < 9f; t += Time.deltaTime)
+				{
+					if (t > 2.6f && t - Time.deltaTime <= 2.6f) Still("94_mh_cutscene");
+					if (t > 6.5f && t - Time.deltaTime <= 6.5f) Still("95_mh_cutscene_reply");
+					yield return null;
+				}
+			}
+			for (int guard = 0; guard < 60 && story.Running; guard++) { story.TestSkipStep(); yield return null; }
+		}
+		recording = false;
+		Time.captureFramerate = 0;
+		bp.cameraOverride = false;
+		yield return null;
+		Debug.Log("TOSAKANA-MH-PLAY film frames " + frame + " in " + framesDir);
+
+		// ---- speed and memory: with MetaHumans, then with the simple people ----
+		string with = null, without = null;
+		yield return Measure(r => with = r);
+		Debug.Log("TOSAKANA-MH-PERF with MetaHumans: " + with + " | " + (MetaHumanCast.Instance != null ? MetaHumanCast.Instance.Report() : ""));
+		MetaHumanCast.Instance.Shutdown();
+		yield return null;
+		yield return Measure(r => without = r);
+		Debug.Log("TOSAKANA-MH-PERF simple people only: " + without);
+		File.WriteAllText(Path.Combine(folder, "metahuman_perf.txt"), (Application.isEditor ? "editor" : "built game") + " " + Screen.width + "x" + Screen.height + " on " + SystemInfo.graphicsDeviceName +
+			"\nwith MetaHumans: " + with + "\nsimple people only: " + without + "\nfilm frames: " + frame + " in " + framesDir + "\n");
+		Finished = true;
+		if (quitWhenDone) Application.Quit();
+	}
+
+	static readonly string[] Markers =
+	{
+		"PlayerLoop", "BehaviourUpdate", "LateBehaviourUpdate", "FixedBehaviourUpdate", "FixedUpdate.PhysicsFixedUpdate", "Physics.Simulate",
+		"Update.ScriptRunBehaviourUpdate", "PreLateUpdate.ScriptRunBehaviourLateUpdate", "Camera.Render", "Gfx.WaitForPresentOnGfxThread",
+		"Gfx.WaitForGfxCommandsFromMainThread", "Loading.ReadObject", "Application.Integrate Assets in Background", "GC.Collect",
+		"MeshSkinning.Update", "Animators.Update", "Director.ProcessFrame", "UIEvents.CanvasUpdate", "Shadows.RenderShadowMap",
+		"PostLateUpdate.FinishFrameRendering", "RenderPipelineManager.DoRenderLoop_Internal()", "Inl_UniversalRenderPipeline.RenderSingleCameraInternal",
+		"CullScriptable", "Culling", "PostLateUpdate.UpdateAllRenderers", "PostLateUpdate.UpdateAllSkinnedMeshes", "TransformChangedDispatch",
+		"PreLateUpdate.DirectorUpdateAnimationEnd", "PostLateUpdate.PlayerSendFrameComplete", "Update.DirectorUpdate", "WaitForTargetFPS", "Gfx.PresentFrame",
+		"PreUpdate.PhysicsUpdate", "PostLateUpdate.UpdateCustomRenderTextures", "Inl_ScriptableRenderer.Execute", "Inl_RenderLoop.DrawOpaques",
+		"UnityEngine.CoreModule.dll!UnityEngine.Rendering::RenderPipelineManager.DoRenderLoop_Internal()",
+	};
+
+	IEnumerator Measure(Action<string> done)
+	{
+		PlayerController pc = you.GetComponent<PlayerController>();
+		pc.testMove = new Vector2(0.2f, 1f);
+		yield return new WaitForSeconds(1f);
+		List<ProfilerRecorder> recs = new List<ProfilerRecorder>();
+		foreach (string m in Markers) recs.Add(ProfilerRecorder.StartNew(ProfilerCategory.Internal, m, 600));
+		double[] sum = new double[Markers.Length];
+		int frames = 0; float start = Time.realtimeSinceStartup, worst = 0f, last = start;
+		while (Time.realtimeSinceStartup - start < 8f)
+		{
+			yield return null;
+			float now = Time.realtimeSinceStartup;
+			worst = Mathf.Max(worst, now - last); last = now; frames++;
+			for (int i = 0; i < recs.Count; i++) if (recs[i].Valid) sum[i] += recs[i].LastValue;
+		}
+		pc.testMove = Vector2.zero;
+		string where = "";
+		for (int i = 0; i < recs.Count; i++) { if (recs[i].Valid && sum[i] > 0) where += Markers[i] + " " + (sum[i] / frames / 1e6).ToString("0.0") + " ms; "; recs[i].Dispose(); }
+		float secs = Time.realtimeSinceStartup - start;
+		long mb = 1024 * 1024;
+		int renderers = FindObjectsOfType<Renderer>().Length;
+		done(string.Format("{0:0.0} fps average ({1:0.0} ms), slowest frame {2:0.0} ms, memory {3} MB used / {4} MB reserved, {5} renderers, {6} people bodies\n   per frame: {7}",
+			frames / secs, secs * 1000f / frames, worst * 1000f, Profiler.GetTotalAllocatedMemoryLong() / mb, Profiler.GetTotalReservedMemoryLong() / mb,
+			renderers, Body.All.Count, where));
+	}
+
+	// ---- cameras ----
+	// (if a wall stands between the camera and the person, the camera moves in front of it)
+	void Look(Vector3 pos, Vector3 at)
+	{
+		Vector3 d = pos - at;
+		float nearest = d.magnitude;
+		foreach (RaycastHit h in Physics.RaycastAll(at, d.normalized, d.magnitude, ~0, QueryTriggerInteraction.Ignore))
+			if (h.collider.GetComponentInParent<Body>() == null && h.collider.GetComponentInParent<CarController>() == null && h.distance < nearest) nearest = h.distance;
+		if (nearest < d.magnitude) pos = at + d.normalized * Mathf.Max(0.8f, nearest - 0.3f);
+		cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(at - pos));
+	}
+	void Orbit(float angle, float dist, float height, float lookH)
+	{
+		Vector3 d = Quaternion.Euler(0, you.eulerAngles.y + angle, 0) * Vector3.back;
+		Look(you.position + d * dist + Vector3.up * height, you.position + Vector3.up * lookH);
+	}
+	void Side(float dist, float height, float lookH) { Look(you.position + you.right * dist + you.forward * 0.8f + Vector3.up * height, you.position + you.forward * 0.4f + Vector3.up * lookH); }
+	void Behind(float dist, float height) { Look(you.position - you.forward * dist + you.right * 0.6f + Vector3.up * height, you.position + you.forward * 2f + Vector3.up * 1.2f); }
+	void Door(Transform car) { Look(car.position - car.right * 4.2f - car.forward * 3.2f + Vector3.up * 1.7f, car.position - car.right * 0.6f + Vector3.up * 0.9f); }
+
+	GameObject Nearest(string name)
+	{
+		GameObject best = null; float bd = float.MaxValue;
+		foreach (Body b in Body.All)
+		{
+			if (b == null || b.name != name || b.transform.up.y < 0.9f) continue;
+			float d = (b.transform.position - you.position).sqrMagnitude;
+			if (d < bd && d > 4f) { bd = d; best = b.gameObject; }
+		}
+		return best;
+	}
+
+	// ---- capture ----
+	// after everything has moved this frame (this script runs last)
+	void LateUpdate()
+	{
+		if (!recording) return;
+		Grab(rt, tex, FW, FH);
+		File.WriteAllBytes(Path.Combine(framesDir, string.Format("f{0:00000}.jpg", frame++)), tex.EncodeToJPG(88));
+	}
+
+	void Still(string name)
+	{
+		Grab(still, stillTex, 1600, 900);
+		File.WriteAllBytes(Path.Combine(folder, name + ".png"), stillTex.EncodeToPNG());
+		Debug.Log("TOSAKANA-SNAPSHOT " + name);
+	}
+
+	void Grab(RenderTexture target, Texture2D into, int w, int h)
+	{
+		RenderTexture old = cam.targetTexture;
+		cam.targetTexture = target;
+		cam.Render();
+		RenderTexture.active = target;
+		into.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+		into.Apply();
+		RenderTexture.active = null;
+		cam.targetTexture = old;
+	}
+}

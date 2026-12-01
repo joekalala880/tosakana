@@ -106,6 +106,12 @@ public class DayNight : MonoBehaviour
 		RenderSettings.fogColor = Color.Lerp(fog, duskFog, sunset * (1f - Darkness * 0.7f));
 		// Version 16: the sky photo gets darker and warmer in the evening
 		Material sky = RenderSettings.skybox;
+		// work on a copy of the sky material, so the saved material file never changes (it once kept the night value -> black day sky)
+		if (sky != null && sky.name.EndsWith("(Tosakana)") == false && sky.HasProperty("_Exposure"))
+		{
+			sky = new Material(sky) { name = sky.name + " (Tosakana)" };
+			RenderSettings.skybox = sky;
+		}
 		if (sky != null && sky.HasProperty("_Exposure"))
 		{
 			if (skyExposure < 0f) skyExposure = sky.GetFloat("_Exposure");

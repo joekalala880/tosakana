@@ -1,0 +1,467 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+// Version 17: puts the MetaHumans (Joel, Nzola) into Kinshasa.
+//  - You: Joel or Nzola (your "Your look" choice: man / woman, skin, hair, clothes colors)
+//  - The story people (Ya Kasongo, Mama Nzola, Bozi, Mpiana, the thief...) always get a MetaHuman with their own look
+//  - The crowd: the people nearest to the camera wear a MetaHuman from a small pool; farther away the simple people
+//    stay (that is the crowd's level of detail). Each person keeps their own look: face shape, height, build, skin,
+//    clothes colors, hair, walking style.
+//  - The car: you step to the door and sit down at the wheel (and the other way when you get out); you stay visible
+//    driving.
+// The game's own scripts don't change: they pose the Body component, and Body hands the poses to the MetaHuman.
+[DefaultExecutionOrder(-50)]
+public class MetaHumanCast : MonoBehaviour
+{
+	public static MetaHumanCast Instance { get; private set; }
+	public static bool Disabled;           // (the checks can switch it off)
+	public MetaHumanLibrary lib;
+	public int poolMen = 7, poolWomen = 6;
+	public float range = 45f;              // closer than this: a MetaHuman; farther: the simple person
+	public float faceRange = 14f;          // facial animation only this close
+
+	class Look
+	{
+		public bool woman; public int hair;        // 0 = own hair, 1 = the other hair style, 2 = none
+		public Color skin = Color.white, top = Color.white, legs = new Color(0.12f, 0.13f, 0.17f);
+		public Vector3 scale = Vector3.one; public float nose = 1f, headSize = 1f;
+		public float step = 1f, arm = 1f, lean, bounce = 1f, sway = 1f, tempo = 1f;
+	}
+	class Info { public Renderer[] simple; public float foot; public Look look; public Slot slot; public bool cast; public float seen; }
+	class Slot
+	{
+		public GameObject go; public MetaHumanMotion mo; public bool woman; public Body owner; public Info info;
+		public Renderer body, face, outfit; public int shirt = -1, trousers = -1;
+		public List<GameObject> ownHair = new List<GameObject>(), otherHair = new List<GameObject>();
+		public List<Renderer> hairR = new List<Renderer>();
+		public Transform nose, head; public Vector3 noseS, headS; public float hips = 1f;
+	}
+
+	readonly Dictionary<Body, Info> infos = new Dictionary<Body, Info>();
+	readonly List<Slot> slots = new List<Slot>();
+	MaterialPropertyBlock mpb;
+	Slot player; Body playerBody; Info playerInfo; LookChoice playerLook; float nextAssign, nextPlayerScan;
+	public int Active { get; private set; }
+	public int PoolSize { get { return slots.Count; } }
+
+	// the car: getting in / out
+	Transform seatCar; float carT = -1f; bool entering; Vector3 doorPos; Quaternion doorRot;
+
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	static void Boot() { SceneManager.sceneLoaded += (s, m) => TryStart(); TryStart(); }
+
+	public static void TryStart()
+	{
+		if (Instance != null || Disabled || !string.IsNullOrEmpty(System.Environment.GetEnvironmentVariable("TOSAKANA_NO_MH"))) return;
+		if (FindObjectOfType<BenchmarkPlay>() == null) return;
+		MetaHumanLibrary l = Resources.Load<MetaHumanLibrary>("MetaHumanLibrary");
+		if (l == null || l.man == null || l.woman == null) return;
+		GameObject go = new GameObject("MetaHuman Cast");
+		MetaHumanCast c = go.AddComponent<MetaHumanCast>();
+		c.lib = l;
+	}
+
+	void Awake() { Instance = this; mpb = new MaterialPropertyBlock(); }
+	void OnDestroy() { if (Instance == this) Instance = null; }
+
+	void Start()
+	{
+		for (int i = 0; i < poolMen; i++) slots.Add(MakeSlot(false, false));
+		for (int i = 0; i < poolWomen; i++) slots.Add(MakeSlot(true, false));
+		BenchmarkPlay play = BenchmarkPlay.Instance != null ? BenchmarkPlay.Instance : FindObjectOfType<BenchmarkPlay>();
+		if (play != null && play.player != null) playerBody = play.player.GetComponent<Body>();
+		SetUpPlayer();
+	}
+
+	// ---------- the pool ----------
+	Slot MakeSlot(bool woman, bool isPlayer)
+	{
+		GameObject go = Instantiate(woman ? lib.woman : lib.man, transform);
+		go.name = (isPlayer ? "You (" : "Person (") + (woman ? "Nzola" : "Joel") + ")";
+		Slot s = new Slot { go = go, woman = woman, mo = go.GetComponent<MetaHumanMotion>() };
+		s.mo.Init();
+		foreach (SkinnedMeshRenderer r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+		{
+			r.materials = r.materials;   // this person's own copies (the textures stay shared), so skin and clothes can be tinted
+			r.updateWhenOffscreen = false;
+			r.quality = isPlayer ? SkinQuality.Bone4 : SkinQuality.Bone2;
+			if (r.name == "Body") s.body = r;
+			else if (r.name == "Face") s.face = r;
+			else if (r.name == "Outfit")
+			{
+				s.outfit = r;
+				Material[] m = r.sharedMaterials;
+				for (int i = 0; i < m.Length; i++)
+				{
+					if (m[i] == null) continue;
+					if (m[i].name.Contains("Shirt")) s.shirt = i;
+					if (m[i].name.Contains("Trousers")) s.trousers = i;
+				}
+				// (older setups saved the materials without their names: the shirt is the light piece, the trousers the dark one)
+				if ((s.shirt < 0 || s.trousers < 0) && m.Length == 2 && m[0] != null && m[1] != null)
+				{
+					bool firstLight = m[0].GetColor("_BaseColor").grayscale > m[1].GetColor("_BaseColor").grayscale;
+					s.shirt = firstLight ? 0 : 1; s.trousers = firstLight ? 1 : 0;
+				}
+			}
+		}
+		foreach (Transform t in go.GetComponentsInChildren<Transform>(true))
+		{
+			if (t.name == "head" && s.head == null) s.head = t;
+			if (t.name == "FACIAL_C_Nose") s.nose = t;
+			if (t.name == "pelvis") s.hips = t.position.y - go.transform.position.y;
+		}
+		if (s.head != null)
+		{
+			s.headS = s.head.localScale;
+			foreach (Transform c in s.head) if (c.name == "Hair") s.ownHair.Add(c.gameObject);
+			// the other person's hair style, fitted on this head (MetaHumans share one head shape and skeleton)
+			Transform otherHead = null;
+			foreach (Transform t in (woman ? lib.man : lib.woman).GetComponentsInChildren<Transform>(true)) if (t.name == "head") { otherHead = t; break; }
+			if (otherHead != null)
+				foreach (Transform c in otherHead)
+					if (c.name == "Hair")
+					{
+						GameObject h = Instantiate(c.gameObject, s.head);
+						h.transform.localPosition = c.localPosition; h.transform.localRotation = c.localRotation; h.transform.localScale = c.localScale;
+						h.name = "Hair"; h.SetActive(false);
+						s.otherHair.Add(h);
+					}
+			foreach (GameObject h in s.ownHair) s.hairR.AddRange(h.GetComponentsInChildren<Renderer>(true));
+			foreach (GameObject h in s.otherHair) s.hairR.AddRange(h.GetComponentsInChildren<Renderer>(true));
+		}
+		if (s.nose != null) s.noseS = s.nose.localScale;
+		go.SetActive(false);
+		return s;
+	}
+
+	void Wear(Slot s, Look l)
+	{
+		foreach (GameObject h in s.ownHair) h.SetActive(l.hair == 0);
+		foreach (GameObject h in s.otherHair) h.SetActive(l.hair == 1);
+		Tint(s.body, 0, l.skin);
+		if (s.face != null) { Tint(s.face, 0, l.skin); Tint(s.face, 8, l.skin); }
+		if (s.outfit != null) { if (s.shirt >= 0) Tint(s.outfit, s.shirt, l.top); if (s.trousers >= 0) Tint(s.outfit, s.trousers, l.legs); }
+		if (s.nose != null) s.nose.localScale = s.noseS * l.nose;
+		if (s.head != null) s.head.localScale = s.headS * l.headSize;
+		s.go.transform.localScale = l.scale;
+		MetaHumanMotion m = s.mo;
+		m.stepScale = l.step; m.armSwing = l.arm; m.lean = l.lean; m.bounce = l.bounce; m.sway = l.sway; m.tempo = l.tempo;
+	}
+
+	static void Tint(Renderer r, int sub, Color c)
+	{
+		if (r == null) return;
+		Material[] m = r.sharedMaterials;   // (already this person's own copies)
+		if (sub < m.Length && m[sub] != null) m[sub].SetColor("_BaseColor", c);
+	}
+
+	// ---------- who is who ----------
+	Info Learn(Body b)
+	{
+		Info i;
+		if (infos.TryGetValue(b, out i)) return i;
+		i = new Info();
+		List<Renderer> rs = new List<Renderer>();
+		float minY = float.MaxValue;
+		foreach (Renderer r in b.GetComponentsInChildren<Renderer>(false))
+		{
+			if (!r.enabled) continue;
+			rs.Add(r);
+			minY = Mathf.Min(minY, r.bounds.min.y);
+		}
+		i.simple = rs.ToArray();
+		bool upright = Vector3.Dot(b.transform.up, Vector3.up) > 0.8f;
+		i.foot = upright && rs.Count > 0 ? Mathf.Clamp(b.transform.position.y - minY, -0.2f, 1.2f) : 0.25f;
+		i.cast = b != playerBody && IsStory(b.name);
+		i.look = LookFor(b, rs);
+		infos[b] = i;
+		return i;
+	}
+
+	static readonly string[] StoryNames = { "Kasongo", "Nzola", "Bozi", "Mpiana", "Thief", "Runner" };
+	static bool IsStory(string n) { foreach (string s in StoryNames) if (n.Contains(s)) return true; return false; }
+
+	// Back to the simple people everywhere (for comparing speed and memory)
+	public void Shutdown()
+	{
+		foreach (Slot s in slots) Release(s);
+		if (player != null && playerBody != null) { playerBody.mh = null; Hide(playerInfo, false); Destroy(player.go); player = null; }
+		Disabled = true;
+		Destroy(gameObject);
+	}
+
+	static Color ColorOf(Renderer r, MaterialPropertyBlock p)
+	{
+		r.GetPropertyBlock(p);
+		if (!p.isEmpty && p.HasColor("_BaseColor")) return p.GetColor("_BaseColor");
+		return r.sharedMaterial != null && r.sharedMaterial.HasProperty("_BaseColor") ? r.sharedMaterial.GetColor("_BaseColor") : Color.gray;
+	}
+
+	// skin color of the simple person -> a tint on the MetaHuman's skin texture (1 = the texture as it is)
+	static Color SkinTint(Color simple)
+	{
+		float luma = simple.r * 0.3f + simple.g * 0.59f + simple.b * 0.11f;
+		float f = Mathf.Clamp(Mathf.Sqrt(luma / 0.25f), 0.72f, 1.3f);
+		return new Color(f, f * 0.98f, f * 0.96f);
+	}
+
+	Look LookFor(Body b, List<Renderer> rs)
+	{
+		System.Random rng = new System.Random(b.GetInstanceID() * 7919 + 17);
+		float R(float a, float c) { return a + (float)rng.NextDouble() * (c - a); }
+		Look l = new Look();
+		bool womanHint = false; bool gotSkin = false;
+		foreach (Renderer r in rs)
+		{
+			string n = r.name;
+			if (n == "Skin" && !gotSkin) { l.skin = SkinTint(ColorOf(r, mpb)); gotSkin = true; }
+			else if (n == "Shirt" || n == "Jacket" || n == "Top") l.top = ColorOf(r, mpb);
+			else if (n == "Pants" || n == "Skirt") l.legs = ColorOf(r, mpb);
+			if (n.Contains("Wrap") || n.Contains("Dress") || n.Contains("Basin") || n.Contains("Earring") || n.Contains("Pagne")) womanHint = true;
+		}
+		l.woman = womanHint || rng.NextDouble() < 0.42;
+		if (!gotSkin) l.skin = SkinTint(Appearance.SkinColors[rng.Next(Appearance.SkinColors.Length)]);
+		l.hair = l.woman ? (rng.NextDouble() < 0.75 ? 0 : 1) : new[] { 0, 2, 2, 1 }[rng.Next(4)];
+		float h = R(0.93f, 1.07f), g = R(0.92f, 1.1f);
+		l.scale = new Vector3(g, h, Mathf.Lerp(1f, g, 0.7f));
+		l.nose = R(0.88f, 1.15f); l.headSize = R(0.97f, 1.03f);
+		l.step = R(0.9f, 1.1f); l.arm = R(0.55f, 1.35f); l.lean = R(-0.04f, 0.12f); l.bounce = R(0.6f, 1.4f);
+		l.sway = l.woman ? R(1.1f, 1.8f) : R(0.5f, 1.2f); l.tempo = R(0.92f, 1.08f);
+		// the story people
+		string name = b.name;
+		if (name.Contains("Kasongo")) { l.woman = false; l.hair = 2; l.scale = new Vector3(1.1f, 0.98f, 1.08f); l.arm = 0.5f; l.tempo = 0.85f; l.lean = 0.06f; l.bounce = 0.6f; l.nose = 1.1f; }
+		else if (name.Contains("Nzola")) { l.woman = true; l.hair = 0; l.scale = new Vector3(1.12f, 1f, 1.1f); l.sway = 1.6f; l.nose = 1.05f; }
+		else if (name.Contains("Bozi")) { l.woman = false; l.hair = 0; l.scale = new Vector3(1.08f, 1.05f, 1.06f); l.arm = 1.35f; l.sway = 1.3f; l.lean = -0.03f; l.nose = 0.92f; }
+		else if (name.Contains("Mpiana")) { l.woman = false; l.hair = 1; l.scale = new Vector3(1f, 1.02f, 1f); }
+		else if (name.Contains("Thief") || name.Contains("Runner")) { l.woman = false; l.hair = 2; l.scale = new Vector3(0.92f, 1f, 0.92f); l.tempo = 1.1f; }
+		return l;
+	}
+
+	// ---------- you ----------
+	void SetUpPlayer()
+	{
+		if (playerBody == null) return;
+		playerLook = Appearance.Current;
+		if (player != null) Destroy(player.go);
+		player = MakeSlot(playerLook.woman, true);
+		infos.Remove(playerBody);
+		playerInfo = Learn(playerBody);
+		Look l = new Look { woman = playerLook.woman };
+		l.skin = SkinTint(Appearance.SkinColors[Mathf.Clamp(playerLook.skin, 0, Appearance.SkinColors.Length - 1)]);
+		int hs = playerLook.hair;
+		l.hair = hs == Appearance.Bald ? 2 : hs == Appearance.Braids ? (playerLook.woman ? 1 : 0) : playerLook.woman ? 0 : (hs == Appearance.Short ? 0 : 1);
+		switch (playerLook.outfit)
+		{
+			case PlayerLooks.Sapeur: l.top = new Color(0.85f, 0.2f, 0.42f); l.legs = new Color(0.9f, 0.86f, 0.75f); break;
+			case PlayerLooks.Street: l.top = new Color(0.12f, 0.38f, 0.85f); l.legs = new Color(0.1f, 0.1f, 0.12f); break;
+			default: l.top = new Color(0.95f, 0.55f, 0.1f); l.legs = new Color(0.55f, 0.18f, 0.1f); break;
+		}
+		l.sway = playerLook.woman ? 1.3f : 0.8f; l.arm = 1f;
+		Wear(player, l);
+		player.owner = playerBody; player.info = playerInfo;
+		player.go.SetActive(true);
+		player.mo.Snap();
+		playerBody.mh = player.mo;
+		Hide(playerInfo, true);
+	}
+
+	void Hide(Info i, bool hide)
+	{
+		if (i == null) return;
+		foreach (Renderer r in i.simple) if (r != null) r.enabled = !hide;
+	}
+
+	// ---------- every frame: who wears a MetaHuman, and follow them ----------
+	void LateUpdate()
+	{
+		Camera cam = Camera.main;
+		if (cam == null) return;
+		Vector3 eye = cam.transform.position;
+
+		if (playerBody != null && (playerLook.woman != Appearance.Current.woman || playerLook.hair != Appearance.Current.hair ||
+			playerLook.skin != Appearance.Current.skin || playerLook.outfit != Appearance.Current.outfit)) SetUpPlayer();
+		// your simple body can change (outfits): keep it hidden
+		if (playerBody != null && Time.time >= nextPlayerScan)
+		{
+			nextPlayerScan = Time.time + 0.5f;
+			List<Renderer> rs = new List<Renderer>();
+			foreach (Renderer r in playerBody.GetComponentsInChildren<Renderer>(false)) rs.Add(r);
+			playerInfo.simple = rs.ToArray();
+			Hide(playerInfo, true);
+		}
+		FollowPlayer(eye);
+
+		if (Time.time >= nextAssign) { nextAssign = Time.time + 0.2f; Assign(eye); }
+		int active = 0;
+		foreach (Slot s in slots)
+		{
+			if (s.owner == null) continue;
+			if (!s.owner.isActiveAndEnabled) { Release(s); continue; }
+			Follow(s, s.owner.transform, s.info.foot);
+			float d = Vector3.Distance(eye, s.go.transform.position);
+			s.mo.faceOn = d < faceRange;
+			bool near = d < 12f;
+			foreach (Renderer r in s.hairR) r.shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off;
+			active++;
+		}
+		Active = active;
+	}
+
+	void Follow(Slot s, Transform t, float foot)
+	{
+		s.go.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(0, -foot, 0)), t.rotation);
+	}
+
+	void Assign(Vector3 eye)
+	{
+		// the people who should wear a MetaHuman: the story people first, then the nearest
+		List<KeyValuePair<float, Body>> want = new List<KeyValuePair<float, Body>>();
+		foreach (Body b in Body.All)
+		{
+			if (b == null || b == playerBody) continue;
+			Info i = Learn(b);
+			float d = Vector3.Distance(eye, b.transform.position);
+			float keep = i.slot != null ? range * 1.1f : range;   // a little stickiness, so nobody flickers at the edge
+			if (d > (i.cast ? 150f : keep)) continue;
+			want.Add(new KeyValuePair<float, Body>(i.cast ? d - 1000f : d, b));
+		}
+		want.Sort((a, c) => a.Key.CompareTo(c.Key));
+		int men = 0, women = 0;
+		HashSet<Body> chosen = new HashSet<Body>();
+		foreach (var kv in want)
+		{
+			Info i = infos[kv.Value];
+			if (i.look.woman) { if (women >= poolWomen) continue; women++; }
+			else { if (men >= poolMen) continue; men++; }
+			chosen.Add(kv.Value);
+		}
+		foreach (Slot s in slots) if (s.owner != null && !chosen.Contains(s.owner)) Release(s);
+		foreach (Body b in chosen)
+		{
+			Info i = infos[b];
+			if (i.slot != null) continue;
+			foreach (Slot s in slots)
+			{
+				if (s.owner != null || s.woman != i.look.woman) continue;
+				Attach(s, b, i);
+				break;
+			}
+		}
+	}
+
+	void Attach(Slot s, Body b, Info i)
+	{
+		s.owner = b; s.info = i; i.slot = s;
+		Wear(s, i.look);
+		s.go.SetActive(true);
+		Follow(s, b.transform, i.foot);
+		s.mo.pose = MetaHumanMotion.Pose.Walk;
+		s.mo.Snap();
+		b.mh = s.mo;
+		Hide(i, true);
+	}
+
+	void Release(Slot s)
+	{
+		if (s.owner != null) s.owner.mh = null;
+		if (s.info != null) { Hide(s.info, false); s.info.slot = null; }
+		s.owner = null; s.info = null;
+		s.mo.talking = false; s.mo.mood = MetaHumanMotion.Mood.Auto;
+		s.go.SetActive(false);
+	}
+
+	// ---------- you, walking or in the car ----------
+	void FollowPlayer(Vector3 eye)
+	{
+		if (player == null || playerBody == null) return;
+		player.mo.faceOn = Vector3.Distance(eye, player.go.transform.position) < faceRange * 1.5f;
+		if (seatCar == null && carT < 0f)
+		{
+			if (!playerBody.gameObject.activeInHierarchy) return;
+			Follow(player, playerBody.transform, playerInfo.foot);
+			return;
+		}
+		// getting in or out: from the door to the driver's seat (or back) while sitting down / standing up
+		Vector3 seat; Quaternion seatRot;
+		Seat(seatCar, out seat, out seatRot);
+		if (carT >= 0f)
+		{
+			carT += Time.deltaTime / 0.9f;
+			float k = Mathf.Clamp01(carT);
+			float u = entering ? k : 1f - k;          // 0 = at the door, 1 = in the seat
+			// first the steps to the door (walking), then the slide in onto the seat (sitting down)
+			Vector3 door = seatCar != null ? seat - seatCar.right * 0.85f : doorPos;
+			door.y = doorPos.y;
+			Vector3 at; Quaternion rot;
+			if (u < 0.35f)
+			{
+				float w = u / 0.35f;
+				at = Vector3.Lerp(doorPos, door, w);
+				Vector3 dir = door - doorPos; dir.y = 0f;
+				rot = dir.sqrMagnitude > 0.04f ? Quaternion.Slerp(Quaternion.LookRotation(entering ? dir : -dir), seatRot, w * w) : Quaternion.Slerp(doorRot, seatRot, w);
+				player.mo.speed = -1f;
+			}
+			else
+			{
+				float w = Mathf.SmoothStep(0f, 1f, (u - 0.35f) / 0.65f);
+				at = Vector3.Lerp(door, seat, w);
+				rot = seatRot;
+				player.mo.speed = 0f;
+			}
+			player.go.transform.SetPositionAndRotation(at, rot);
+			player.mo.SetPose(u > 0.45f ? MetaHumanMotion.Pose.Drive : MetaHumanMotion.Pose.Walk);
+			if (carT >= 1f)
+			{
+				carT = -1f;
+				if (!entering) { seatCar = null; player.mo.speed = -1f; player.mo.Snap(); }
+			}
+			return;
+		}
+		player.go.transform.SetPositionAndRotation(seat, seatRot);
+		player.mo.speed = 0f;
+		player.mo.SetPose(MetaHumanMotion.Pose.Drive);
+	}
+
+	void Seat(Transform car, out Vector3 pos, out Quaternion rot)
+	{
+		if (car == null) { pos = doorPos; rot = doorRot; return; }
+		// the driver sits on the left, a bit forward of the middle; the hips about 0.6 m above the road
+		Bounds bb = new Bounds(car.position, Vector3.zero);
+		foreach (Renderer r in car.GetComponentsInChildren<Renderer>()) if (!(r is ParticleSystemRenderer)) bb.Encapsulate(r.bounds);
+		pos = car.position - car.right * 0.38f + car.forward * 0.1f;
+		pos.y = bb.min.y + 0.62f - player.hips * player.go.transform.localScale.y;
+		rot = car.rotation;
+	}
+
+	public void EnterCar(Transform car)
+	{
+		if (player == null) return;
+		doorPos = player.go.transform.position; doorRot = player.go.transform.rotation;
+		seatCar = car; entering = true; carT = 0f;
+		player.go.SetActive(true);
+	}
+
+	public void ExitCar(Transform car)
+	{
+		if (player == null) return;
+		seatCar = car; entering = false; carT = 0f;
+		doorPos = playerBody.transform.TransformPoint(new Vector3(0, -playerInfo.foot, 0));
+		doorRot = playerBody.transform.rotation;
+	}
+
+	// The MetaHuman that a person (or you) wears right now, or null
+	public static MetaHumanMotion Of(Transform t)
+	{
+		if (Instance == null || t == null) return null;
+		Body b = t.GetComponent<Body>();
+		return b != null ? b.mh : null;
+	}
+
+	public string Report()
+	{
+		return "MetaHumans: you " + (player != null ? (player.woman ? "Nzola" : "Joel") : "none") + ", " + Active + " of " + slots.Count + " crowd MetaHumans in use";
+	}
+}

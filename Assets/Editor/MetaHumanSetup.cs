@@ -18,7 +18,16 @@ public static class MetaHumanSetup
 	{
 		if (!AssetDatabase.IsValidFolder(Root)) { Debug.LogWarning("TOSAKANA-MH: no " + Root + " (export the MetaHumans from Unreal first)"); return; }
 		foreach (string p in People) SetUpPerson(p);
+		// the list the game loads at run time (Resources, inside the git-ignored ThirdParty folder)
+		if (!AssetDatabase.IsValidFolder(Root + "/Resources")) AssetDatabase.CreateFolder(Root, "Resources");
+		string libPath = Root + "/Resources/MetaHumanLibrary.asset";
+		MetaHumanLibrary lib = AssetDatabase.LoadAssetAtPath<MetaHumanLibrary>(libPath);
+		if (lib == null) { lib = ScriptableObject.CreateInstance<MetaHumanLibrary>(); AssetDatabase.CreateAsset(lib, libPath); }
+		lib.man = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Joel/MetaHuman Joel.prefab");
+		lib.woman = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Nzola/MetaHuman Nzola.prefab");
+		EditorUtility.SetDirty(lib);
 		AssetDatabase.SaveAssets();
+		Debug.Log("TOSAKANA-MH library: man " + (lib.man != null) + ", woman " + (lib.woman != null));
 	}
 
 	static void SetUpPerson(string person)
@@ -36,6 +45,12 @@ public static class MetaHumanSetup
 			if (mi.importAnimation) { mi.importAnimation = false; changed = true; }
 			if (mi.materialImportMode != ModelImporterMaterialImportMode.None) { mi.materialImportMode = ModelImporterMaterialImportMode.None; changed = true; }
 			if (mi.importBlendShapes != path.Contains("FaceMesh")) { mi.importBlendShapes = path.Contains("FaceMesh"); changed = true; }
+			// (the Humanoid avatar is built later from the finished skeleton: the body file has no head bone)
+			if (path.Contains("BodyMesh") && mi.animationType != ModelImporterAnimationType.Generic)
+			{
+				mi.animationType = ModelImporterAnimationType.Generic;
+				changed = true;
+			}
 			if (changed) mi.SaveAndReimport();
 		}
 		foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { dir + "/Textures" }))
@@ -127,6 +142,8 @@ public static class MetaHumanSetup
 				holder.transform.SetParent(root.transform, false);
 				SkinnedMeshRenderer copy = holder.AddComponent<SkinnedMeshRenderer>();
 				copy.sharedMesh = smr.sharedMesh;
+				// the clothes sit a few millimetres further out, so the skin under them never shows through when arms and legs bend
+				if (kind == "Outfit") copy.sharedMesh = Inflated(smr.sharedMesh, dir + "/" + person + " Outfit Mesh.asset", 0.006f);
 				copy.bones = mapped;
 				Transform rb = null;
 				if (smr.rootBone != null) byName.TryGetValue(smr.rootBone.name.ToLowerInvariant(), out rb);
@@ -178,10 +195,99 @@ public static class MetaHumanSetup
 
 		// remove the body FBX's own extra objects that are not the skeleton or meshes we use
 		string prefabPath = dir + "/MetaHuman " + person + ".prefab";
+		// the Humanoid avatar, built from the finished skeleton (body + grafted head) with an explicit bone map
+		// the FBX root carries Unreal's axis turn (-90 on X); move it down into the children so the prefab root is upright
+		// (Unity's Humanoid reads "up" from the root: with the turn left on the root the person would lie on their back)
+		List<Transform> kids = new List<Transform>();
+		foreach (Transform c in root.transform) kids.Add(c);
+		foreach (Transform c in kids) c.SetParent(null, true);
+		root.transform.rotation = Quaternion.identity; root.transform.localScale = Vector3.one;
+		foreach (Transform c in kids) c.SetParent(root.transform, true);
+		Avatar avatar = BuildAvatar(root, dir + "/" + person + " Avatar.asset");
+		Animator anim = root.GetComponent<Animator>();
+		if (anim == null) anim = root.AddComponent<Animator>();
+		anim.avatar = avatar;
+		anim.applyRootMotion = false;
+		anim.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+		if (root.GetComponent<MetaHumanMotion>() == null) root.AddComponent<MetaHumanMotion>();
+		Debug.Log("TOSAKANA-MH " + person + " avatar: " + (avatar != null ? (avatar.isHuman ? "Humanoid OK" : "not human") + (avatar.isValid ? ", valid" : ", INVALID") : "none"));
 		int boneCount = root.GetComponentsInChildren<Transform>(true).Length;
 		PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
 		Object.DestroyImmediate(root);
 		Debug.Log("TOSAKANA-MH " + person + ": " + grafted + " facial bones grafted, prefab with " + boneCount + " bones, " + attached + " parts, " + missing + " bones not found, head bone " + (head != null ? head.name : "none"));
+	}
+
+	static Mesh Inflated(Mesh src, string path, float amount)
+	{
+		Mesh m = Object.Instantiate(src);
+		m.name = Path.GetFileNameWithoutExtension(path);
+		Vector3[] v = m.vertices, n = m.normals;
+		for (int i = 0; i < v.Length && i < n.Length; i++) v[i] += n[i] * amount;
+		m.vertices = v;
+		m.RecalculateBounds();
+		AssetDatabase.DeleteAsset(path);
+		AssetDatabase.CreateAsset(m, path);
+		return m;
+	}
+
+	// Unreal / MetaHuman bone names -> Unity's human bones
+	static readonly string[,] HumanMap =
+	{
+		{ "Hips", "pelvis" }, { "Spine", "spine_01" }, { "Chest", "spine_03" }, { "UpperChest", "spine_05" },
+		{ "Neck", "neck_01" }, { "Head", "head" },
+		{ "LeftShoulder", "clavicle_l" }, { "LeftUpperArm", "upperarm_l" }, { "LeftLowerArm", "lowerarm_l" }, { "LeftHand", "hand_l" },
+		{ "RightShoulder", "clavicle_r" }, { "RightUpperArm", "upperarm_r" }, { "RightLowerArm", "lowerarm_r" }, { "RightHand", "hand_r" },
+		{ "LeftUpperLeg", "thigh_l" }, { "LeftLowerLeg", "calf_l" }, { "LeftFoot", "foot_l" }, { "LeftToes", "ball_l" },
+		{ "RightUpperLeg", "thigh_r" }, { "RightLowerLeg", "calf_r" }, { "RightFoot", "foot_r" }, { "RightToes", "ball_r" },
+	};
+
+	static Avatar BuildAvatar(GameObject root, string path)
+	{
+		Dictionary<string, Transform> all = new Dictionary<string, Transform>();
+		foreach (Transform t in root.GetComponentsInChildren<Transform>(true)) if (!all.ContainsKey(t.name)) all[t.name] = t;
+		List<HumanBone> human = new List<HumanBone>();
+		for (int i = 0; i < HumanMap.GetLength(0); i++)
+		{
+			if (!all.ContainsKey(HumanMap[i, 1])) { Debug.LogWarning("TOSAKANA-MH: no bone " + HumanMap[i, 1]); continue; }
+			HumanBone hb = new HumanBone { humanName = HumanMap[i, 0], boneName = HumanMap[i, 1] };
+			hb.limit.useDefaultValues = true;
+			human.Add(hb);
+		}
+		// Unity's Humanoid expects the reference pose to be a T-pose; MetaHumans stand in an A-pose, so pose the limbs
+		// straight out (arms sideways, legs down), record that pose for the avatar, then put the A-pose back.
+		Transform[] bones = root.GetComponentsInChildren<Transform>(true);
+		Quaternion[] keep = new Quaternion[bones.Length];
+		for (int i = 0; i < bones.Length; i++) keep[i] = bones[i].localRotation;
+		System.Action<string, string, Vector3> aim = (b, c, dir) =>
+		{
+			if (!all.ContainsKey(b) || !all.ContainsKey(c)) return;
+			Transform bt = all[b];
+			bt.rotation = Quaternion.FromToRotation(all[c].position - bt.position, dir) * bt.rotation;
+		};
+		foreach (string side in new[] { "l", "r" })
+		{
+			Vector3 outward = side == "l" ? Vector3.left : Vector3.right;   // the person faces +Z, their left is -X
+			aim("upperarm_" + side, "lowerarm_" + side, outward);
+			aim("lowerarm_" + side, "hand_" + side, outward);
+			aim("hand_" + side, "middle_01_" + side, outward);
+			aim("thigh_" + side, "calf_" + side, Vector3.down);
+			aim("calf_" + side, "foot_" + side, Vector3.down);
+		}
+		List<SkeletonBone> skel = new List<SkeletonBone>();
+		foreach (Transform t in bones)
+			skel.Add(new SkeletonBone { name = t.name, position = t.localPosition, rotation = t.localRotation, scale = t.localScale });
+		for (int i = 0; i < bones.Length; i++) bones[i].localRotation = keep[i];
+		HumanDescription d = new HumanDescription
+		{
+			human = human.ToArray(), skeleton = skel.ToArray(),
+			upperArmTwist = 0.5f, lowerArmTwist = 0.5f, upperLegTwist = 0.5f, lowerLegTwist = 0.5f,
+			armStretch = 0.05f, legStretch = 0.05f, feetSpacing = 0f, hasTranslationDoF = false,
+		};
+		Avatar a = AvatarBuilder.BuildHumanAvatar(root, d);
+		a.name = Path.GetFileNameWithoutExtension(path);
+		AssetDatabase.DeleteAsset(path);
+		AssetDatabase.CreateAsset(a, path);
+		return a;
 	}
 
 	// ---------- helpers ----------
@@ -229,6 +335,7 @@ public static class MetaHumanSetup
 	static Material Save(string dir, string name, Material m)
 	{
 		string path = dir + "/Materials/" + name + ".mat";
+		m.name = name;   // (CopySerialized copies the name too)
 		Material old = AssetDatabase.LoadAssetAtPath<Material>(path);
 		if (old != null) { EditorUtility.CopySerialized(m, old); return old; }
 		AssetDatabase.CreateAsset(m, path);

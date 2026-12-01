@@ -335,24 +335,95 @@ public class GombeStory : MonoBehaviour
 		if (StepIndex + 1 < steps.Count && steps[StepIndex + 1].kind == Kind.LosePolice) { }
 	}
 
-	// The cutscene camera: over your shoulder, looking at the one who talks
+	// The cutscene (Version 17): black cinema bars, a wide two-shot to open, then over-the-shoulder shots that cut
+	// between the two as they talk (always from the same side, like a film), a slow push-in on each line. The one
+	// talking moves their mouth; both turn to face each other.
+	GameObject bars;
+	int shotLine = -1; float savedFov = -1f;
+
+	void Letterbox(bool on)
+	{
+		if (bars == null && on)
+		{
+			bars = new GameObject("Cinema Bars");
+			Canvas c = bars.AddComponent<Canvas>();
+			c.renderMode = RenderMode.ScreenSpaceOverlay;
+			c.sortingOrder = -5;   // under the subtitles
+			for (int i = 0; i < 2; i++)
+			{
+				GameObject g = new GameObject(i == 0 ? "Top" : "Bottom");
+				g.transform.SetParent(bars.transform, false);
+				Image im = g.AddComponent<Image>();
+				im.color = Color.black;
+				RectTransform r = im.rectTransform;
+				r.anchorMin = new Vector2(0, i == 0 ? 0.9f : 0f); r.anchorMax = new Vector2(1, i == 0 ? 1f : 0.1f);
+				r.offsetMin = r.offsetMax = Vector2.zero;
+			}
+		}
+		if (bars != null) bars.SetActive(on);
+		Camera cam = Camera.main;
+		if (cam != null)
+		{
+			if (on && savedFov < 0f) { savedFov = cam.fieldOfView; cam.fieldOfView = 34f; }
+			if (!on && savedFov > 0f) { cam.fieldOfView = savedFov; savedFov = -1f; }
+		}
+		if (!on) shotLine = -1;
+	}
+
+	static void Talking(Transform t, bool on)
+	{
+		MetaHumanMotion m = MetaHumanCast.Of(t);
+		if (m != null) m.talking = on;
+	}
+
 	void FaceSpeaker(Step s)
 	{
 		Transform other = Who(s.speaker);
 		if (other == null) return;
 		Transform me = play.player.transform;
 		bool youTalk = s.lines[Mathf.Min(line, s.lines.Length - 1)].who == "You";
-		Transform look = youTalk ? me : other, from = youTalk ? other : me;
-		Vector3 d = look.position - from.position; d.y = 0;
-		if (d.sqrMagnitude < 0.01f) d = Vector3.forward;
-		Vector3 side = Vector3.Cross(Vector3.up, d.normalized);
-		Camera.main.transform.position = from.position - d.normalized * 1.6f + side * 0.8f + Vector3.up * 1.75f;
-		Camera.main.transform.LookAt(look.position + Vector3.up * 1.55f);
-		other.LookAt(new Vector3(me.position.x, other.position.y, me.position.z));
+		Talking(me, youTalk); Talking(other, !youTalk);
+		Letterbox(true);
+		// the two face each other
+		Vector3 axis = other.position - me.position; axis.y = 0;
+		if (axis.sqrMagnitude < 0.01f) axis = me.forward;
+		axis.Normalize();
+		other.rotation = Quaternion.Slerp(other.rotation, Quaternion.LookRotation(-axis), 1f - Mathf.Exp(-6f * Time.deltaTime));
+		me.rotation = Quaternion.Slerp(me.rotation, Quaternion.LookRotation(axis), 1f - Mathf.Exp(-6f * Time.deltaTime));
+		Vector3 side = Vector3.Cross(Vector3.up, axis);   // the camera always stays on this side of the two (no jump over the line)
+		float push = Mathf.Clamp01(lineTimer / 4.5f);
+		Vector3 pos, look;
+		if (line == 0 && lineTimer < 1.6f)
+		{
+			// opening: a wide shot of both, from the side
+			Vector3 mid = (me.position + other.position) * 0.5f;
+			pos = mid + side * (3.4f - push * 0.6f) + Vector3.up * 1.6f - axis * 0.4f;
+			look = mid + Vector3.up * 1.4f;
+		}
+		else
+		{
+			Transform talker = youTalk ? me : other, listener = youTalk ? other : me;
+			Vector3 toTalker = (talker.position - listener.position); toTalker.y = 0; toTalker.Normalize();
+			pos = listener.position - toTalker * (1.55f - 0.3f * push) + side * 0.62f + Vector3.up * 1.72f;
+			look = talker.position + Vector3.up * 1.52f + side * 0.1f;
+		}
+		Transform cam = Camera.main.transform;
+		bool cut = shotLine != line || (line == 0 && lineTimer >= 1.6f && lineTimer - Time.deltaTime < 1.6f);
+		shotLine = line;
+		Quaternion want = Quaternion.LookRotation(look - pos);
+		if (cut) cam.SetPositionAndRotation(pos, want);
+		else
+		{
+			float k = 1f - Mathf.Exp(-5f * Time.deltaTime);
+			cam.SetPositionAndRotation(Vector3.Lerp(cam.position, pos, k), Quaternion.Slerp(cam.rotation, want, k));
+		}
 	}
 
 	void EndTalk()
 	{
+		Step st = steps[StepIndex];
+		Talking(play.player.transform, false); Talking(Who(st.speaker), false);
+		Letterbox(false);
 		play.cameraOverride = false;
 		if (subtitlePanel != null) subtitlePanel.SetActive(false);
 		if (StepIndex + 1 < steps.Count && steps[StepIndex + 1].kind == Kind.LosePolice) { }
@@ -387,6 +458,7 @@ public class GombeStory : MonoBehaviour
 	{
 		if (objectiveText != null) objectiveText.text = "";
 		if (subtitlePanel != null) subtitlePanel.SetActive(false);
+		Letterbox(false);
 		play.cameraOverride = false;
 		game.HideTarget();
 		game.Paused = false;

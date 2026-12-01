@@ -11,9 +11,21 @@ public class Body : MonoBehaviour
 
 	public enum Move { None, Jab, Cross, Hook, Kick, Block, Hit, Cheer, Windup }
 
+	// Version 17: when a MetaHuman wears this body (MetaHumanCast), the poses go to it instead of the simple joints
+	[System.NonSerialized] public MetaHumanMotion mh;
+	public static readonly System.Collections.Generic.List<Body> All = new System.Collections.Generic.List<Body>();
+	void OnEnable() { All.Add(this); }
+	void OnDisable() { All.Remove(this); }
+	static readonly MetaHumanMotion.Pose[] MovePose =
+	{
+		MetaHumanMotion.Pose.Guard, MetaHumanMotion.Pose.Jab, MetaHumanMotion.Pose.Cross, MetaHumanMotion.Pose.Hook,
+		MetaHumanMotion.Pose.Kick, MetaHumanMotion.Pose.Block, MetaHumanMotion.Pose.Hit, MetaHumanMotion.Pose.Cheer, MetaHumanMotion.Pose.Windup,
+	};
+
 	// Walking / running. cycle = where in the step we are, amount = 0 standing .. 1 running
 	public void Walk(float cycle, float amount)
 	{
+		if (mh != null) { mh.SetPose(MetaHumanMotion.Pose.Walk); return; }
 		float s = Mathf.Sin(cycle);
 		float leg = s * 34f * amount;
 		Rot(leftHip, leg, 0, 0);
@@ -32,6 +44,7 @@ public class Body : MonoBehaviour
 	// Fists up, ready to fight. Legs a little apart.
 	public void Guard(float bob = 0f)
 	{
+		if (mh != null) { mh.SetPose(MetaHumanMotion.Pose.Guard); return; }
 		Rot(leftShoulder, -55f, 10f, 18f);
 		Rot(rightShoulder, -45f, -10f, -18f);
 		Rot(leftElbow, -115f, 0, 0);
@@ -47,6 +60,7 @@ public class Body : MonoBehaviour
 	// A fighting move. t goes from 0 (start) to 1 (finished).
 	public void Do(Move move, float t)
 	{
+		if (mh != null) { mh.SetPose(MovePose[(int)move], t); return; }
 		float hit = Mathf.Sin(Mathf.Clamp01(t) * Mathf.PI);   // out and back
 		switch (move)
 		{
@@ -115,6 +129,7 @@ public class Body : MonoBehaviour
 	// Lying on the ground: arms out a little, one knee bent
 	public void Lie()
 	{
+		if (mh != null) { mh.SetPose(MetaHumanMotion.Pose.Lie); return; }
 		Rot(leftShoulder, -20f, 0, 40f);
 		Rot(rightShoulder, -10f, 0, -55f);
 		Rot(leftElbow, -30f, 0, 0);
