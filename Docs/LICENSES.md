@@ -23,5 +23,10 @@ numpy (BSD), pyosmium (BSD-2), tifffile (BSD-3), imagecodecs (BSD-3), pyproj (MI
 |---|---|---|---|
 | MetaHumans Joel, Nzola | MetaHuman Creator, Unreal Engine 5.7.4 (Epic Games) | MetaHuman license (check the current Epic terms each year) | Files kept in `Assets/ThirdParty` (not in git); used only inside the game |
 
+## Clothing
+| Item | Source | License | Notes |
+|---|---|---|---|
+| MetaHuman Hoodie, Jeans, Casual Sneakers (Joel) and Techwear Outfit (Nzola), by Epic Games, free: `oa_hoodie.mhpkg` 288 MB, `oa_jeans.mhpkg` 275 MB, `oa_casualsneakers.mhpkg` 241 MB, `oa_techwearoutfit.mhpkg` 402 MB | Fab (fab.com); added to the user's library on 2026-12-01 | Fab Standard License (EULA of Oct 1, 2024): commercial use, any engine (not limited to Unreal), no credit required | No resale or redistribution of the raw assets; players must not be able to extract them. Files kept out of git (`~/Downloads`, then `Assets/ThirdParty`) |
+
 ## Still to add when used
 Bought Asset Store packs (name, seat, date), music (contract per song), voice actors (contract per actor), fonts, any brand or logo (fictional unless licensed).

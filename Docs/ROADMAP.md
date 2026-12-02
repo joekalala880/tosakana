@@ -1,88 +1,258 @@
-# TOSAKANA: Kinshasa Streets: the road to a full open-world game
+# TOSAKANA — Development Roadmap
 
-The goal: Kinshasa's own GTA-style open-world game, with its own story, culture, characters and identity.
-GTA IV and GTA V are the references for **quality, scale, freedom and depth**. Nothing is copied from them: no assets, no map, no characters, no story.
+*Version 2.0 · 1 December 2026 · replaces the Version 14 roadmap (still in git history) · read with `MASTER_PLAN.md` (vision, standards) and `STATUS.md` (what is done today)*
 
-## Where we are (Version 14)
+The goal stays the same: Kinshasa's own open-world game, with the quality, scale, freedom and depth of GTA IV / GTA V as the reference, and nothing copied from them (no assets, map, characters or story).
 
-| Area | What works now |
+This roadmap turns that into milestones you can check. Every milestone has:
+- **acceptance criteria**: measured, not "it looks done"
+- **dependencies**: what must come first
+- **cost**: within a budget of about **$250 per month**; every purchase is asked first
+
+It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V took about 1,000 people and about $265 million. So the strategy is to **be excellent in a small area first, then grow**, with each step earning attention (and later money) for the next.
+
+**From the Version 14 roadmap:**
+- **Done:** phase 1 (save/load, pause menu, settings, respect ladder, stats) and phase 2 (story system, cutscenes, chapter 1 with 3 missions).
+- **Done, on a much bigger scale:** the start of phase 5 (bigger real Kinshasa). Gombe is rebuilt from OpenStreetMap, and the streamed 4,250 km² world is built.
+- **Begun:** phase 8 (realistic art): MetaHumans.
+- **Not yet built:** phases 3, 4, 6, 7 and 9, which are folded into milestones M4–M7 below.
+
+---
+
+## 0. Principles for a small studio with AAA ambitions
+
+1. **The vertical slice first.** One polished, playable piece of Kinshasa sells the game, attracts players, partners and funding, and sets the quality bar.
+2. **Free professional tools before paid ones:**
+   - Unity Personal (free under its revenue limit)
+   - MetaHuman (free)
+   - OpenStreetMap, Copernicus and ESA data (free, credited)
+   - Mixamo (free with an Adobe account)
+   - Blender (free)
+   - free Unity Asset Store packs
+3. **Measure everything.** Benchmarks, tests and geographic checks run at every milestone (MASTER_PLAN §4–6).
+4. **One engine for many cities.** The world pipeline already works for any place OpenStreetMap covers. Matadi, Lubumbashi, Kisangani and Mbuji-Mayi are new data runs plus local detail, not new engines.
+5. **Keep every license clean** (`LICENSES.md`), and protect the name and the art before going public.
+
+---
+
+## 1. Milestones
+
+| # | Milestone | Target (realistic) | Depends on |
+|---|---|---|---|
+| **M0** | Version 18 stabilized: a playable Mac demo you test yourself | Dec 2026 | current work |
+| **M1** | Gombe at 60 FPS; graphics settings for weaker computers | Jan 2027 | M0 |
+| **M2** | **Vertical slice "Kinshasa Demo"**: 5 communes polished, Joel and Nzola finished, 6 missions voiced in Lingala | Mar–Apr 2027 | M1 |
+| **M3** | Public demo: Steam page, trailer, festival submissions, Windows build | May–Jun 2027 | M2 |
+| **M4** | Living city: traffic, taxis, buses, motos, pedestrians with routines, weather, police, city events | H2 2027 | M2 |
+| **M5** | RPG layer: phone, money, jobs, businesses, property, clothing stores, garages, interiors, activities; story chapters 1–2 | H2 2027 – H1 2028 | M4 |
+| **M6** | The full 4,250 km² content-complete, then the whole province (9,965 km²) | 2028 | M4 |
+| **M7** | **Steam Early Access** (Windows + Mac) | 2028 | M3, M5 |
+| **M8** | Mobile edition (separate optimized build, Android first) | after M7 | M7 |
+| **M9** | New cities: the Matadi corridor first, then Lubumbashi, Kisangani, Mbuji-Mayi | after M7 | M6 |
+| **M10** | Consoles (with a publisher or partner: dev kits, certification) | after M7 | M7 + funding |
+
+### M0 — Version 18 stabilized (now)
+**Contents**
+- Fix Gombe's renderer count (measured: 43,136 renderers, about 5 FPS)
+- Combined release build: MetaHumans + Gombe in the true frame + the 4,250 km² world
+- 100 km drive with the real car
+- Full regression tests on the release copy
+
+**Acceptance**
+- In the built game, on the reference Mac:
+  - Gombe ≥ 30 FPS average
+  - Streamed city ≥ 60 FPS uncapped
+  - 1 % low ≥ 30 FPS
+  - No freeze over 1 s across 3 identical runs
+- 100 km real-car drive: 0 falls through the ground, 0 holes
+- Joel is the player in the built game
+- Story missions 1–3 pass; save/load passes
+
+**Cost:** $0
+
+### M1 — Performance and stability
+**Contents**
+- Building level of detail (Gombe and the streamed city)
+- Culling distances by layer
+- GPU instancing for repeated props
+- Mesh and buffer pooling
+- Shader warm-up (no first-time compile hitches)
+- Graphics presets Low / Medium / High / Ultra
+- A Windows test machine
+
+**Acceptance**
+- **60 FPS average in Gombe** on the reference Mac (High)
+- 1 % low ≥ 40
+- **30 FPS on Low** on a 5-year-old mid-range Windows laptop
+- 30-minute soak test with memory growth ≤ 5 %
+
+**Cost:** $0. Optionally a used Windows test PC (~$300–500 once, only with your OK).
+
+### M2 — Vertical slice "Kinshasa Demo" (the most important milestone)
+**Contents**
+1. **Area:** Gombe, Lingwala, Barumbu, Kinshasa and Kintambo with the river front and the Grand Marché, polished (Kinshasa facades, shop signs, parcel walls, vegetation, landmarks)
+2. **Characters**
+   - Joel and Nzola finished: clothing, shoes, hair, faces, lip sync
+   - Motion capture (Mixamo first) for walk, run, sprint, jump, fights, car entry/exit
+   - At least 12 distinct pedestrian MetaHumans of different ages and builds
+3. **Story:** 6 missions (about 45 minutes), cinematic cutscenes
+4. **Voice:** **every line voiced in Lingala** by you and your friends (Kinshasa slang and French where people really use them), with Lingala / French / English subtitles
+5. **Music:** 1 radio station with licensed or commissioned Congolese music
+
+**Acceptance**
+- M1 performance targets hold in the slice
+- 0 open cultural-review issues
+- 10 Congolese playtesters (Kinshasa + diaspora) rate "feels like Kinshasa" ≥ 4/5
+- 0 crashes in 10 hours of playtesting
+
+**Cost (estimate)**
+
+| Item | Cost |
 |---|---|
-| World | 13 × 6 blocks, 17 communes, the river, Boulevard du 30 Juin / Lumumba, N'djili airport, ~850 buildings |
-| People | 110 pedestrians with faces and bodies, kuluna gangs, roulage officers, police on foot |
-| Driving | your car, 36 traffic cars, carjacking, the car radio (Tosakana FM, your own songs, Spotify on Mac) |
-| Flying | 3 planes you can fly at N'djili |
-| Combat | jab/cross/hook, kick, block, dodge, pistol, street fights, the ring with 5 fighters |
-| Police | wanted stars, police cars and officers, BUSTED |
-| Missions | delivery missions with a timer (endless, random) |
-| Look | day and night, flags, emoji pins, billboards, the toy-city colors, the "Your look" screen |
-| Maps | mini-map, big map (Tab) with a waypoint, GPS line, the city view (C) |
-| Voice | your own Lingala recordings, one voice at a time |
-| Quality | 200+ automatic checks run on every version |
+| Mixamo animations | free |
+| MetaHuman-compatible clothing (Fab / Asset Store; free first, paid only with your OK) | $0–150 |
+| Microphone and pop filter, if needed | $50–100 |
+| Music | commission 2–3 Congolese artists, or license tracks by written agreement: $100–500, spread over months |
 
-## Honest scope
+### M3 — Public demo
+**Contents**
+- Windows + Mac builds
+- 2-minute trailer
+- Steam page ("Coming soon", wishlists)
+- Press kit
+- Steam Next Fest, Africa-focused showcases, Kinshasa university events
 
-- **20–30 hours of gameplay, 50 main missions and 100 side activities** is the work of a full studio team over years. We will get there **in phases**. After each phase the game is playable, tested and pushed.
-- **I can build in code:** every system (save, phone, missions, story, shops, weather, traffic lights...) and a lot of content (missions, dialogue, buildings made from shapes, textures made in code).
-- **I can't make on my own:** GTA-level realistic 3D models (people, cars, buildings), motion-captured animations, licensed music, or voice actors. Those need outside assets or people (see "What you need to provide" at the end).
+**Acceptance:** the demo runs crash-free on 3 Windows machines and 2 Macs; the Steam page is live; 1,000 wishlists as a first target.
 
-## The phases
+**Cost**
 
-### Phase 1: Foundations (Version 15) ← starting now
-- **Save and load:** 3 save slots plus an autosave. Saves your money, look, position, what you own, missions done, the time of day and stats
-- **Pause menu (Esc):** Resume, Save, Load, Settings, Back to the title
-- **Settings:** graphics quality, music, effects and voice volume, mouse sensitivity, invert mouse Y. Remembered for next time
-- **The game doesn't end at $25,000.** "Mokonzi ya Kinshasa" becomes one rank in a **respect ladder** (Mwana ya Kin → Bilenge → Yaya → Mokonzi → Nkolo ya Kin), and there's always a next goal
-- **Stats screen:** missions done, money earned, fights won, cars stolen, distance driven, time played
+| Item | Cost |
+|---|---|
+| Steam Direct (per game, recouped after $1,000 of revenue) | $100 |
+| Apple Developer Program (to sign and notarize the Mac build) | $99 / year |
+| Trademark search, then a filing for "TOSAKANA" | from ~$350 per class in the US; separately in the DRC and the EU; ask a local lawyer |
 
-### Phase 2: Story mode, chapter 1 (Version 16)
-- A **story system**: chapters, missions with steps (go to, talk, drive, follow, fight, escape the police, deliver), checkpoints, retry
-- A **cutscene system**: camera shots, characters who walk and talk, subtitles in **Lingala + French + English**, skip with Space
-- **Original characters:** the hero (your look), a family member, a mentor sapeur, a rival from another commune, a corrupt boss, a nightclub owner
-- **Chapter 1: 5 main missions**, plus a mission list with progress
+### M4 — Living city (old phases 5–7)
+**Contents**
+- Traffic on the streamed road network:
+  - lanes from OSM
+  - junctions and traffic lights
+  - taxis and taxi-bus stops
+  - motos weaving through traffic
+  - buses on real routes
+- Pedestrians with daily routines (home → market → work → church → nganda), by time of day
+- Vendors and markets
+- Weather: rain, thunderstorms, wet roads, flooding in the real low areas (using the real elevation)
+- Police patrols, roadblocks, a helicopter, ambulances
+- City events: a wedding procession, a match night, a market fire, a funeral with a fanfare
+- Nightlife
+- Car damage and fuel
 
-### Phase 3: The smartphone and the economy (Version 17)
-- **Phone (↑ key):** contacts (call characters to start missions), map, missions, bank, settings, camera
-- **Buy property:** apartments and houses (they become save points and spawn points), garages, cars
-- **Businesses:** a nganda (bar), a car wash, a wax-cloth shop, a nightclub. They earn money every game day
-- **Inventory:** weapons, food (health), phone credit, clothes
+**Acceptance**
+- 200 active vehicles and 300 pedestrians around you at 60 FPS
+- 30 minutes of traffic without gridlock
+- Weather changes without hitches
 
-### Phase 4: Activities (Version 18)
-- **Taxi jobs** (the yellow taxi, fares across Kin), **street races** with checkpoints, **boxing tournaments** (bigger than the ring), **airport missions** (cargo flights, landing challenges), food and parcel deliveries
-- Side missions from people in the street (the "!" strangers), collectibles
-- The target is to reach **100 side activities** over phases 4–9
+**Cost:** $0–100 for vehicle models (ask first).
 
-### Phase 5: A bigger, more real Kinshasa (Versions 19–20)
-- **A bigger map:** the hills of Ngaliema and Mont-Ngafula, a **highway** to the east, a **bridge**, the river port, the outskirts
-- **Landmarks with our own names:** a tower like the Échangeur de Limete, the people's palace, the cathedral, the central market, the train station, the stadium, the big hotels
-- **Places you can enter:** a nganda bar, a restaurant, a clinic, the police station, a gas station, a nightclub, your apartment
-- **Traffic lights** that cars obey, **taxi-buses** and buses with stops, motorbike taxis
+### M5 — RPG layer, activities and story (old phases 3, 4, 9)
+**Contents**
+- **Smartphone:** contacts, map, missions, bank
+- **Economy:** wages, prices in Congolese francs and dollars
+- **Jobs and activities:** taxi, delivery, market seller, street races, boxing tournaments, airport missions
+- **Ownership:** businesses (nganda, car wash, wax-cloth shop, nightclub), property (homes, garages)
+- **Places:** clothing stores (sapeur culture), restaurants
+- **Interiors:** your home, shops, clubs, the clinic, the police station
+- Character progression
+- Story chapters 1–2 (about 20 missions)
 
-### Phase 6: Weather and a better look (Version 21)
-- **Rain, thunderstorms, fog, wet shiny roads**, puddles, a dynamic sky
-- Better light: post-processing (bloom, color grading, ambient occlusion). **This needs a Unity package** (see below)
-- Cinematic cameras: slow-motion kill cam, a cinematic car camera, smoother third-person camera
+**Acceptance:** every system has automated tests; saving and loading covers all progress; 20 missions with 0 blocking bugs.
 
-### Phase 7: More realism (Version 22)
-- **Cars:** suspension with wheel colliders, damage (dents, broken lights, smoke, fire), fuel and repair at the garage
-- **People with daily routines:** home → work → market → nganda → home. Shops open and close
-- **Smarter police:** patrols, roadblocks, a helicopter at 4–5 stars, losing them by hiding
-- **City events:** a wedding procession, a football match night, a market fire, a protest, a funeral with a fanfare
+**Cost:** voice recording sessions with friends (thank-you payments, about $50–100 per session).
 
-### Phase 8: Realistic art (needs outside assets, see below)
-- Swap the shape-built people, cars and buildings for **real 3D models**, keeping all the game systems
+### M6 — The whole province
+**Contents**
+- The 4,250 km² content-complete:
+  - villages
+  - farmland
+  - forest
+  - the N1
+  - the river with boats
+  - Maluku
+- Then the rest of Maluku (9,965 km² in all)
+- Coverage report per commune ≥ 95 % of OSM roads and names
+- Building gaps filled with open building data (license checked)
 
-### Phase 9: Story chapters 2–10 and polish (Versions 23+)
-- **9 more chapters × 5 missions = 50 main missions**, side stories with friends and rivals, the ending, and a free-roam game after the story
-- Loading screens, controller support, menus, achievements, a Mac/Windows build
+**Acceptance:** 100 km drives in every direction with 0 holes; geographic checks (MASTER_PLAN §4) pass; memory ≤ 5 GB.
 
-## What you need to provide (I'll ask each time)
+**Cost:** $0 (open data); maybe cloud storage for data ($5–10/month).
 
-| Need | Why | Options |
+### M7 — Steam Early Access
+**Contents:** M2–M5 content, achievements, settings, controller support, Lingala / French / English.
+
+**Acceptance:** 20 hours of content; crash rate < 1 % of sessions; positive playtest reviews.
+
+**Cost:** marketing within the budget (trailers, creators' keys).
+
+### M8 — Mobile
+**Contents**
+- A separate, optimized build:
+  - smaller streaming radius
+  - simpler shaders
+  - fewer MetaHumans
+  - touch controls
+- Android first (Google Play: $25 once), then iOS (included in the Apple program)
+
+**Acceptance:** 30 FPS on a mid-range Android phone (for example a Galaxy A54); download ≤ 4 GB; 30-minute battery test.
+
+### M9 — Other cities
+Each city:
+- run the world pipeline on its OSM / DEM / land-cover data
+- add local landmarks and its language (Kikongo in Matadi, Swahili in Lubumbashi and Kisangani, Tshiluba in Mbuji-Mayi)
+- a new story arc
+
+### M10 — Consoles
+Through a publisher or platform programs (dev kits, certification, rating fees). Funding needed first.
+
+---
+
+## 2. Budget plan (about $250 per month)
+
+| Period | Monthly use | One-time (ask first) |
 |---|---|---|
-| **Unity packages** (free, from Unity) | post-processing / URP for GTA-like light, the new Input System for controllers | I add them to `Packages/manifest.json` **after you say yes** |
-| **Realistic 3D people + animations** | GTA-quality characters | **Mixamo** (free, needs your Adobe account; you download), or Unity Asset Store packs (you buy/download) |
-| **Realistic cars** | GTA-quality vehicles | Asset Store vehicle packs (free or paid). You download, I set them up |
-| **Kinshasa buildings** | real Kinshasa architecture doesn't exist as ready-made models | made in **Blender** (by you or a 3D artist), or modular city kits adapted to Kin |
-| **Music** | rumba and ndombolo on the radio | your own songs, Congolese artists who give you permission, or royalty-free music. Never copied songs |
-| **Voices** | Lingala/French dialogue for the story | you and your friends, with **Tools → Tosakana → Record Voices** |
-| **Manual Unity steps** | importing asset packs, some project settings | I'll tell you exactly what to click when it's needed |
+| Dec 2026 – Mar 2027 (M0–M2) | $50–100: clothing assets, voice sessions, a mic | — |
+| Apr – Jun 2027 (M3) | $100–150: music, trailer tools | Steam $100, Apple $99/yr, trademark search |
+| H2 2027 (M4–M5) | $100–200: vehicle models, voice sessions, music | Windows test PC (optional) |
+| 2028 (M6–M7) | $150–250: marketing, music, storage | trademark filings |
+
+The unused part of each month is saved for M7 marketing and legal costs. Grants worth applying for:
+- Epic MegaGrants
+- national and francophone culture funds
+- African games and creative-industry programs
+- university partnerships
+
+---
+
+## 3. How the two Claude sessions work together
+
+| Session | Owns these files | Does not touch |
+|---|---|---|
+| **World engine** | `Assets/Scripts/World/*`, `WorldStreamer.cs`, `GombeBuilder.cs`, `GombeDetail.cs`, Gombe scenes and tiles, `Editor/Gombe*`, `Editor/WorldSetup.cs`, `Editor/TosakanaBuild.cs`, `tools/world/*`, `Docs/World/*`, `Docs/MASTER_PLAN.md`, `Docs/ROADMAP.md`, `Docs/STATUS.md`, `Docs/LICENSES.md`, world tests | MetaHuman files |
+| **Characters** (MetaHuman session) | `MetaHuman*.cs`, `Body.cs`, `Editor/MetaHuman*`, `Assets/ThirdParty/MetaHumans`, MetaHuman tests | world files, Gombe builder / scenes |
+| Shared (announce before editing) | `GombeStory.cs`, `BenchmarkPlay.cs`, `DayNight.cs`, `Voice.cs` | — |
+
+**Rules**
+- **The benchmark lock** `~/Tosakana_Data/BENCHMARK_RUNNING`: whoever runs a benchmark, build, film or heavy job holds it. The other waits, and its heavy jobs are paused automatically.
+- **Commits:** stage only your own files by path; ask the user before pushing.
+- **One release build** made from both sessions' work (`~/Tosakana_Data/make_release.sh`).
+- **Monitoring:** `~/Tosakana_Data/monitor.csv` (CPU, RAM, swap, GPU, thermal, disk, lock holder).
+
+---
+
+## 4. What needs you
+- **Sign-ins:** Adobe (Mixamo), Epic / Fab (clothing), Steam, Apple. You type passwords; Claude never does.
+- **Voices:** you and your friends record the Lingala lines. The list grows in `Downloads/Tosakana_Files/story_lines_to_record.txt`; recording uses Tools → Tosakana → Record Voices.
+- **Purchases:** every one is asked first, with its price and license.
+- **Cultural review:** 3–5 people you trust (MASTER_PLAN §8).
+- **Playtesting** the builds on your Mac (and later a Windows PC).
+- **Kinshasa buildings and landmarks:** some need Blender modeling (you, a friend, or a hired 3D artist later).

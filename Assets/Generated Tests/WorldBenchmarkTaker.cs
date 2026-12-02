@@ -64,8 +64,8 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			QualitySettings.names[QualitySettings.GetQualityLevel()], QualitySettings.vSyncCount, label + " [" + PerfFlags.Describe() + "]"));
 
 		// 1. the frame: C# vs the pipeline
-		string dir = Path.Combine(Application.streamingAssetsPath, "World", KinshasaWorld.Region());
-		string m = File.ReadAllText(Path.Combine(dir, "manifest.json"));
+		string worldDir = Path.Combine(Application.streamingAssetsPath, "World", KinshasaWorld.Region());
+		string m = File.ReadAllText(Path.Combine(worldDir, "manifest.json"));
 		Match cp = Regex.Match(m, "\"controlPoints\":\\s*\\[(.*?)\\]\\]");
 		double worst = 0; int n = 0;
 		foreach (Match p in Regex.Matches(cp.Groups[1].Value + "]", "\\[([^\\[\\]]+)\\]"))
@@ -81,7 +81,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 		Log(string.Format("frame check: {0} control points, worst difference C# vs Python {1:0.000000} m", n, worst));
 
 		// the route along real roads
-		List<Vector3> pts = LoadRoute(dir, routeName);
+		List<Vector3> pts = LoadRoute(worldDir, routeName);
 		if (pts == null) { Log("no route " + routeName + " in routes.json"); Finished = true; yield break; }
 		float total = 0; for (int i = 1; i < pts.Count; i++) total += Vector3.Distance(pts[i - 1], pts[i]);
 		float drive = Mathf.Min(km * 1000f, total * 4f);
@@ -105,6 +105,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			long peakAlloc = 0, peakReserved = 0; int holes = 0, slowUpload = 0, slowCollider = 0, slowGc = 0, slow = 0;
 			float dist = 0, y = 2f, start = Time.realtimeSinceStartup, last = start, minuteStart = start; int minuteFrames = 0;
 			int gc0 = GC.CollectionCount(0), lastGc = gc0;
+			float lastBeat = start;
 			Vector3 camPos = Vector3.zero; bool camInit = false;
 			float nextWait = 256f;
 			List<KeyValuePair<float, string>> spikes = new List<KeyValuePair<float, string>>();
@@ -114,8 +115,9 @@ public class WorldBenchmarkTaker : MonoBehaviour
 				if (editor && dist > nextWait) { nextWait += 256f; float w8 = Time.realtimeSinceStartup + 20f; while (!world.Settled && Time.realtimeSinceStartup < w8) yield return null; }
 				Vector3 real = Along(pts, dist, total, out Vector3 dir);
 				WorldTile t = world.TileAt(real);
-				if (t != null) y = t.Height(Mod(real.x, t.size), Mod(real.z, t.size), world.YOffset);
-				else if (!InsideGombe(real)) holes++;
+				if (InsideGombe(real)) y = 0.1f;   // hand-built Gombe: flat ground at 0
+				else if (t != null) y = t.Height(Mod(real.x, t.size), Mod(real.z, t.size), world.YOffset);
+				else holes++;
 				Vector3 scene = real - FloatingOrigin.WorldOffset;
 				bp.player.Teleport(scene + Vector3.up * (y + 0.2f), Quaternion.LookRotation(dir).eulerAngles.y);
 				// a chase camera that follows the road smoothly
@@ -138,6 +140,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 						world.PlanMs, world.UnloadsThisFrame, world.DropsThisFrame, world.UploadsThisFrame, world.CollidersThisFrame, sceneOps, gc - lastGc, FloatingOrigin.Instance != null ? FloatingOrigin.Instance.Shifts : 0)));
 				lastGc = gc;
 				minuteFrames++;
+				if (now - lastBeat >= 30f) { lastBeat = now; Debug.Log(string.Format("TOSAKANA-WORLD-BENCH heartbeat run {0}: {1:0.0} km, {2} frames", run, dist / 1000f, times.Count)); }
 				if (now - minuteStart >= 60f) { perMinute.Add(minuteFrames / (now - minuteStart)); minuteStart = now; minuteFrames = 0; }
 				if ((times.Count & 31) == 0) { peakAlloc = Math.Max(peakAlloc, Profiler.GetTotalAllocatedMemoryLong()); peakReserved = Math.Max(peakReserved, Profiler.GetTotalReservedMemoryLong()); }
 			}

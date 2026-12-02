@@ -72,7 +72,7 @@ public class KinshasaWorld : MonoBehaviour
 	{
 		if (Instance != null || Disabled) return;
 		if (FindObjectOfType<BenchmarkPlay>() == null) return;
-		string d = Path.Combine(Application.streamingAssetsPath, "World", Region());
+		string d = Path.Combine(Application.streamingAssetsPath, "World", Region());   // (target4250, else core)
 		if (!File.Exists(Path.Combine(d, "manifest.json"))) return;
 		GameObject go = new GameObject("Kinshasa World");
 		if (FindObjectOfType<FloatingOrigin>() == null) go.AddComponent<FloatingOrigin>();
@@ -84,7 +84,9 @@ public class KinshasaWorld : MonoBehaviour
 	{
 		string[] a = System.Environment.GetCommandLineArgs();
 		int i = System.Array.IndexOf(a, "-tosakanaRegion");
-		return i >= 0 && i + 1 < a.Length ? a[i + 1] : "core";
+		if (i >= 0 && i + 1 < a.Length) return a[i + 1];
+		// the biggest region that is in the game: the 4,250 km2 target if its tiles are there, else the urban core
+		return File.Exists(Path.Combine(Application.streamingAssetsPath, "World", "target4250", "manifest.json")) ? "target4250" : "core";
 	}
 
 	void Awake()

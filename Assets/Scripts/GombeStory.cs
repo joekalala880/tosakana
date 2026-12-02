@@ -332,7 +332,27 @@ public class GombeStory : MonoBehaviour
 		frenchText.text = l.french;
 		englishText.text = l.english;
 		LastSubtitle = l.lingala;
+		// Version 18: the line is said out loud when it has a recording (Resources/Voices/<line>.wav, the same names as
+		// Tools > Tosakana > Record Voices); lines with no recording yet are listed in Downloads/Tosakana_Files/story_lines_to_record.txt
+		Lingala.Line spoken = new Lingala.Line(l.lingala, l.english);
+		Transform talker = l.who == "You" ? play.player.transform : Who(s.speaker);
+		if (Voice.HasRecording(spoken)) { if (talker != null) Voice.Say(talker.gameObject, spoken); }
+		else NoteMissing(l);
 		if (StepIndex + 1 < steps.Count && steps[StepIndex + 1].kind == Kind.LosePolice) { }
+	}
+
+	static readonly HashSet<string> missingNoted = new HashSet<string>();
+	static void NoteMissing(Line l)
+	{
+		string key = new Lingala.Line(l.lingala, l.english).Key;
+		if (!missingNoted.Add(key)) return;
+		try
+		{
+			string dir = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+			System.IO.Directory.CreateDirectory(dir);
+			System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "story_lines_to_record.txt"), key + ".wav\t" + l.who + "\t" + l.lingala + "\t" + l.english + "\n");
+		}
+		catch (System.Exception) { }
 	}
 
 	// The cutscene (Version 17): black cinema bars, a wide two-shot to open, then over-the-shoulder shots that cut
