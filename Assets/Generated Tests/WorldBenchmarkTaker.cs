@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Profiling;
+using Unity.Profiling;
 
 // Version 18: the benchmark harness for the streamed Kinshasa world.
 //  - frame check: C# world frame vs the Python pipeline (control points)
@@ -109,6 +110,20 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			Vector3 camPos = Vector3.zero; bool camInit = false;
 			float nextWait = 256f;
 			List<KeyValuePair<float, string>> spikes = new List<KeyValuePair<float, string>>();
+			// development builds: how long each part of Unity's frame takes (the main-thread breakdown)
+			string[] markerNames = { "PlayerLoop", "Update.ScriptRunBehaviourUpdate", "PreLateUpdate.ScriptRunBehaviourLateUpdate", "FixedUpdate.PhysicsFixedUpdate",
+				"Physics.Simulate", "Physics.SyncTransforms", "PreLateUpdate.DirectorUpdateAnimationBegin", "PostLateUpdate.UpdateAllRenderers", "PostLateUpdate.UpdateAllSkinnedMeshes",
+				"PostLateUpdate.FinishFrameRendering", "Inl_UniversalRenderPipeline.RenderSingleCameraInternal", "Inl_RenderCameraStack", "CullScriptable", "Inl_MainLightShadow", "Inl_DrawOpaqueObjects",
+				"Gfx.WaitForPresentOnGfxThread", "Gfx.WaitForGfxCommandsFromMainThread", "Update.DirectorUpdate", "PreUpdate.AIUpdatePostScript", "GC.Collect", "Loading.UpdatePreloading", "Shader.CreateGPUProgram" };
+			List<ProfilerRecorder> recs = new List<ProfilerRecorder>(); List<double> recSum = new List<double>(); List<string> recNames = new List<string>();
+			if (Debug.isDebugBuild)
+				foreach (string mk in markerNames)
+				{
+					ProfilerRecorder r = ProfilerRecorder.StartNew(ProfilerCategory.Internal, mk, 1);
+					if (!r.Valid) { r.Dispose(); r = ProfilerRecorder.StartNew(ProfilerCategory.Render, mk, 1); }
+					if (!r.Valid) { r.Dispose(); r = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, mk, 1); }
+					recs.Add(r); recSum.Add(0); recNames.Add(mk);
+				}
 			while (dist < drive)
 			{
 				dist += editor ? 8f : 33.3f * Mathf.Min(Time.unscaledDeltaTime, 0.05f);
@@ -128,6 +143,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 				yield return null;
 				float now = Time.realtimeSinceStartup, dt = now - last; last = now;
 				times.Add(dt);
+				for (int ri = 0; ri < recs.Count; ri++) if (recs[ri].Valid) recSum[ri] += recs[ri].LastValue / 1e6;
 				FrameTimingManager.CaptureFrameTimings();
 				if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { main.Add((float)ft[0].cpuMainThreadFrameTime); render.Add((float)ft[0].cpuRenderThreadFrameTime); gpu.Add((float)ft[0].gpuFrameTime); }
 				int gc = GC.CollectionCount(0);
@@ -147,6 +163,17 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			float secs = Time.realtimeSinceStartup - start;
 			Holes += holes;
 			Report(run, runs, mode, routeName, label, hour, drive, secs, loadSec, times, main, render, gpu, perMinute, peakAlloc, peakReserved, holes, slow, slowUpload, slowCollider, slowGc, GC.CollectionCount(0) - gc0, world);
+			if (recs.Count > 0)
+			{
+				List<string> parts = new List<string>();
+				for (int ri = 0; ri < recs.Count; ri++)
+				{
+					if (recs[ri].Valid) parts.Add(string.Format(CultureInfo.InvariantCulture, "{0} {1:0.00}", recNames[ri], recSum[ri] / Mathf.Max(1, times.Count)));
+					else parts.Add(recNames[ri] + " n/a");
+					recs[ri].Dispose();
+				}
+				Log("  main-thread breakdown (ms per frame, development build): " + string.Join("; ", parts));
+			}
 			spikes.Sort((a, b) => b.Key.CompareTo(a.Key));
 			for (int i = 0; i < Mathf.Min(8, spikes.Count); i++) Log("  spike " + spikes[i].Value);
 			if (run == 1 && pictures) StreetShot(world, cam, Along(pts, dist, total, out _), "100_world_street");

@@ -468,5 +468,7 @@ public static partial class CityBuilder
 		EditorBuildSettings.scenes = buildScenes.ToArray();
 		AssetDatabase.SaveAssets();
 		Debug.Log("TOSAKANA-GOMBE done: " + MarketStalls + " market stalls, " + Shops + " shops (" + Ads + " wall ads, " + GasStations + " gas stations), " + Parcels + " walled yards, " + Poles + " electric poles, river " + RiverCells + " cells, " + SignalCount + " traffic lights, " + tileRoots.Count + " tiles, area " + ((areaXMax - areaXMin) / 1000f).ToString("0.0") + " x " + ((areaZMax - areaZMin) / 1000f).ToString("0.0") + " km, " + GombeBuildings + " buildings from the map + " + GombeFilled + " along the streets, " + GombeRoads + " roads, " + palms + " palms, " + lampLights.Count + " street lights");
+		// Version 18: merge each tile's script-free props into one mesh per material (43,043 -> 12,924 renderers measured)
+		GombeMergeProps.Run();
 	}
 }

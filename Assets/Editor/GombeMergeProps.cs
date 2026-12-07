@@ -31,6 +31,7 @@ public static class GombeMergeProps
 			EditorSceneManager.SaveScene(scene);
 		}
 		AssetDatabase.SaveAssets();
+		EditorSceneManager.OpenScene("Assets/Scenes/Gombe.unity", OpenSceneMode.Single);   // back to the game scene
 		Debug.Log(string.Format("TOSAKANA-GOMBE-MERGE {0} tiles: {1} renderers before, {2} after ({3:0.0}x fewer)", tiles, before, after, before / (float)Mathf.Max(1, after)));
 	}
 

@@ -42,6 +42,7 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 | **M0** | Version 18 stabilized: a playable Mac demo you test yourself | Dec 2026 | current work |
 | **M1** | Gombe at 60 FPS; graphics settings for weaker computers | Jan 2027 | M0 |
 | **M2** | **Vertical slice "Kinshasa Demo"**: 5 communes polished, Joel and Nzola finished, 6 missions voiced in Lingala | Mar–Apr 2027 | M1 |
+| **M2.5** | **Sponsor-ready slice**: ad slots (billboards, LED screens, sponsored taxis and buses, fuel stations, banks, telecom kiosks, radio), campaign swapping, impression reports, 100 placeholder billboard designs, a sponsor showcase (see `SPONSORSHIP.md`) | Apr–May 2027 | M2 |
 | **M3** | Public demo: Steam page, trailer, festival submissions, Windows build | May–Jun 2027 | M2 |
 | **M4** | Living city: traffic, taxis, buses, motos, pedestrians with routines, weather, police, city events | H2 2027 | M2 |
 | **M5** | RPG layer: phone, money, jobs, businesses, property, clothing stores, garages, interiors, activities; story chapters 1–2 | H2 2027 – H1 2028 | M4 |
@@ -113,6 +114,19 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 | MetaHuman-compatible clothing (Fab / Asset Store; free first, paid only with your OK) | $0–150 |
 | Microphone and pop filter, if needed | $50–100 |
 | Music | commission 2–3 Congolese artists, or license tracks by written agreement: $100–500, spread over months |
+
+### M2.5 — Sponsor-ready slice
+**Contents:** the advertising and sponsorship system of `SPONSORSHIP.md`, with original placeholder brands only until real sponsors sign. The sponsor showcase is for presentations to Congolese companies (telecoms, banks, breweries, fuel).
+
+**Acceptance**
+- At least 150 ad slots in the slice
+- Campaigns swap without rebuilding the game
+- Impression reports work
+- A showcase video plus a build
+- 100 placeholder designs approved by you
+- 0 real brands in public builds
+
+**Cost:** $0 (a designer and a contract review later, only when a sponsor is serious).
 
 ### M3 — Public demo
 **Contents**
