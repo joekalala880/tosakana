@@ -38,6 +38,8 @@ public class DayNight : MonoBehaviour
 	}
 
 	float skyExposure = -1f;
+	[Tooltip("How bright the sky photo is in the day (the saved material is never read for this, so it can't get stuck dark)")]
+	public float dayExposure = 1.15f;
 	Material savedLamp;
 
 	// Version 17: a city tile was just loaded: its lamp bulbs use the glowing copy too
@@ -53,7 +55,8 @@ public class DayNight : MonoBehaviour
 	{
 		Shader.SetGlobalFloat("_TosakanaNight", 0f);
 		// put the saved sky back the way it was
-		if (RenderSettings.skybox != null && skyExposure >= 0f && RenderSettings.skybox.HasProperty("_Exposure"))
+		// (only our own runtime copy: never the saved material file)
+		if (RenderSettings.skybox != null && RenderSettings.skybox.name.EndsWith("(Tosakana)") && skyExposure >= 0f && RenderSettings.skybox.HasProperty("_Exposure"))
 		{
 			RenderSettings.skybox.SetFloat("_Exposure", skyExposure);
 			if (RenderSettings.skybox.HasProperty("_Tint")) RenderSettings.skybox.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f));
@@ -114,7 +117,7 @@ public class DayNight : MonoBehaviour
 		}
 		if (sky != null && sky.HasProperty("_Exposure"))
 		{
-			if (skyExposure < 0f) skyExposure = sky.GetFloat("_Exposure");
+			if (skyExposure < 0f) skyExposure = dayExposure;
 			sky.SetFloat("_Exposure", Mathf.Lerp(skyExposure, 0.12f, Darkness));
 			if (sky.HasProperty("_Tint")) sky.SetColor("_Tint", Color.Lerp(new Color(0.5f, 0.5f, 0.5f), new Color(0.62f, 0.45f, 0.38f), sunset * (1f - Darkness)));
 		}

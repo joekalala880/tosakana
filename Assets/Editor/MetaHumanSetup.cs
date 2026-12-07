@@ -58,7 +58,7 @@ public static class MetaHumanSetup
 			string path = AssetDatabase.GUIDToAssetPath(guid);
 			TextureImporter ti = AssetImporter.GetAtPath(path) as TextureImporter;
 			if (ti == null) continue;
-			bool normal = path.EndsWith("_N_VT.png") || path.EndsWith("_N.png") || path.Contains("Tangent");
+			bool normal = path.EndsWith("_N_VT.png") || path.EndsWith("_N.png") || path.EndsWith("_Normal.png") || path.Contains("Tangent");
 			bool changed = false;
 			if (normal && ti.textureType != TextureImporterType.NormalMap) { ti.textureType = TextureImporterType.NormalMap; changed = true; }
 			if (ti.maxTextureSize > 2048) { ti.maxTextureSize = 2048; changed = true; }
@@ -90,6 +90,18 @@ public static class MetaHumanSetup
 		shirt.color = new Color(0.92f, 0.92f, 0.9f);
 		Material trousers = Lit(dir, person + " Trousers", null, null, 0.2f);
 		trousers.color = new Color(0.12f, 0.13f, 0.17f);
+		// Version 17: real clothes from Fab (Textures/Clothing): a top, trousers and shoes, each with its own fabric normal map
+		Material top = null, bottom = null, shoes = null;
+		if (AssetDatabase.IsValidFolder(dir + "/Textures/Clothing"))
+		{
+			bool joel = person == "Joel";
+			top = Lit(dir, person + " Top", null, ClothTex(dir, joel ? "top_hoodie_N" : "techwear_bodyShapeH_Jacket_Normal"), 0.12f);
+			top.color = joel ? new Color(0.11f, 0.11f, 0.12f) : new Color(0.15f, 0.16f, 0.14f);
+			bottom = Lit(dir, person + " Bottom", joel ? ClothTex(dir, "btm_jeans_nrm_D") : null, ClothTex(dir, joel ? "btm_jeans_nrm_N" : "techwear_Pants_Normal"), 0.18f);
+			bottom.color = joel ? Color.white : new Color(0.08f, 0.08f, 0.09f);
+			shoes = Lit(dir, person + " Shoes", null, ClothTex(dir, joel ? "shs_casualsneakers_N" : "techwear_Shoes_Normal"), 0.35f);
+			shoes.color = joel ? new Color(0.9f, 0.9f, 0.88f) : new Color(0.06f, 0.06f, 0.07f);
+		}
 
 		// 3. One prefab. The BODY skeleton is the base (legs, arms, fingers); the face file's extra facial bones
 		//    are grafted onto it under the same parents, then face, body and outfit all use one skeleton.
@@ -143,13 +155,28 @@ public static class MetaHumanSetup
 				SkinnedMeshRenderer copy = holder.AddComponent<SkinnedMeshRenderer>();
 				copy.sharedMesh = smr.sharedMesh;
 				// the clothes sit a few millimetres further out, so the skin under them never shows through when arms and legs bend
-				if (kind == "Outfit") copy.sharedMesh = Inflated(smr.sharedMesh, dir + "/" + person + " Outfit Mesh.asset", 0.006f);
+				if (kind.StartsWith("Outfit")) copy.sharedMesh = Inflated(smr.sharedMesh, dir + "/" + person + " " + kind + " Mesh.asset", 0.006f);
 				copy.bones = mapped;
 				Transform rb = null;
 				if (smr.rootBone != null) byName.TryGetValue(smr.rootBone.name.ToLowerInvariant(), out rb);
 				copy.rootBone = rb != null ? rb : root.transform;
 				copy.localBounds = smr.localBounds;
 				Material[] mats = new Material[smr.sharedMesh.subMeshCount];
+				if (kind.StartsWith("Outfit") && top != null)
+				{
+					// each piece by where it sits on the body: top (upper body), trousers, shoes (at the feet)
+					for (int m = 0; m < mats.Length; m++)
+					{
+						float c = smr.sharedMesh.GetSubMesh(m).bounds.center.z;
+						float f = Mathf.InverseLerp(outfitMinZ, outfitMaxZ, c);
+						mats[m] = f > 0.55f ? top : f < 0.13f ? shoes : bottom;
+						Debug.Log("TOSAKANA-MH " + person + " " + kind + " piece " + m + " at " + f.ToString("0.00") + " -> " + mats[m].name);
+					}
+					copy.sharedMaterials = mats;
+					copy.quality = SkinQuality.Bone4;
+					attached++;
+					continue;
+				}
 				// the outfit's pieces come in any order: the one higher on the body is the shirt
 				int shirtPiece = 0;
 				if (kind == "Outfit")
@@ -164,8 +191,27 @@ public static class MetaHumanSetup
 		};
 		attach(faceInst, "Face");
 		Object.DestroyImmediate(faceInst);
-		GameObject outfitSrc = Load(dir, "MH_" + person + "_Outfits");
-		if (outfitSrc != null) { GameObject o = Object.Instantiate(outfitSrc); attach(o, "Outfit"); Object.DestroyImmediate(o); }
+		// every outfit file (MH_<person>_Outfits, _Outfits_2, ...): one garment each, or several pieces in one
+		List<GameObject> outfitSrcs = new List<GameObject>();
+		for (int k = 1; k <= 8; k++)
+		{
+			GameObject src = Load(dir, "MH_" + person + "_Outfits" + (k == 1 ? "" : "_" + k));
+			if (src != null) outfitSrcs.Add(src);
+		}
+		outfitMinZ = float.MaxValue; outfitMaxZ = float.MinValue;
+		foreach (GameObject src in outfitSrcs)
+			foreach (SkinnedMeshRenderer r in src.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+				for (int m = 0; m < r.sharedMesh.subMeshCount; m++)
+				{
+					Bounds b = r.sharedMesh.GetSubMesh(m).bounds;
+					outfitMinZ = Mathf.Min(outfitMinZ, b.min.z); outfitMaxZ = Mathf.Max(outfitMaxZ, b.max.z);
+				}
+		for (int k = 0; k < outfitSrcs.Count; k++)
+		{
+			GameObject o = Object.Instantiate(outfitSrcs[k]);
+			attach(o, k == 0 ? "Outfit" : "Outfit " + (k + 1));
+			Object.DestroyImmediate(o);
+		}
 
 		// hair cards and eyebrows: static meshes in the character's space; they then follow the head bone
 		Transform head = null;
@@ -295,6 +341,8 @@ public static class MetaHumanSetup
 
 	static GameObject Load(string dir, string file) { return AssetDatabase.LoadAssetAtPath<GameObject>(dir + "/" + file + ".fbx"); }
 
+	static float outfitMinZ, outfitMaxZ;
+	static Texture2D ClothTex(string dir, string name) { return AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/Textures/Clothing/" + name + ".png"); }
 	static Texture2D Tex(string dir, string name) { return AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/Textures/" + name + ".png"); }
 
 	static Texture2D FirstTex(string dir, string start, string end)

@@ -28,12 +28,14 @@ public class MetaHumanCast : MonoBehaviour
 		public Color skin = Color.white, top = Color.white, legs = new Color(0.12f, 0.13f, 0.17f);
 		public Vector3 scale = Vector3.one; public float nose = 1f, headSize = 1f;
 		public float step = 1f, arm = 1f, lean, bounce = 1f, sway = 1f, tempo = 1f;
+		public bool ownClothes;   // wear the outfit as designed (you: Joel's hoodie, jeans and sneakers; Nzola's techwear)
 	}
 	class Info { public Renderer[] simple; public float foot; public Look look; public Slot slot; public bool cast; public float seen; }
 	class Slot
 	{
 		public GameObject go; public MetaHumanMotion mo; public bool woman; public Body owner; public Info info;
 		public Renderer body, face, outfit; public int shirt = -1, trousers = -1;
+		public List<KeyValuePair<Renderer, int>> tops = new List<KeyValuePair<Renderer, int>>(), bottoms = new List<KeyValuePair<Renderer, int>>();
 		public List<GameObject> ownHair = new List<GameObject>(), otherHair = new List<GameObject>();
 		public List<Renderer> hairR = new List<Renderer>();
 		public Transform nose, head; public Vector3 noseS, headS; public float hips = 1f;
@@ -89,21 +91,23 @@ public class MetaHumanCast : MonoBehaviour
 			r.quality = isPlayer ? SkinQuality.Bone4 : SkinQuality.Bone2;
 			if (r.name == "Body") s.body = r;
 			else if (r.name == "Face") s.face = r;
-			else if (r.name == "Outfit")
+			else if (r.name.StartsWith("Outfit"))
 			{
+				// the clothes: tops and trousers can be recolored per person (shoes keep their color)
 				s.outfit = r;
 				Material[] m = r.sharedMaterials;
 				for (int i = 0; i < m.Length; i++)
 				{
 					if (m[i] == null) continue;
-					if (m[i].name.Contains("Shirt")) s.shirt = i;
-					if (m[i].name.Contains("Trousers")) s.trousers = i;
+					if (m[i].name.Contains("Top") || m[i].name.Contains("Shirt")) s.tops.Add(new KeyValuePair<Renderer, int>(r, i));
+					else if (m[i].name.Contains("Bottom") || m[i].name.Contains("Trousers")) s.bottoms.Add(new KeyValuePair<Renderer, int>(r, i));
 				}
 				// (older setups saved the materials without their names: the shirt is the light piece, the trousers the dark one)
-				if ((s.shirt < 0 || s.trousers < 0) && m.Length == 2 && m[0] != null && m[1] != null)
+				if (s.tops.Count == 0 && s.bottoms.Count == 0 && m.Length == 2 && m[0] != null && m[1] != null)
 				{
 					bool firstLight = m[0].GetColor("_BaseColor").grayscale > m[1].GetColor("_BaseColor").grayscale;
-					s.shirt = firstLight ? 0 : 1; s.trousers = firstLight ? 1 : 0;
+					s.tops.Add(new KeyValuePair<Renderer, int>(r, firstLight ? 0 : 1));
+					s.bottoms.Add(new KeyValuePair<Renderer, int>(r, firstLight ? 1 : 0));
 				}
 			}
 		}
@@ -143,12 +147,26 @@ public class MetaHumanCast : MonoBehaviour
 		foreach (GameObject h in s.otherHair) h.SetActive(l.hair == 1);
 		Tint(s.body, 0, l.skin);
 		if (s.face != null) { Tint(s.face, 0, l.skin); Tint(s.face, 8, l.skin); }
-		if (s.outfit != null) { if (s.shirt >= 0) Tint(s.outfit, s.shirt, l.top); if (s.trousers >= 0) Tint(s.outfit, s.trousers, l.legs); }
+		if (!l.ownClothes)
+		{
+			foreach (var kv in s.tops) Cloth(kv.Key, kv.Value, l.top);
+			foreach (var kv in s.bottoms) Cloth(kv.Key, kv.Value, l.legs);
+		}
 		if (s.nose != null) s.nose.localScale = s.noseS * l.nose;
 		if (s.head != null) s.head.localScale = s.headS * l.headSize;
 		s.go.transform.localScale = l.scale;
 		MetaHumanMotion m = s.mo;
 		m.stepScale = l.step; m.armSwing = l.arm; m.lean = l.lean; m.bounce = l.bounce; m.sway = l.sway; m.tempo = l.tempo;
+	}
+
+	// clothes: a plain piece takes the color itself; a textured one (jeans) only a light tint, so the fabric still shows
+	static void Cloth(Renderer r, int sub, Color c)
+	{
+		if (r == null) return;
+		Material[] m = r.sharedMaterials;
+		if (sub >= m.Length || m[sub] == null) return;
+		bool textured = m[sub].HasProperty("_BaseMap") && m[sub].GetTexture("_BaseMap") != null;
+		m[sub].SetColor("_BaseColor", textured ? Color.Lerp(Color.white, c, 0.35f) : c);
 	}
 
 	static void Tint(Renderer r, int sub, Color c)
@@ -260,6 +278,7 @@ public class MetaHumanCast : MonoBehaviour
 			default: l.top = new Color(0.95f, 0.55f, 0.1f); l.legs = new Color(0.55f, 0.18f, 0.1f); break;
 		}
 		l.sway = playerLook.woman ? 1.3f : 0.8f; l.arm = 1f;
+		l.ownClothes = true;
 		Wear(player, l);
 		player.owner = playerBody; player.info = playerInfo;
 		player.go.SetActive(true);
