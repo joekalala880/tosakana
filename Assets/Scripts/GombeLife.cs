@@ -94,10 +94,15 @@ public class GombeLife : MonoBehaviour
 		UpdateVendors();
 	}
 
+	bool vendorsStarted;
 	void UpdateVendors()
 	{
 		Transform f = Focus();
 		if (vendorSpots == null || f == null) return;
+		// Version 18: after the first fill, at most 6 new vendors a second (they appear 300 m away), so making many in one
+		// frame never causes a stutter
+		int made = 0, limit = vendorsStarted ? 6 : int.MaxValue;
+		vendorsStarted = true;
 		for (int i = 0; i < vendorSpots.Length; i++)
 		{
 			float d = (vendorSpots[i] - f.position).sqrMagnitude;
@@ -105,6 +110,8 @@ public class GombeLife : MonoBehaviour
 			bool exists = vendorsNow.TryGetValue(i, out have);
 			if (exists && d > 380f * 380f) { Destroy(have); vendorsNow.Remove(i); continue; }
 			if (exists || d > 300f * 300f) continue;
+			if (made >= limit) continue;
+			made++;
 			{
 				GameObject v = Instantiate(personPrefab, vendorSpots[i], Quaternion.Euler(0, vendorYaw[i], 0), transform);
 				vendorsNow[i] = v;
@@ -116,6 +123,7 @@ public class GombeLife : MonoBehaviour
 					if (r.name == "Basin" || r.name == "Goods") r.gameObject.SetActive(true);
 				Body b = v.GetComponent<Body>();
 				if (b != null) b.Stand();
+				CrowdBaker.BakePerson(v);
 			}
 		}
 		Vendors = vendorsNow.Count;
@@ -216,6 +224,7 @@ public class GombeLife : MonoBehaviour
 		Material paint = taxi ? taxiColor : carColors[Random.Range(0, carColors.Length)];
 		foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
 			if (r.name == "Body" || r.name == "Cabin" || r.name == "Pillar") r.sharedMaterial = paint;
+		CrowdBaker.BakeCar(go);
 		Mover m = new Mover { t = go.transform, car = true };
 		PlaceCar(m, true);
 		return m;
@@ -297,6 +306,7 @@ public class GombeLife : MonoBehaviour
 		Pedestrian old = go.GetComponent<Pedestrian>();
 		if (old != null) Destroy(old);   // they walk the real sidewalks, not the old grid
 		Dress(go);
+		CrowdBaker.BakePerson(go);   // Version 18: one draw instead of ~34 (same look, same movement)
 		Mover m = new Mover { t = go.transform, car = false, body = go.GetComponent<Body>() };
 		PlacePerson(m, true);
 		return m;
@@ -449,6 +459,7 @@ public class GombeLife : MonoBehaviour
 				if (r.name == "Bandana") r.gameObject.SetActive(true);
 				if (r.name == "Shirt") { r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.12f)); r.SetPropertyBlock(mpb); }
 			}
+			CrowdBaker.BakePerson(m.t.gameObject);   // again: the bandana and the black shirt
 			m.t.name = "Bozi's Boy";
 			people.Add(m);
 			list.Add(m.t);

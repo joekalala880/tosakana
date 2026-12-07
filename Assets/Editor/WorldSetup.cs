@@ -36,6 +36,13 @@ public static class WorldSetup
 		}
 		look.walls = walls.ToArray();
 		look.water = Load("Fleuve Congo");
+		// the Gombe crowd and traffic, fused into one mesh each (CrowdBaker): one vertex-color material, loaded at run time
+		const string crowdPath = "Assets/Resources/World/CrowdVertexColor.mat";
+		Material crowd = AssetDatabase.LoadAssetAtPath<Material>(crowdPath);
+		if (crowd == null) { crowd = new Material(Shader.Find("Tosakana/VertexColorLit")); AssetDatabase.CreateAsset(crowd, crowdPath); }
+		crowd.shader = Shader.Find("Tosakana/VertexColorLit");
+		crowd.SetFloat("_Smoothness", 0.15f);
+		EditorUtility.SetDirty(crowd);
 		EditorUtility.SetDirty(look);
 		AssetDatabase.SaveAssets();
 		Debug.Log("TOSAKANA-WORLD look: ground " + (ground.GetTexture("_MainTex") != null) + ", asphalt " + (look.asphalt != null) + ", dirt " + (look.dirt != null) + ", " + walls.Count + " wall materials");
