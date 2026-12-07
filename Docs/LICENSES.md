@@ -28,5 +28,10 @@ numpy (BSD), pyosmium (BSD-2), tifffile (BSD-3), imagecodecs (BSD-3), pyproj (MI
 |---|---|---|---|
 | MetaHuman Hoodie, Jeans, Casual Sneakers (Joel) and Techwear Outfit (Nzola), by Epic Games, free: `oa_hoodie.mhpkg` 288 MB, `oa_jeans.mhpkg` 275 MB, `oa_casualsneakers.mhpkg` 241 MB, `oa_techwearoutfit.mhpkg` 402 MB | Fab (fab.com); added to the user's library on 2026-12-01 | Fab Standard License (EULA of Oct 1, 2024): commercial use, any engine (not limited to Unreal), no credit required | No resale or redistribution of the raw assets; players must not be able to extract them. Files kept out of git (`~/Downloads`, then `Assets/ThirdParty`) |
 
+## Placeholder advertising
+| Item | Source | License | Notes |
+|---|---|---|---|
+| 100 placeholder billboards (`Assets/StreamingAssets/Ads/placeholder`) | made by `tools/ads/make_placeholder_ads.py` (our own code, made-up brands) | ours | Rendered with macOS system fonts (Arial) for review. **Before any public release, re-render with an SIL Open Font License font** (for example Montserrat or Inter). No real brands. |
+
 ## Still to add when used
 Bought Asset Store packs (name, seat, date), music (contract per song), voice actors (contract per actor), fonts, any brand or logo (fictional unless licensed).

@@ -1,0 +1,1410 @@
+{
+ "campaign": "placeholder",
+ "real_brands": false,
+ "slot_types": [
+  "billboard",
+  "screen"
+ ],
+ "creatives": [
+  {
+   "id": "ad_000",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "river",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_001",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Linga, benga, sangisa",
+   "line2": "Love, call, share",
+   "motif": "waves",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_002",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Sango nyonso, ntango nyonso",
+   "line2": "Toutes les nouvelles, tout le temps",
+   "motif": "circles",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_003",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Mbongo na yo, kimya na yo",
+   "line2": "Votre argent en sécurité",
+   "motif": "stripes",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_004",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Lisanga ezali makasi",
+   "line2": "Ensemble, on avance",
+   "motif": "wax",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_005",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote! Malili mpenza",
+   "line2": "Ice-cold, Kinshasa style",
+   "motif": "skyline",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_006",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Malebo, elengi ya bato ya Kin",
+   "line2": "Pour les adultes. Avec modération.",
+   "motif": "pirogue",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_007",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Kende malamu",
+   "line2": "Roulez en sécurité",
+   "motif": "sun",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_008",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Lata malamu, tambola na lokumu",
+   "line2": "Be the best dressed",
+   "motif": "river",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_009",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Pondu, fufu na mbisi",
+   "line2": "Comme à la maison",
+   "motif": "waves",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_010",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Rumba na ndombolo 24/24",
+   "line2": "La radio de Kin",
+   "motif": "circles",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_011",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Kende epai nyonso na Kin",
+   "line2": "Partout dans Kinshasa",
+   "motif": "stripes",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_012",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "wax",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_013",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Tinda mbongo na mbalakaka",
+   "line2": "Envoyez de l'argent en un clic",
+   "motif": "skyline",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_014",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "pirogue",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_015",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Tolanda ekipe ya mboka!",
+   "line2": "Allez, allez, tous au stade",
+   "motif": "sun",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_016",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Sango ya sika, na téléphone na yo",
+   "line2": "Internet rapide partout à Kin",
+   "motif": "sun",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_017",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Data ebele, ntalo moke",
+   "line2": "Plus de data, moins cher",
+   "motif": "river",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_018",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Benga ndeko na yo",
+   "line2": "Call your brother today",
+   "motif": "waves",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_019",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Bomba, kola, longa",
+   "line2": "Épargnez, grandissez, réussissez",
+   "motif": "circles",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_020",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Crédit mpo na mosala na yo",
+   "line2": "Un crédit pour votre commerce",
+   "motif": "stripes",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_021",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote na moi ya Kin",
+   "line2": "La fraîcheur du soleil de Kin",
+   "motif": "wax",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_022",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Na nganda, na baninga",
+   "line2": "Entre amis, avec modération.",
+   "motif": "skyline",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_023",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Essence ya malamu, motuka ya kimya",
+   "line2": "Du bon carburant pour votre voiture",
+   "motif": "pirogue",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_024",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Elegance ya Matonge",
+   "line2": "L'élégance de Matonge",
+   "motif": "sun",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_025",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Kolia malamu, Ngiri-Ngiri",
+   "line2": "Bien manger à Ngiri-Ngiri",
+   "motif": "river",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_026",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Yoka miziki ya mboka",
+   "line2": "Listen to the music of home",
+   "motif": "waves",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_027",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Taxi ya sika, ntalo ya malamu",
+   "line2": "Fair prices, new taxis",
+   "motif": "circles",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_028",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "stripes",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_029",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Likelemba ya sika",
+   "line2": "L'épargne entre amis, en sécurité",
+   "motif": "wax",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_030",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "skyline",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_031",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Mabele ya biso, motema ya biso",
+   "line2": "Our land, our heart",
+   "motif": "pirogue",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_032",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Kin mobile, Kin ya biso",
+   "line2": "Le réseau de Kinshasa",
+   "motif": "pirogue",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_033",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Bolingo ezali na réseau",
+   "line2": "L'amour a du réseau",
+   "motif": "sun",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_034",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Sango nyonso, ntango nyonso",
+   "line2": "Toutes les nouvelles, tout le temps",
+   "motif": "river",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_035",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Banque ya bato ya Kin",
+   "line2": "La banque des Kinois",
+   "motif": "waves",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_036",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Lisanga ezali makasi",
+   "line2": "Ensemble, on avance",
+   "motif": "circles",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_037",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote! Malili mpenza",
+   "line2": "Ice-cold, Kinshasa style",
+   "motif": "stripes",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_038",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Malebo, elengi ya bato ya Kin",
+   "line2": "Pour les adultes. Avec modération.",
+   "motif": "wax",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_039",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Kende malamu",
+   "line2": "Roulez en sécurité",
+   "motif": "skyline",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_040",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Lata malamu, tambola na lokumu",
+   "line2": "Be the best dressed",
+   "motif": "pirogue",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_041",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Pondu, fufu na mbisi",
+   "line2": "Comme à la maison",
+   "motif": "sun",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_042",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Rumba na ndombolo 24/24",
+   "line2": "La radio de Kin",
+   "motif": "river",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_043",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Kende epai nyonso na Kin",
+   "line2": "Partout dans Kinshasa",
+   "motif": "waves",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_044",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "circles",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_045",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Tinda mbongo na mbalakaka",
+   "line2": "Envoyez de l'argent en un clic",
+   "motif": "stripes",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_046",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "wax",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_047",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Tolanda ekipe ya mboka!",
+   "line2": "Allez, allez, tous au stade",
+   "motif": "skyline",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_048",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "skyline",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_049",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Linga, benga, sangisa",
+   "line2": "Love, call, share",
+   "motif": "pirogue",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_050",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Benga ndeko na yo",
+   "line2": "Call your brother today",
+   "motif": "sun",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_051",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Mbongo na yo, kimya na yo",
+   "line2": "Votre argent en sécurité",
+   "motif": "river",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_052",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Crédit mpo na mosala na yo",
+   "line2": "Un crédit pour votre commerce",
+   "motif": "waves",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_053",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote na moi ya Kin",
+   "line2": "La fraîcheur du soleil de Kin",
+   "motif": "circles",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_054",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Na nganda, na baninga",
+   "line2": "Entre amis, avec modération.",
+   "motif": "stripes",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_055",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Essence ya malamu, motuka ya kimya",
+   "line2": "Du bon carburant pour votre voiture",
+   "motif": "wax",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_056",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Elegance ya Matonge",
+   "line2": "L'élégance de Matonge",
+   "motif": "skyline",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_057",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Kolia malamu, Ngiri-Ngiri",
+   "line2": "Bien manger à Ngiri-Ngiri",
+   "motif": "pirogue",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_058",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Yoka miziki ya mboka",
+   "line2": "Listen to the music of home",
+   "motif": "sun",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_059",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Taxi ya sika, ntalo ya malamu",
+   "line2": "Fair prices, new taxis",
+   "motif": "river",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_060",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "waves",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_061",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Likelemba ya sika",
+   "line2": "L'épargne entre amis, en sécurité",
+   "motif": "circles",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_062",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "stripes",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_063",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Mabele ya biso, motema ya biso",
+   "line2": "Our land, our heart",
+   "motif": "wax",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_064",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Sango ya sika, na téléphone na yo",
+   "line2": "Internet rapide partout à Kin",
+   "motif": "wax",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_065",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Data ebele, ntalo moke",
+   "line2": "Plus de data, moins cher",
+   "motif": "skyline",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_066",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Sango nyonso, ntango nyonso",
+   "line2": "Toutes les nouvelles, tout le temps",
+   "motif": "pirogue",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_067",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Bomba, kola, longa",
+   "line2": "Épargnez, grandissez, réussissez",
+   "motif": "sun",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_068",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Lisanga ezali makasi",
+   "line2": "Ensemble, on avance",
+   "motif": "river",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_069",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote! Malili mpenza",
+   "line2": "Ice-cold, Kinshasa style",
+   "motif": "waves",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_070",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Malebo, elengi ya bato ya Kin",
+   "line2": "Pour les adultes. Avec modération.",
+   "motif": "circles",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_071",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Kende malamu",
+   "line2": "Roulez en sécurité",
+   "motif": "stripes",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_072",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Lata malamu, tambola na lokumu",
+   "line2": "Be the best dressed",
+   "motif": "wax",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_073",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Pondu, fufu na mbisi",
+   "line2": "Comme à la maison",
+   "motif": "skyline",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_074",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Rumba na ndombolo 24/24",
+   "line2": "La radio de Kin",
+   "motif": "pirogue",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_075",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Kende epai nyonso na Kin",
+   "line2": "Partout dans Kinshasa",
+   "motif": "sun",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_076",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "river",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_077",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Tinda mbongo na mbalakaka",
+   "line2": "Envoyez de l'argent en un clic",
+   "motif": "waves",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_078",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "circles",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_079",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Tolanda ekipe ya mboka!",
+   "line2": "Allez, allez, tous au stade",
+   "motif": "stripes",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_080",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Kin mobile, Kin ya biso",
+   "line2": "Le réseau de Kinshasa",
+   "motif": "stripes",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_081",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Bolingo ezali na réseau",
+   "line2": "L'amour a du réseau",
+   "motif": "wax",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_082",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Benga ndeko na yo",
+   "line2": "Call your brother today",
+   "motif": "skyline",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_083",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Banque ya bato ya Kin",
+   "line2": "La banque des Kinois",
+   "motif": "pirogue",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_084",
+   "brand": "LISANGA BANK",
+   "category": "bank",
+   "lingala": "Crédit mpo na mosala na yo",
+   "line2": "Un crédit pour votre commerce",
+   "motif": "sun",
+   "colors": [
+    "#003049",
+    "#f77f00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_085",
+   "brand": "MBOTE YA SIKA",
+   "category": "drink",
+   "lingala": "Mbote na moi ya Kin",
+   "line2": "La fraîcheur du soleil de Kin",
+   "motif": "river",
+   "colors": [
+    "#f77f00",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_086",
+   "brand": "BIÈRE MALEBO",
+   "category": "drink",
+   "lingala": "Na nganda, na baninga",
+   "line2": "Entre amis, avec modération.",
+   "motif": "waves",
+   "colors": [
+    "#7f5539",
+    "#ddb892",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_087",
+   "brand": "FLEUVE ÉNERGIE",
+   "category": "fuel",
+   "lingala": "Essence ya malamu, motuka ya kimya",
+   "line2": "Du bon carburant pour votre voiture",
+   "motif": "circles",
+   "colors": [
+    "#2b9348",
+    "#eeef20",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_088",
+   "brand": "SAPE NA KIN",
+   "category": "fashion",
+   "lingala": "Elegance ya Matonge",
+   "line2": "L'élégance de Matonge",
+   "motif": "stripes",
+   "colors": [
+    "#000000",
+    "#e9c46a",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_089",
+   "brand": "MAMA NTEMBA",
+   "category": "food",
+   "lingala": "Kolia malamu, Ngiri-Ngiri",
+   "line2": "Bien manger à Ngiri-Ngiri",
+   "motif": "wax",
+   "colors": [
+    "#e76f51",
+    "#f4a261",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_090",
+   "brand": "TOSAKANA FM 243",
+   "category": "radio",
+   "lingala": "Yoka miziki ya mboka",
+   "line2": "Listen to the music of home",
+   "motif": "skyline",
+   "colors": [
+    "#264653",
+    "#2a9d8f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_091",
+   "brand": "KIN TAXI",
+   "category": "transport",
+   "lingala": "Taxi ya sika, ntalo ya malamu",
+   "line2": "Fair prices, new taxis",
+   "motif": "pirogue",
+   "colors": [
+    "#ffd60a",
+    "#000000",
+    "#000000"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_092",
+   "brand": "NDAKO MALAMU",
+   "category": "real estate",
+   "lingala": "Ndako na yo, mokili na yo",
+   "line2": "Votre maison, votre avenir",
+   "motif": "sun",
+   "colors": [
+    "#6d597a",
+    "#e56b6f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_093",
+   "brand": "LIKELEMBA PLUS",
+   "category": "mobile money",
+   "lingala": "Likelemba ya sika",
+   "line2": "L'épargne entre amis, en sécurité",
+   "motif": "river",
+   "colors": [
+    "#118ab2",
+    "#06d6a0",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_094",
+   "brand": "ETUMBA YA KIN",
+   "category": "boxing event",
+   "lingala": "Etumba makasi lobi na mpokwa",
+   "line2": "Grand combat ce samedi soir",
+   "motif": "waves",
+   "colors": [
+    "#9d0208",
+    "#ffba08",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_095",
+   "brand": "FANS YA MBOKA",
+   "category": "football",
+   "lingala": "Mabele ya biso, motema ya biso",
+   "line2": "Our land, our heart",
+   "motif": "circles",
+   "colors": [
+    "#0466c8",
+    "#f9c74f",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_096",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "circles",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_097",
+   "brand": "BOLINGO NET",
+   "category": "telecom",
+   "lingala": "Linga, benga, sangisa",
+   "line2": "Love, call, share",
+   "motif": "stripes",
+   "colors": [
+    "#5a189a",
+    "#ff9e00",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_098",
+   "brand": "SANGO TELECOM",
+   "category": "telecom",
+   "lingala": "Sango nyonso, ntango nyonso",
+   "line2": "Toutes les nouvelles, tout le temps",
+   "motif": "wax",
+   "colors": [
+    "#0077b6",
+    "#90e0ef",
+    "#ffffff"
+   ],
+   "placeholder": true
+  },
+  {
+   "id": "ad_099",
+   "brand": "BANQUE YA KIN",
+   "category": "bank",
+   "lingala": "Mbongo na yo, kimya na yo",
+   "line2": "Votre argent en sécurité",
+   "motif": "skyline",
+   "colors": [
+    "#1b4332",
+    "#d4a373",
+    "#ffffff"
+   ],
+   "placeholder": true
+  }
+ ]
+}
