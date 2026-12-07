@@ -8,6 +8,8 @@ using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Profiling;
 using Unity.Profiling;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 // Version 18: the benchmark harness for the streamed Kinshasa world.
 //  - frame check: C# world frame vs the Python pipeline (control points)
@@ -60,9 +62,10 @@ public class WorldBenchmarkTaker : MonoBehaviour
 		DayNight dn = FindObjectOfType<DayNight>();
 		if (dn != null) dn.SetHour(hour);
 		if (mode == "uncapped") { Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
+		string settings = ApplyRenderSwitches();
 		Log(string.Format("{0}, {1}x{2}, {3}, mode {4}, route {5} ({6} km x {7} runs), hour {8}, quality {9}, vsync {10}, {11}",
 			editor ? "editor (checks loading only, not speed)" : "built game", Screen.width, Screen.height, SystemInfo.graphicsDeviceName, mode, routeName, km, runs, hour,
-			QualitySettings.names[QualitySettings.GetQualityLevel()], QualitySettings.vSyncCount, label + " [" + PerfFlags.Describe() + "]"));
+			QualitySettings.names[QualitySettings.GetQualityLevel()], QualitySettings.vSyncCount, label + " [" + PerfFlags.Describe() + "]" + settings));
 
 		// 1. the frame: C# vs the pipeline
 		string worldDir = Path.Combine(Application.streamingAssetsPath, "World", KinshasaWorld.Region());
@@ -86,13 +89,14 @@ public class WorldBenchmarkTaker : MonoBehaviour
 		if (pts == null) { Log("no route " + routeName + " in routes.json"); Finished = true; yield break; }
 		float total = 0; for (int i = 1; i < pts.Count; i++) total += Vector3.Distance(pts[i - 1], pts[i]);
 		float drive = Mathf.Min(km * 1000f, total * 4f);
+		float startAt = float.Parse(Arg("-benchStartKm", "0"), CultureInfo.InvariantCulture) * 1000f;
 		bp.cameraOverride = true;
 		Camera cam = Camera.main;
 
 		for (int run = 1; run <= runs; run++)
 		{
 			// back to the start, and wait until the world around it is loaded (= loading time)
-			Vector3 s0 = Along(pts, 0, total, out Vector3 d0);
+			Vector3 s0 = Along(pts, startAt, total, out Vector3 d0);
 			bp.player.Teleport(s0 - FloatingOrigin.WorldOffset + Vector3.up * 2f, Quaternion.LookRotation(d0).eulerAngles.y);
 			yield return null;
 			float t0 = Time.realtimeSinceStartup, wait = t0 + 90f;
@@ -111,6 +115,9 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			float nextWait = 256f;
 			List<KeyValuePair<float, string>> spikes = new List<KeyValuePair<float, string>>();
 			// development builds: how long each part of Unity's frame takes (the main-thread breakdown)
+			string[] counterNames = { "Visible Lights Count", "Draw Calls Count", "Batches Count", "SetPass Calls Count", "Shadow Casters Count", "Triangles Count", "Visible Skinned Meshes Count" };
+			List<ProfilerRecorder> ctr = new List<ProfilerRecorder>(); List<double> ctrSum = new List<double>();
+			foreach (string cn in counterNames) { ctr.Add(ProfilerRecorder.StartNew(ProfilerCategory.Render, cn)); ctrSum.Add(0); }
 			string[] markerNames = { "PlayerLoop", "Update.ScriptRunBehaviourUpdate", "PreLateUpdate.ScriptRunBehaviourLateUpdate", "FixedUpdate.PhysicsFixedUpdate",
 				"Physics.Simulate", "Physics.SyncTransforms", "PreLateUpdate.DirectorUpdateAnimationBegin", "PostLateUpdate.UpdateAllRenderers", "PostLateUpdate.UpdateAllSkinnedMeshes",
 				"PostLateUpdate.FinishFrameRendering", "Inl_UniversalRenderPipeline.RenderSingleCameraInternal", "Inl_RenderCameraStack", "CullScriptable", "Inl_MainLightShadow", "Inl_DrawOpaqueObjects",
@@ -128,7 +135,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			{
 				dist += editor ? 8f : 33.3f * Mathf.Min(Time.unscaledDeltaTime, 0.05f);
 				if (editor && dist > nextWait) { nextWait += 256f; float w8 = Time.realtimeSinceStartup + 20f; while (!world.Settled && Time.realtimeSinceStartup < w8) yield return null; }
-				Vector3 real = Along(pts, dist, total, out Vector3 dir);
+				Vector3 real = Along(pts, startAt + dist, total, out Vector3 dir);
 				WorldTile t = world.TileAt(real);
 				if (InsideGombe(real)) y = 0.1f;   // hand-built Gombe: flat ground at 0
 				else if (t != null) y = t.Height(Mod(real.x, t.size), Mod(real.z, t.size), world.YOffset);
@@ -144,6 +151,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 				float now = Time.realtimeSinceStartup, dt = now - last; last = now;
 				times.Add(dt);
 				for (int ri = 0; ri < recs.Count; ri++) if (recs[ri].Valid) recSum[ri] += recs[ri].LastValue / 1e6;
+				for (int ci = 0; ci < ctr.Count; ci++) if (ctr[ci].Valid) ctrSum[ci] += ctr[ci].LastValue;
 				FrameTimingManager.CaptureFrameTimings();
 				if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { main.Add((float)ft[0].cpuMainThreadFrameTime); render.Add((float)ft[0].cpuRenderThreadFrameTime); gpu.Add((float)ft[0].gpuFrameTime); }
 				int gc = GC.CollectionCount(0);
@@ -174,6 +182,11 @@ public class WorldBenchmarkTaker : MonoBehaviour
 				}
 				Log("  main-thread breakdown (ms per frame, development build): " + string.Join("; ", parts));
 			}
+			{
+				List<string> cparts = new List<string>();
+				for (int ci = 0; ci < ctr.Count; ci++) { cparts.Add(counterNames[ci] + " " + (ctr[ci].Valid ? (ctrSum[ci] / Mathf.Max(1, times.Count)).ToString("0") : "n/a")); ctr[ci].Dispose(); }
+				Log("  render counters (average per frame): " + string.Join("; ", cparts));
+			}
 			spikes.Sort((a, b) => b.Key.CompareTo(a.Key));
 			for (int i = 0; i < Mathf.Min(8, spikes.Count); i++) Log("  spike " + spikes[i].Value);
 			if (run == 1 && pictures) StreetShot(world, cam, Along(pts, dist, total, out _), "100_world_street");
@@ -191,6 +204,39 @@ public class WorldBenchmarkTaker : MonoBehaviour
 		bp.cameraOverride = false;
 		Finished = true;
 		if (quitWhenDone) Application.Quit();
+	}
+
+	// Render switches for controlled tests (one setting changed at a time):
+	//   -benchShadow <meters> (0 = no shadows)  -benchCascades <1-4>  -benchMSAA <1|2|4>  -benchHDR 0|1  -benchSSAO 0|1  -benchPost 0|1  -benchFar <m>
+	string ApplyRenderSwitches()
+	{
+		List<string> said = new List<string>();
+		UniversalRenderPipelineAsset urp = GraphicsSettings.currentRenderPipeline as UniversalRenderPipelineAsset;
+		string v;
+		if (urp != null)
+		{
+			if ((v = Arg("-benchShadow", null)) != null) { urp.shadowDistance = float.Parse(v, CultureInfo.InvariantCulture); said.Add("shadow distance " + v); }
+			if ((v = Arg("-benchCascades", null)) != null) { urp.shadowCascadeCount = int.Parse(v); said.Add("cascades " + v); }
+			if ((v = Arg("-benchMSAA", null)) != null) { urp.msaaSampleCount = int.Parse(v); said.Add("MSAA " + v); }
+			if ((v = Arg("-benchHDR", null)) != null) { urp.supportsHDR = v == "1"; said.Add("HDR " + v); }
+			if ((v = Arg("-benchSSAO", null)) != null)
+			{
+				var list = typeof(UniversalRenderPipelineAsset).GetField("m_RendererDataList", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.GetValue(urp) as ScriptableRendererData[];
+				if (list != null) foreach (ScriptableRendererData rd in list) if (rd != null) foreach (ScriptableRendererFeature f in rd.rendererFeatures) if (f != null && f.name.Contains("Ambient")) f.SetActive(v == "1");
+				said.Add("SSAO " + v);
+			}
+			said.Add(string.Format("[now: shadows {0} m x{1} cascades, MSAA {2}, HDR {3}]", urp.shadowDistance, urp.shadowCascadeCount, urp.msaaSampleCount, urp.supportsHDR));
+		}
+		if ((v = Arg("-benchPost", null)) != null && Camera.main != null) { Camera.main.GetUniversalAdditionalCameraData().renderPostProcessing = v == "1"; said.Add("post-processing " + v); }
+		if ((v = Arg("-benchLights", null)) == "0")
+		{
+			int off = 0;
+			foreach (Light l in FindObjectsOfType<Light>()) if (l.type != LightType.Directional) { l.enabled = false; off++; }
+			said.Add("lights off: " + off);
+		}
+		else said.Add("point/spot lights in scene: " + System.Array.FindAll(FindObjectsOfType<Light>(), l => l.type != LightType.Directional && l.enabled).Length);
+		if ((v = Arg("-benchFar", null)) != null && KinshasaWorld.Instance != null) { KinshasaWorld.Instance.farRadius = float.Parse(v, CultureInfo.InvariantCulture); said.Add("far ring " + v + " m"); }
+		return said.Count > 0 ? " {" + string.Join(", ", said) + "}" : "";
 	}
 
 	IEnumerator Picture(KinshasaWorld world, BenchmarkPlay bp, Camera cam, double lat, double lon, Vector3 offset, Vector3 look, bool sky, string name)
