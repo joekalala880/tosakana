@@ -1,0 +1,62 @@
+key	group	lingala	english	french	speakers	recorded	review
+mbote	PlayerSays	Mbote!	Hello!		player	you	to review by Kinois
+sango_nini	PlayerSays	Sango nini?	What's new?		player	you	to review by Kinois
+okei_wapi	PlayerSays	Okei wapi?	Where are you going?		player	you	to review by Kinois
+matondo_kende_malamu	PlayerSays	Matondo, kende malamu!	Thank you, go well!		player	you	to review by Kinois
+mbote_na_yo_ndeko	Answers	Mbote na yo, ndeko!	Hello to you, my friend!		man,woman,elder,young	you	to review by Kinois
+mbote_ozali_malamu	Answers	Mbote! Ozali malamu?	Hello! Are you well?		man,woman,elder,young	you	to review by Kinois
+mbote_mingi	Answers	Mbote mingi!	A big hello!		man,woman,elder,young	you	to review by Kinois
+sango_te_nazali_malamu	Answers	Sango te, nazali malamu.	No news, I'm fine.		man,woman,elder,young	you	to review by Kinois
+makambo_ezali_malamu	Answers	Makambo ezali malamu!	Things are good!		man,woman,elder,young	you	to review by Kinois
+mokolo_ya_lelo_ezali_molunge	Answers	Mokolo ya lelo ezali molunge!	Today is hot!		man,woman,elder,young	you	to review by Kinois
+nakei_na_zando	Answers	Nakei na zando.	I'm going to the market.		man,woman,elder,young	you	to review by Kinois
+nakei_na_ndako	Answers	Nakei na ndako.	I'm going home.		man,woman,elder,young	you	to review by Kinois
+nakei_na_mosala	Answers	Nakei na mosala.	I'm going to work.		man,woman,elder,young	you	to review by Kinois
+nakei_kotala_baninga	Answers	Nakei kotala baninga.	I'm going to see friends.		man,woman,elder,young	you	to review by Kinois
+tikala_malamu	Answers	Tikala malamu!	Stay well!		man,woman,elder,young	you	to review by Kinois
+kende_malamu_ndeko	Answers	Kende malamu, ndeko!	Go well, my friend!		man,woman,elder,young	you	to review by Kinois
+nzambe_apambola_yo	Answers	Nzambe apambola yo!	God bless you!		man,woman,elder,young	you	to review by Kinois
+somba_mbuma_na_ngai	SellerSays	Somba mbuma na ngai!	Buy my fruit!		vendor_woman,vendor_man	you	to review by Kinois
+mbuma_ya_sika_somba	SellerSays	Mbuma ya sika, somba!	Fresh fruit, buy!		vendor_woman,vendor_man	you	to review by Kinois
+sango_nini_ndeko	Greetings	Sango nini, ndeko?	What's new, friend?		man,woman,elder,young	you	to review by Kinois
+boni	Greetings	Boni?	How are you?		man,woman,elder,young	you	to review by Kinois
+keba	WatchOut	Keba!	Watch out!		man,woman,young	you	to review by Kinois
+keba_na_motuka	WatchOut	Keba na motuka!	Watch out for the car!		man,woman,young	you	to review by Kinois
+tala	WatchOut	Tala!	Look!		man,woman,young	you	to review by Kinois
+mama_na_ngai	Hit	Mama na ngai!	Oh my mother!		man,woman,young	you	to review by Kinois
+ozali_liboma	Hit	Ozali liboma?	Are you crazy?		man,woman,young	you	to review by Kinois
+aie_keba	Hit	Aïe! Keba!	Ouch! Be careful!		man,woman,young	you	to review by Kinois
+moyibi_moyibi	Thief	Moyibi! Moyibi!	Thief! Thief!		man,woman,vendor_woman	you	to review by Kinois
+motuka_na_ngai	Thief	Motuka na ngai!	My car!		man,woman,vendor_woman	you	to review by Kinois
+longwa_na_nzela	Honk	Longwa na nzela!	Get out of the road!		driver,taxi_driver	you	to review by Kinois
+pesa_nzela	Honk	Pesa nzela!	Make way!		driver,taxi_driver	you	to review by Kinois
+telema	Police	Telema!	Stop!		police	you	to review by Kinois
+kanga_ye	Police	Kanga ye!	Catch him!		police	you	to review by Kinois
+polisi_telema	Police	Polisi! Telema!	Police! Stop!		police	you	to review by Kinois
+bosalisa_ngai	Help	Bosalisa ngai!	Help me!		man,woman,elder	you	to review by Kinois
+mama_bosalisa	Help	Mama! Bosalisa!	Mama! Help!		man,woman,elder	you	to review by Kinois
+yaka_tobunda	FightBack	Yaka! Tobunda!	Come! Let's fight!		man,young	you	to review by Kinois
+ozali_kobeta_ngai	FightBack	Ozali kobeta ngai?	You're hitting me?		man,young	you	to review by Kinois
+maboko_likolo	PoliceOnFoot	Maboko likolo!	Hands up!		police	you	to review by Kinois
+tika_kobunda	PoliceOnFoot	Tika kobunda!	Stop fighting!		police	you	to review by Kinois
+leka_leka	Roulage	Leka! Leka!	Go! Go!		police_roulage	you	to review by Kinois
+telema_kuna	Roulage	Telema kuna!	Stop there!		police_roulage	you	to review by Kinois
+kende_malembe	Roulage	Kende malembe!	Go slowly!		police_roulage	you	to review by Kinois
+zela	Roulage	Zela!	Wait!		police_roulage	you	to review by Kinois
+pesa_ngai_permis	Roulage	Pesa ngai permis!	Give me your license!		police_roulage	you	to review by Kinois
+mema_yango_noki	Pickup	Mema yango noki!	Carry it quickly!		taxi_driver,receveur,wewa	you	to review by Kinois
+keba_na_paquet_na_ngai	Pickup	Keba na paquet na ngai!	Be careful with my package!		taxi_driver,receveur,wewa	you	to review by Kinois
+matondo_mingi_nzambe_apambola_yo	Blessings	Matondo mingi! Nzambe apambola yo!	Thank you very much! God bless you!		elder,woman,pastor	you	to review by Kinois
+nzambe_apambola_yo_ndeko	Blessings	Nzambe apambola yo, ndeko!	God bless you, my friend!		elder,woman,pastor	you	to review by Kinois
+matondo_nzambe_azala_na_yo	Blessings	Matondo! Nzambe azala na yo!	Thank you! God be with you!		elder,woman,pastor	you	to review by Kinois
+bokomi_malamu_na	Welcome	Bokomi malamu na	Welcome to		man,woman	none	to review by Kinois
+matondo	Passed	Matondo!	Thank you!		man,woman	none	to review by Kinois
+malembe_mingi	TooSlow	Malembe mingi!	Too slow!		man,woman	you	to review by Kinois
+bakangi_yo	Busted	Bakangi yo!	They caught you!		man,woman	you	to review by Kinois
+okimi_bapolisi	Escaped	Okimi bapolisi!	You escaped the police!		man,woman	you	to review by Kinois
+babeti_yo	KnockedOut	Babeti yo!	They beat you!		man,woman	you	to review by Kinois
+avion_ekwei	PlaneCrash	Avion ekwei!	The plane fell!		man,woman	you	to review by Kinois
+ozali_mokonzi_ya_kinshasa	King	Ozali mokonzi ya Kinshasa!	You are the king of Kinshasa!		man,woman	you	to review by Kinois
+kota_na_avion	GetInPlane	Kota na avion	Get in the plane		man,woman	none	to review by Kinois
+kota_na_motuka	GetInCar	Kota na motuka	Get in the car		man,woman	none	to review by Kinois
+loba	Talk	Loba	Talk		man,woman	none	to review by Kinois

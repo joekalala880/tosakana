@@ -1,0 +1,410 @@
+{
+ "note": "premium LED screen locations, made by tools/ads/make_ad_slots.py; world meters, true frame",
+ "slots": [
+  {
+   "id": "p_boulevard_du_30_juin_0",
+   "name": "Boulevard du 30 Juin #1",
+   "x": -3081.32,
+   "z": -1414.01,
+   "yaw": -105.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_du_30_juin_1",
+   "name": "Boulevard du 30 Juin #2",
+   "x": -2039.96,
+   "z": -795.18,
+   "yaw": 81.3,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_du_30_juin_2",
+   "name": "Boulevard du 30 Juin #3",
+   "x": -972.2,
+   "z": -254.97,
+   "yaw": 104.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_du_30_juin_3",
+   "name": "Boulevard du 30 Juin #4",
+   "x": 205.36,
+   "z": 30.2,
+   "yaw": 99.4,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_0",
+   "name": "Boulevard Lumumba #1",
+   "x": 6697.86,
+   "z": -9132.82,
+   "yaw": -42.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_1",
+   "name": "Boulevard Lumumba #2",
+   "x": 7810.25,
+   "z": -9596.37,
+   "yaw": 136.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_2",
+   "name": "Boulevard Lumumba #3",
+   "x": 5542.57,
+   "z": -8740.76,
+   "yaw": 135.5,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_3",
+   "name": "Boulevard Lumumba #4",
+   "x": 8963.95,
+   "z": -9984.87,
+   "yaw": -44.9,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_4",
+   "name": "Boulevard Lumumba #5",
+   "x": 4232.91,
+   "z": -7222.66,
+   "yaw": -2.4,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_lumumba_5",
+   "name": "Boulevard Lumumba #6",
+   "x": 10210.22,
+   "z": -10503.74,
+   "yaw": 135.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_triomphal_0",
+   "name": "Boulevard Triomphal #1",
+   "x": 516.2,
+   "z": -3145.94,
+   "yaw": 98.7,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_triomphal_1",
+   "name": "Boulevard Triomphal #2",
+   "x": -652.1,
+   "z": -3445.22,
+   "yaw": -82.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_victoire_0",
+   "name": "Avenue de la Victoire #1",
+   "x": 1111.46,
+   "z": -4108.91,
+   "yaw": 132.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_victoire_1",
+   "name": "Avenue de la Victoire #2",
+   "x": -158.14,
+   "z": -3677.48,
+   "yaw": -52.9,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_0",
+   "name": "Avenue Kasa-Vubu #1",
+   "x": -4502.06,
+   "z": -4593.8,
+   "yaw": -76.7,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_1",
+   "name": "Avenue Kasa-Vubu #2",
+   "x": -3333.71,
+   "z": -4277.93,
+   "yaw": -83.2,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_2",
+   "name": "Avenue Kasa-Vubu #3",
+   "x": -5174.69,
+   "z": -3600.17,
+   "yaw": 5.8,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_3",
+   "name": "Avenue Kasa-Vubu #4",
+   "x": -2129.9,
+   "z": -4531.2,
+   "yaw": -23.8,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_4",
+   "name": "Avenue Kasa-Vubu #5",
+   "x": -1019.62,
+   "z": -4976.01,
+   "yaw": -47.4,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_kasa-vubu_5",
+   "name": "Avenue Kasa-Vubu #6",
+   "x": 134.28,
+   "z": -5295.29,
+   "yaw": -71.4,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_boulevard_sendwe_0",
+   "name": "Boulevard Sendwe #1",
+   "x": 1610.18,
+   "z": -3318.16,
+   "yaw": 138.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_0",
+   "name": "Avenue de la Libération #1",
+   "x": -2492.29,
+   "z": -8800.63,
+   "yaw": -155.5,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_1",
+   "name": "Avenue de la Libération #2",
+   "x": -2972.01,
+   "z": -9909.75,
+   "yaw": -143.9,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_2",
+   "name": "Avenue de la Libération #3",
+   "x": -2486.49,
+   "z": -7584.86,
+   "yaw": -139.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_3",
+   "name": "Avenue de la Libération #4",
+   "x": -3715.18,
+   "z": -10843.91,
+   "yaw": -67.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_4",
+   "name": "Avenue de la Libération #5",
+   "x": -2119.4,
+   "z": -6418.06,
+   "yaw": -137.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_de_la_libération_5",
+   "name": "Avenue de la Libération #6",
+   "x": -4899.35,
+   "z": -11168.58,
+   "yaw": -57.1,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_des_huileries_0",
+   "name": "Avenue des Huileries #1",
+   "x": 462.21,
+   "z": -3873.07,
+   "yaw": -33.3,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_des_huileries_1",
+   "name": "Avenue des Huileries #2",
+   "x": 212.67,
+   "z": -2701.2,
+   "yaw": 8.5,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_des_huileries_2",
+   "name": "Avenue des Huileries #3",
+   "x": -192.04,
+   "z": -1574.6,
+   "yaw": 168.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_avenue_des_huileries_3",
+   "name": "Avenue des Huileries #4",
+   "x": -480.12,
+   "z": -371.25,
+   "yaw": -165.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_0",
+   "name": "By-Pass #1",
+   "x": -3580.74,
+   "z": -14750.09,
+   "yaw": -52.4,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_1",
+   "name": "By-Pass #2",
+   "x": -4723.81,
+   "z": -15166.28,
+   "yaw": 108.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_2",
+   "name": "By-Pass #3",
+   "x": -2874.42,
+   "z": -13786.19,
+   "yaw": -131.3,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_3",
+   "name": "By-Pass #4",
+   "x": -2364.43,
+   "z": -12679.51,
+   "yaw": -132.3,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_4",
+   "name": "By-Pass #5",
+   "x": -1844.27,
+   "z": -11561.59,
+   "yaw": -129.6,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_by-pass_5",
+   "name": "By-Pass #6",
+   "x": -968.33,
+   "z": -10709.58,
+   "yaw": -115.8,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_0",
+   "name": "Route de Matadi #1",
+   "x": -6832.28,
+   "z": -17394.06,
+   "yaw": -86.7,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_1",
+   "name": "Route de Matadi #2",
+   "x": -7922.49,
+   "z": -17901.89,
+   "yaw": -55.7,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_2",
+   "name": "Route de Matadi #3",
+   "x": -6604.8,
+   "z": -16200.22,
+   "yaw": -119.7,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_3",
+   "name": "Route de Matadi #4",
+   "x": -5741.44,
+   "z": -15347.91,
+   "yaw": -101.3,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_4",
+   "name": "Route de Matadi #5",
+   "x": -9090.6,
+   "z": -18255.75,
+   "yaw": -137.8,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_route_de_matadi_5",
+   "name": "Route de Matadi #6",
+   "x": -9430.11,
+   "z": -19410.35,
+   "yaw": -138.0,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_market_1",
+   "name": "Marché Gambela",
+   "x": 692.08,
+   "z": -4484.83,
+   "yaw": -136.9,
+   "w": 14.0,
+   "h": 4.7
+  },
+  {
+   "id": "p_market_2",
+   "name": "Marché de la Liberté",
+   "x": 8623.08,
+   "z": -9851.01,
+   "yaw": -45.5,
+   "w": 14.0,
+   "h": 4.7
+  }
+ ]
+}

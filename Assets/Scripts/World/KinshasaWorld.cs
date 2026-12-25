@@ -77,6 +77,7 @@ public class KinshasaWorld : MonoBehaviour
 		GameObject go = new GameObject("Kinshasa World");
 		if (FindObjectOfType<FloatingOrigin>() == null) go.AddComponent<FloatingOrigin>();
 		go.AddComponent<KinshasaWorld>();
+		if (AdSystem.Wanted) go.AddComponent<AdSystem>();   // Version 19: ad slots (-noAds to leave them out)
 	}
 
 	// which region to stream: -tosakanaRegion <name> on the command line, else "core"

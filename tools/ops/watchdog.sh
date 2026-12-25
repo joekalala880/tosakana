@@ -1,8 +1,8 @@
 #!/bin/zsh
 # TOSAKANA watchdog (run every 2 minutes by launchd: ~/Library/LaunchAgents/com.tosakana.watchdog.plist)
 #  1. a stale benchmark lock (holder process gone, or no heartbeat for 15 min) is removed
-#  2. a Tosakana TEST game (started with -tosakanaWorld / -tosakanaFilm / -tosakanaDrive) that used < 1 % CPU and
-#     wrote nothing to its log for 10 minutes is closed. Games you start yourself (no test flag) are never touched.
+#  2. a Tosakana TEST game (one writing its log into ~/Tosakana_Data/benchmarks) whose log has been silent for
+#     10 minutes is closed. Games you start yourself are never touched.
 D=~/Tosakana_Data; LOG=$D/watchdog.log; LOCK=$D/BENCHMARK_RUNNING; ST=$D/state
 now=$(date +%s)
 if [ -f $LOCK ]; then
@@ -12,14 +12,16 @@ if [ -f $LOCK ]; then
     rm -f $LOCK
   fi
 fi
-ps -Ao pid=,%cpu=,args= | grep -E "Tosakana\.app/Contents/MacOS/.* -tosakana(World|Film|Drive)" | grep -v grep | while read pid cpu args; do
-  logf=$(echo "$args" | grep -o -- '-logFile [^ ]*' | cut -d' ' -f2)
-  silent=0; [ -n "$logf" ] && [ -f "$logf" ] && silent=$(( now - $(stat -f %m "$logf") ))
-  f=$ST/idle_$pid
-  if [ "${cpu%.*}" -lt 1 ] && [ $silent -gt 120 ]; then echo $(( $(cat $f 2>/dev/null || echo 0) + 1 )) > $f; else echo 0 > $f; fi
-  if [ $(cat $f) -ge 5 ] && [ $silent -ge 600 ]; then
-    echo "$(date '+%F %T') closed hung test game pid $pid (cpu ${cpu}%, log silent ${silent}s): ${args:0:160}" >> $LOG
-    kill $pid; sleep 5; kill -0 $pid 2>/dev/null && kill -9 $pid; rm -f $f
+# Test games are found by the log file they write (games launched with `open --args` do not show their flags in ps):
+# a Tosakana game writing to ~/Tosakana_Data/benchmarks/ is a test game. Its harness writes a heartbeat at least
+# every 30 s, so a log silent for 10 minutes means it hung, busy (spinning) or idle alike.
+for pid in $(pgrep -f "Tosakana\.app/Contents/MacOS/Tosakana"); do
+  logf=$(lsof -p $pid 2>/dev/null | awk '{print $NF}' | grep "$D/benchmarks/.*\.log" | head -1)
+  [ -z "$logf" ] && continue   # a game you started yourself: never touched
+  silent=$(( now - $(stat -f %m "$logf") ))
+  if [ $silent -ge 600 ]; then
+    echo "$(date '+%F %T') closed hung test game pid $pid (cpu $(ps -o %cpu= -p $pid)%, log silent ${silent}s): $logf" >> $LOG
+    kill $pid; sleep 5; kill -0 $pid 2>/dev/null && kill -9 $pid
   fi
 done
 find $ST -name 'idle_*' -mmin +60 -delete 2>/dev/null

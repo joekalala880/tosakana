@@ -228,6 +228,25 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			said.Add(string.Format("[now: shadows {0} m x{1} cascades, MSAA {2}, HDR {3}]", urp.shadowDistance, urp.shadowCascadeCount, urp.msaaSampleCount, urp.supportsHDR));
 		}
 		if ((v = Arg("-benchPost", null)) != null && Camera.main != null) { Camera.main.GetUniversalAdditionalCameraData().renderPostProcessing = v == "1"; said.Add("post-processing " + v); }
+		if ((v = Arg("-benchLife", null)) == "0")
+		{
+			// Gombe's simple traffic and people (and the MetaHuman crowd if any): switched off and hidden
+			int hidden = 0;
+			foreach (GombeLife gl in FindObjectsOfType<GombeLife>())
+			{
+				gl.enabled = false;
+				foreach (Transform c in gl.transform)
+					if (c.GetComponentInChildren<Body>() != null || c.GetComponentInChildren<CarController>() != null) { c.gameObject.SetActive(false); hidden++; }
+			}
+			said.Add("Gombe life off, hidden " + hidden);
+		}
+		// how many renderers the Gombe crowd and traffic bring (for the record)
+		{
+			int crowdR = 0;
+			foreach (GombeLife gl in FindObjectsOfType<GombeLife>())
+				foreach (Transform c in gl.transform) if (c.gameObject.activeInHierarchy && (c.GetComponentInChildren<Body>() != null || c.GetComponentInChildren<CarController>() != null)) crowdR += c.GetComponentsInChildren<Renderer>().Length;
+			said.Add("renderers in Gombe crowd+traffic: " + crowdR);
+		}
 		if ((v = Arg("-benchLights", null)) == "0")
 		{
 			int off = 0;

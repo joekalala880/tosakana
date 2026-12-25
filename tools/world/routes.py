@@ -62,6 +62,8 @@ ROUTES = {
     # across the 4,250 km2 region: Gombe, Ngaliema, Mont Ngafula (Kimwenza), Lemba, Kimbanseke, N'djili airport,
     # N'sele, then east along the N1 to the edge of the region, and back to the airport
     # through the hand-built Gombe at street level: Boulevard du 30 Juin, the Grand Marche side, Kintambo side, back
+    # Version 19 sponsor showcase: Gare Centrale -> Boulevard du 30 Juin -> Kintambo -> Victoire -> Matonge -> Gombe
+    "showcase": [(15.3165, -4.3020), (15.2950, -4.3110), (15.3110, -4.3290), (15.3170, -4.3330), (15.3060, -4.3045)],
     "gombe": [(15.3060, -4.3045), (15.3150, -4.3110), (15.3050, -4.3200), (15.2900, -4.3150), (15.2780, -4.3060), (15.3060, -4.3045)],
     "province": [(15.3060, -4.3045), (15.2600, -4.3400), (15.2900, -4.4800), (15.3200, -4.4050), (15.3800, -4.4500),
                  (15.4446, -4.3858), (15.5500, -4.3800), (15.7800, -4.4300), (15.4446, -4.3858)],

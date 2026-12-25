@@ -44,7 +44,9 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 | **M2** | **Vertical slice "Kinshasa Demo"**: 5 communes polished, Joel and Nzola finished, 6 missions voiced in Lingala | Mar–Apr 2027 | M1 |
 | **M2.5** | **Sponsor-ready slice**: ad slots (billboards, LED screens, sponsored taxis and buses, fuel stations, banks, telecom kiosks, radio), campaign swapping, impression reports, 100 placeholder billboard designs, a sponsor showcase (see `SPONSORSHIP.md`) | Apr–May 2027 | M2 |
 | **M3** | Public demo: Steam page, trailer, festival submissions, Windows build | May–Jun 2027 | M2 |
-| **M4** | Living city: traffic, taxis, buses, motos, pedestrians with routines, weather, police, city events | H2 2027 | M2 |
+| **M4** | **Authentic Kinshasa living city** (see `LIVING_CITY.md`): Congolese taxis, esprit de mort minibuses, buses, trucks, embouteillages and rush hours, traffic police, vendors, pedestrians with routines, weather, city events, a different life in each of the 24 communes | H2 2027 | M2 |
+| **M4.5** | **Multilingual Voice Engine**: Lingala first with natural French mixing; EN/FR/Lingala subtitles; many voices (not only yours); offline-cached generated lines; automatic lip sync; context conversations | starts now (research), H2 2027 | M2 |
+| **M4.6** | **Complete motorcycle system**: wewa moto-taxi job, passengers, buy / customize / refuel / repair, real moto physics and rider animations, NPC wewa in all 24 communes, sponsor-ready delivery motos | H2 2027 | M4 |
 | **M5** | RPG layer: phone, money, jobs, businesses, property, clothing stores, garages, interiors, activities; story chapters 1–2 | H2 2027 – H1 2028 | M4 |
 | **M6** | The full 4,250 km² content-complete, then the whole province (9,965 km²) | 2028 | M4 |
 | **M7** | **Steam Early Access** (Windows + Mac) | 2028 | M3, M5 |
@@ -164,10 +166,35 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 
 **Acceptance**
 - 200 active vehicles and 300 pedestrians around you at 60 FPS
+- **Never an empty city:** a minimum density per commune (from `LIVING_CITY.md`) holds at every quality setting
+- Kinois reviewers confirm the vehicles, liveries, sounds and street talk feel like Kinshasa (research first, then modeling)
 - 30 minutes of traffic without gridlock
 - Weather changes without hitches
 
 **Cost:** $0–100 for vehicle models (ask first).
+
+### M4.5 — Multilingual Voice Engine (permanent requirement)
+**Contents:** `LIVING_CITY.md` §3. First steps:
+- test the free Lingala TTS models (download asked first)
+- confirm Google Cloud's Lingala voice
+- make a blind listening test with 3–5 Kinois
+- build the dialogue table and the offline generator
+
+**Acceptance**
+- 500 cached street lines in Lingala/French, across at least 8 distinct voices (male, female, elderly, police...)
+- Kinois raters score pronunciation and naturalness ≥ 3.5 / 5
+- Lip sync works on generated audio
+- Subtitles in 3 languages
+- $0 recurring cost per player
+
+**Cost:** $0 for free models. Paid TTS or Kinois voice actors only with your approval.
+
+### M4.6 — Motorcycle system (permanent requirement)
+**Contents:** `LIVING_CITY.md` §4, after research of real Kinshasa motos and the 2026 wewa rules.
+
+**Acceptance:** `LIVING_CITY.md` §4.
+
+**Cost:** $0 with our own models. A bought moto model only with your approval.
 
 ### M5 — RPG layer, activities and story (old phases 3, 4, 9)
 **Contents**

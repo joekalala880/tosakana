@@ -1,0 +1,116 @@
+{
+ "campaign": "exclusive_kin_mobile",
+ "real_brands": false,
+ "note": "demo of a founding-partner package: one made-up brand in every slot (pictures reused from placeholder/)",
+ "slot_types": [
+  "billboard",
+  "screen"
+ ],
+ "creatives": [
+  {
+   "id": "ad_000",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "river",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_000.jpg"
+  },
+  {
+   "id": "ad_016",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Sango ya sika, na téléphone na yo",
+   "line2": "Internet rapide partout à Kin",
+   "motif": "sun",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_016.jpg"
+  },
+  {
+   "id": "ad_032",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Kin mobile, Kin ya biso",
+   "line2": "Le réseau de Kinshasa",
+   "motif": "pirogue",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_032.jpg"
+  },
+  {
+   "id": "ad_048",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "skyline",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_048.jpg"
+  },
+  {
+   "id": "ad_064",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Sango ya sika, na téléphone na yo",
+   "line2": "Internet rapide partout à Kin",
+   "motif": "wax",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_064.jpg"
+  },
+  {
+   "id": "ad_080",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Kin mobile, Kin ya biso",
+   "line2": "Le réseau de Kinshasa",
+   "motif": "stripes",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_080.jpg"
+  },
+  {
+   "id": "ad_096",
+   "brand": "KIN MOBILE",
+   "category": "telecom",
+   "lingala": "Allo? Bolingo!",
+   "line2": "Appelle la famille pour moins cher",
+   "motif": "circles",
+   "colors": [
+    "#d62828",
+    "#fcbf49",
+    "#ffffff"
+   ],
+   "placeholder": true,
+   "file": "../placeholder/ad_096.jpg"
+  }
+ ]
+}
