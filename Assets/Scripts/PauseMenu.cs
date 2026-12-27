@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -49,6 +50,7 @@ public class PauseMenu : MonoBehaviour
 
 	void Start()
 	{
+		AddSubtitleRow();
 		resumeButton.onClick.AddListener(Close);
 		saveButton.onClick.AddListener(() => ShowSlots(true));
 		loadButton.onClick.AddListener(() => ShowSlots(false));
@@ -80,7 +82,7 @@ public class PauseMenu : MonoBehaviour
 			if (autosaveTimer > autosaveMinutes * 60f) AutoSave();
 		}
 
-		if (!Input.GetKeyDown(KeyCode.Escape) || EscUsedFrame == Time.frameCount) return;
+		if (!Input.GetKeyDown(KeyCode.Escape) || EscUsedFrame == Time.frameCount || BigMap.AppSwitchKeys()) return;
 		if ((BigMap.Instance != null && BigMap.Instance.IsOpen) || CityView.IsOpenNow) return;
 		if (!IsOpen) Open();
 		else if (Page != "main") Show("main");
@@ -187,6 +189,7 @@ public class PauseMenu : MonoBehaviour
 			case 2: GameSettings.Voices = Step(GameSettings.Voices, dir * 0.1f, 0f, 1f); break;
 			case 3: GameSettings.Mouse = Step(GameSettings.Mouse, dir * 0.1f, 0.3f, 2.5f); break;
 			case 4: GameSettings.InvertY = !GameSettings.InvertY; break;
+			case 6: GameSettings.Subtitles = (GameSettings.Subtitles + dir + GameSettings.SubtitleNames.Length) % GameSettings.SubtitleNames.Length; break;
 			case 5:
 				int q = GameSettings.Quality < 0 ? 2 : GameSettings.Quality;
 				GameSettings.Quality = Mathf.Clamp(q + dir, 0, GameSettings.QualityNames.Length - 1);
@@ -194,6 +197,34 @@ public class PauseMenu : MonoBehaviour
 				break;
 		}
 		RefreshSettings();
+	}
+
+	// Version 19: a 7th settings row, "Subtitles", made from the Graphics row (so older menus get it without a rebuild);
+	// the rows are packed 80 px apart instead of 90 so the page keeps the same size.
+	void AddSubtitleRow()
+	{
+		if (settingValues == null || settingValues.Length != 6 || settingMinus.Length != 6 || settingPlus.Length != 6) return;
+		Transform page = settingValues[5].transform.parent;
+		Text name5 = null;
+		foreach (Text t in page.GetComponentsInChildren<Text>(true))
+			if (t.name == "Setting Name" && Mathf.Abs(((RectTransform)t.transform).anchoredPosition.y - ((RectTransform)settingValues[5].transform).anchoredPosition.y) < 1f) name5 = t;
+		if (name5 == null) return;
+		RectTransform Copy(Component c) { RectTransform r = (RectTransform)Instantiate(c.gameObject, page).transform; r.anchoredPosition += new Vector2(0, -90f); return r; }
+		Text name6 = Copy(name5).GetComponent<Text>(); name6.text = "Subtitles";
+		Text value6 = Copy(settingValues[5]).GetComponent<Text>();
+		Button minus6 = Copy(settingMinus[5]).GetComponent<Button>(), plus6 = Copy(settingPlus[5]).GetComponent<Button>();
+		minus6.onClick.RemoveAllListeners(); plus6.onClick.RemoveAllListeners();
+		settingValues = new List<Text>(settingValues) { value6 }.ToArray();
+		settingMinus = new List<Button>(settingMinus) { minus6 }.ToArray();
+		settingPlus = new List<Button>(settingPlus) { plus6 }.ToArray();
+		float top = ((RectTransform)settingValues[0].transform).anchoredPosition.y;
+		foreach (Transform c in page)
+		{
+			RectTransform r = c as RectTransform;
+			if (r == null || !(c.name == "Setting Name" || c.name == "Setting Value" || c.name == "Minus" || c.name == "Plus")) continue;
+			int row = Mathf.RoundToInt((top - r.anchoredPosition.y) / 90f);
+			r.anchoredPosition = new Vector2(r.anchoredPosition.x, top - row * 80f);
+		}
 	}
 
 	static float Step(float v, float d, float min, float max) { return Mathf.Clamp(Mathf.Round((v + d) * 10f) / 10f, min, max); }
@@ -207,6 +238,7 @@ public class PauseMenu : MonoBehaviour
 		settingValues[3].text = GameSettings.Mouse.ToString("0.0") + "×";
 		settingValues[4].text = GameSettings.InvertY ? "On" : "Off";
 		settingValues[5].text = GameSettings.Quality < 0 ? "Default" : GameSettings.QualityNames[GameSettings.Quality];
+		if (settingValues.Length > 6) settingValues[6].text = GameSettings.SubtitleNames[GameSettings.Subtitles];
 	}
 
 	public void BackToTitle()

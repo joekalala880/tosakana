@@ -60,6 +60,7 @@ public class GombeGame : MonoBehaviour
 		if (marker != null) marker.gameObject.SetActive(false);
 		if (mapDot != null) mapDot.gameObject.SetActive(false);
 		if (bigText != null) bigText.text = "";
+		if (GombeMenu.Instance == null) gameObject.AddComponent<GombeMenu>();   // Esc: pause + settings (Version 19b)
 		if (!Application.isBatchMode) LoadGame();   // continue where you were
 	}
 
@@ -130,7 +131,19 @@ public class GombeGame : MonoBehaviour
 			d.y = 0;
 			if (d.magnitude < 9f && (!play.InCar || Mathf.Abs(play.car.Speed) < 4f))
 			{
-				if (stage == 1) { stage = 2; timeLeft = TimeFor(placeSpots[From], placeSpots[To]); Big("PICKED UP", Jobs[job][0], new Color(1f, 0.85f, 0.2f)); }
+				if (stage == 1)
+				{
+					stage = 2; timeLeft = TimeFor(placeSpots[From], placeSpots[To]);
+					if (FareVehicle && Jobs[job][0] == "a passenger")
+					{
+						haggle = Haggle[Random.Range(0, Haggle.Length)];
+						Transform p = play.car.transform.Find("Lean/Passenger") ?? play.car.transform.Find("Body/Passenger") ?? FindChild(play.car.transform, "Passenger");
+						passenger = p != null ? p.gameObject : null;
+						if (passenger != null) passenger.SetActive(true);
+						Big(fareIsWewa ? "WEWA!" : "TAXI!", "\"" + string.Format(haggle[0], placeNames[To]) + "\"  —  \"" + haggle[1] + "\"  —  \"" + haggle[2] + "\"", new Color(1f, 0.85f, 0.2f));
+					}
+					else Big("PICKED UP", Jobs[job][0], new Color(1f, 0.85f, 0.2f));
+				}
 				else EndJob(true);
 				return;
 			}
@@ -147,6 +160,28 @@ public class GombeGame : MonoBehaviour
 		mapCam.transform.SetPositionAndRotation(new Vector3(f.position.x, 400f, f.position.z), Quaternion.Euler(90f, f.eulerAngles.y, 0f));
 		if (mapArrow != null) mapArrow.localEulerAngles = Vector3.zero;   // the map turns with you, so you always point up
 	}
+
+	// Version 20: driving a taxi jaune or a wewa = passenger fares, with a passenger you can see and a price to agree
+	// (taxis and wewas are the vehicles with a passenger seat, also when you take one from the traffic)
+	CarController fareChecked; bool fareSeat;
+	public bool FareVehicle
+	{
+		get
+		{
+			if (play == null || !play.InCar || play.car == null) return false;
+			if (fareChecked != play.car) { fareChecked = play.car; fareSeat = FindChild(play.car.transform, "Passenger") != null; }
+			return fareSeat;
+		}
+	}
+	bool fareIsWewa;
+	static readonly string[][] Haggle =
+	{   // the passenger asks, the driver answers, the passenger closes (Lingala + French, to review by Kinois)
+		new[] { "{0}, ntalo boni?", "Mille cinq cents.", "Eh! Mille, tokende." },
+		new[] { "Chauffeur, okokende {0}?", "Eh, kota. Deux mille.", "Kitisa moke... mille cinq cents." },
+		new[] { "Tokende {0}, nazali pressé!", "Mille cinq cents, pas moins.", "Bon, tokende!" },
+	};
+	string[] haggle;
+	GameObject passenger;
 
 	public void StartJob(Vector3 from)
 	{
@@ -170,6 +205,7 @@ public class GombeGame : MonoBehaviour
 		From = a;
 		To = b;
 		job = Random.Range(0, Jobs.Length);
+		if (FareVehicle) { do job = Random.Range(0, Jobs.Length); while (Jobs[job][0] != "a passenger"); fareIsWewa = play.car.GetComponent<MotoLean>() != null; }
 		stage = 1;
 		if (marker != null) marker.gameObject.SetActive(true);
 		if (mapDot != null) mapDot.gameObject.SetActive(true);
@@ -177,7 +213,13 @@ public class GombeGame : MonoBehaviour
 	}
 
 	float TimeFor(Vector3 a, Vector3 b) { return 25f + Vector3.Distance(a, b) * 1.4f / 11f; }   // about 40 km/h on the roads, with turns
-	public int Pay { get { return 150 + Mathf.RoundToInt(Vector3.Distance(placeSpots[From], placeSpots[To]) * 0.35f / 10f) * 10; } }
+	public int Pay { get { int p = 150 + Mathf.RoundToInt(Vector3.Distance(placeSpots[From], placeSpots[To]) * 0.35f / 10f) * 10; return FareVehicle && fareIsWewa ? Mathf.RoundToInt(p * 0.6f / 10f) * 10 : p; } }   // a wewa is cheaper than a taxi
+
+	static Transform FindChild(Transform t, string name)
+	{
+		foreach (Transform c in t.GetComponentsInChildren<Transform>(true)) if (c.name == name) return c;
+		return null;
+	}
 
 	void EndJob(bool ok)
 	{
@@ -189,6 +231,7 @@ public class GombeGame : MonoBehaviour
 			Big("JOB DONE  +$" + Pay, "Matondo! " + Jobs[job][1], new Color(0.3f, 1f, 0.45f));
 		}
 		else Big("TOO LATE", "No money this time", new Color(1f, 0.35f, 0.25f));
+		if (passenger != null) { passenger.SetActive(false); passenger = null; }
 		stage = 0;
 		nextJobTimer = 5f;
 		if (marker != null) marker.gameObject.SetActive(false);

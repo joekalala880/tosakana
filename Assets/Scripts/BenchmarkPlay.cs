@@ -16,7 +16,26 @@ public class BenchmarkPlay : MonoBehaviour
 
 	public bool InCar { get; private set; }
 	public static BenchmarkPlay Instance { get; private set; }
-	void Awake() { Instance = this; }
+
+	// V20: your own car is the professional yellow taxi (Fab model) when it is in the build; the scene's old car goes away.
+	// Its extra parts (radio, sounds...) are added to the new car, so everything that used the old car still works.
+	void Awake()
+	{
+		Instance = this;
+		if (car == null || !VehicleFactory.HasModel(VehicleFactory.Kind.TaxiJaune)) return;
+		CarController old = car;
+		CarController nc = VehicleFactory.Build(VehicleFactory.Kind.TaxiJaune, old.transform.position, old.transform.eulerAngles.y, 7);
+		nc.name = old.name;
+		foreach (MonoBehaviour mb in old.GetComponents<MonoBehaviour>())
+		{
+			System.Type ty = mb.GetType();
+			if (ty == typeof(CarController) || nc.GetComponent(ty) != null) continue;
+			nc.gameObject.AddComponent(ty);
+		}
+		old.gameObject.SetActive(false); Destroy(old.gameObject);
+		car = nc;
+		Debug.Log("TOSAKANA-CAR V20: your car is the professional taxi model");
+	}
 
 	void Start()
 	{
@@ -25,13 +44,17 @@ public class BenchmarkPlay : MonoBehaviour
 		rig.titleMode = false;
 		rig.SetTarget(player.transform, false);
 		rig.SetYaw(player.transform.eulerAngles.y);
+		// V20: the corner label shows the real build (set by TosakanaBuild), not the text saved in the scene
+		foreach (UnityEngine.UI.Text t in FindObjectsOfType<UnityEngine.UI.Text>(true))
+			if (t.name == "Credit") t.text = "TOSAKANA  ·  " + Application.version + "  ·  Gombe, Kinshasa  ·  map data © OpenStreetMap contributors";
 	}
 
 	void Update()
 	{
+		if (GombeMenu.IsOpenNow) return;   // the game is stopped: keys and clicks belong to the menu
 		if (Input.GetKeyDown(KeyCode.E)) ToggleCar();
 		if (Input.GetKeyDown(KeyCode.C)) aerial = !aerial;
-		if (Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
+		if (GombeMenu.Instance == null && Input.GetKeyDown(KeyCode.Escape)) { Cursor.lockState = CursorLockMode.None; Cursor.visible = true; }
 		else if (Input.GetMouseButtonDown(0)) { Cursor.lockState = CursorLockMode.Locked; Cursor.visible = false; }
 
 		if (InCar && !Application.isBatchMode)   // (the picture-taking check drives by itself)
@@ -64,7 +87,7 @@ public class BenchmarkPlay : MonoBehaviour
 				// not next to your own car: take a car from the traffic (Version 17)
 				GombeLife life = FindObjectOfType<GombeLife>();
 				CarController stolen = life != null ? life.TakeCarNear(player.transform.position, 5f) : null;
-				if (stolen == null) return;
+				if (stolen == null) { Debug.Log("TOSAKANA-CAR could not get in: you are " + Vector3.Distance(player.transform.position, car.transform.position).ToString("0.0") + " m from the car and no traffic car is near"); return; }
 				car = stolen;
 			}
 			InCar = true;
@@ -76,6 +99,8 @@ public class BenchmarkPlay : MonoBehaviour
 		else
 		{
 			InCar = false;
+			// Version 19c: who made you get out (the runway test lost the player between vehicles); one line per exit
+			var caller = new System.Diagnostics.StackTrace(1, false).GetFrame(0); Debug.Log("TOSAKANA-CAR got out (called by " + (caller != null && caller.GetMethod() != null ? caller.GetMethod().DeclaringType?.Name + "." + caller.GetMethod().Name : "?") + ")");
 			car.testThrottle = 0;
 			car.testSteer = 0;
 			car.testBrake = true;

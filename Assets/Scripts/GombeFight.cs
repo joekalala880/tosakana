@@ -38,6 +38,7 @@ public class GombeFight : MonoBehaviour
 
 	void Update()
 	{
+		if (GombeMenu.IsOpenNow) return;   // paused
 		if (play == null || play.InCar) { move = Body.Move.None; Blocking = false; ShowHealth(); return; }
 		float dt = Time.deltaTime;
 		comboTimer -= dt;

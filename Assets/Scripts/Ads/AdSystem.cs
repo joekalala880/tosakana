@@ -14,7 +14,7 @@ using UnityEngine.Rendering;
 //   * A campaign is a folder StreamingAssets/Ads/<campaign>/ with campaign.json and the pictures. Swapping a campaign
 //     changes every slot at once, with no new build: -adCampaign <name>, or F7 in the game to go to the next one.
 //   * Impressions are measured per slot and per creative: seconds in view, share of the screen, closest distance,
-//     day or night. F8 (and quitting) writes Downloads/Tosakana_Files/ad_report.txt. Totals only, no personal data.
+//     day or night. F8 (and quitting) writes ad_report.txt in the game's data folder (DevFiles). Totals only, no personal data.
 // All brands shipped with the game are made up ("placeholder"). Real brands only with a written license.
 // Performance: boards are pooled (never created and destroyed while you move), share 1 mesh and 1 frame material,
 // pictures load off the main thread (UnityWebRequestTexture) and at most `maxPictures` stay in memory.
@@ -79,6 +79,8 @@ public class AdSystem : MonoBehaviour
 		frameMat.SetFloat("_Smoothness", 0.3f);
 		boardMesh = MakeFrame(false); screenMesh = MakeFrame(true); faceMesh = MakeFace();
 		LoadCampaign(Campaign);
+		string vc = Arg("-adVehicleCampaign", null);
+		if (vc != null && campaigns.Contains(vc) && vc != Campaign) SetVehicleCampaign(vc);
 		LoadPremium();
 		Debug.Log("TOSAKANA-ADS campaign " + Campaign + " (" + creatives.Count + " creatives), campaigns: " + string.Join(", ", campaigns) + ", premium slots " + premium.Count);
 	}
@@ -86,19 +88,168 @@ public class AdSystem : MonoBehaviour
 	// ---------- campaigns ----------
 	void LoadCampaign(string name)
 	{
-		foreach (Creative c in creatives) if (c.mat != null) { Destroy(c.mat.GetTexture(BaseMap)); Destroy(c.mat); }
-		creatives = new List<Creative>();
-		PicturesLoaded = 0;
+		Unload(creatives);
+		creatives = ReadCampaign(name);
+		if (VehicleCampaign == null) vehicleCreatives = creatives;   // vehicles follow the board campaign unless given their own
+		foreach (Slot s in active) if (s.board != null) s.board.creative = -1;   // re-dress every board
+		foreach (Panel p in panels) p.creative = -1;
+	}
+
+	List<Creative> ReadCampaign(string name)
+	{
+		List<Creative> list = new List<Creative>();
 		string dir = Path.Combine(adsDir, name), json = Path.Combine(dir, "campaign.json");
-		if (!File.Exists(json)) return;
+		if (!File.Exists(json)) return list;
 		CampaignFile f = JsonUtility.FromJson<CampaignFile>(File.ReadAllText(json));
-		if (f == null || f.creatives == null) return;
+		if (f == null || f.creatives == null) return list;
 		foreach (CreativeFile c in f.creatives)
 		{
 			string file = Path.Combine(dir, string.IsNullOrEmpty(c.file) ? c.id + ".jpg" : c.file);
-			if (File.Exists(file)) creatives.Add(new Creative { id = c.id, brand = c.brand, category = c.category, file = file });
+			if (File.Exists(file)) list.Add(new Creative { id = c.id, brand = c.brand, category = c.category, file = file });
 		}
-		foreach (Slot s in active) if (s.board != null) s.board.creative = -1;   // re-dress every board
+		return list;
+	}
+
+	void Unload(List<Creative> list)
+	{
+		if (list == null) return;
+		foreach (Creative c in list) if (c.mat != null) { Destroy(c.mat.GetTexture(BaseMap)); Destroy(c.mat); c.mat = null; PicturesLoaded--; }
+		if (PicturesLoaded < 0) PicturesLoaded = 0;
+	}
+
+	// ---------- vehicle ads (Version 19): bus side panels, taxi roof signs, delivery boxes ----------
+	// Every vehicle part named "Ad Slot..." gets a picture face. They are dressed apart from the billboards and can run
+	// their own campaign (-adVehicleCampaign <folder>, or F6 to switch), so a sponsor can buy only the buses, say.
+	public class Panel { public Renderer r; public int seed; public int creative = -1; public float seconds; public int views; public bool seen; }
+	static readonly List<Panel> panels = new List<Panel>();
+	List<Creative> vehicleCreatives = new List<Creative>();
+	public string VehicleCampaign { get; private set; }
+	public static int PanelCount { get { return panels.Count; } }
+	static readonly int BaseMapST = Shader.PropertyToID("_BaseMap_ST");
+	MaterialPropertyBlock panelBlock;
+
+	public static void RegisterVehicle(GameObject vehicle, int seed)
+	{
+		List<Transform> found = new List<Transform>();
+		foreach (Transform t in vehicle.GetComponentsInChildren<Transform>(true))
+			if (t.name.StartsWith("Ad Slot") && t.name != "Ad Slot Face") found.Add(t);
+		int k = 0;
+		foreach (Transform slot in found)
+		{
+			float x = slot.localPosition.x;
+			if (Mathf.Abs(x) < 0.05f) { AddFace(slot, -1f, seed * 7 + k++); AddFace(slot, 1f, seed * 7 + k++); }   // a roof sign: both sides
+			else AddFace(slot, Mathf.Sign(x), seed * 7 + k++);                                                     // a side panel: the outer face
+		}
+	}
+
+	static void AddFace(Transform slot, float side, int seed)
+	{
+		// a quad, not the cube's own face: a cube side shows the picture mirrored on one side of the vehicle
+		GameObject q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+		UnityEngine.Object.DestroyImmediate(q.GetComponent<Collider>());
+		q.name = "Ad Slot Face"; q.layer = slot.gameObject.layer;
+		q.transform.SetParent(slot.parent, false);
+		q.transform.localPosition = slot.localPosition + slot.localRotation * new Vector3(side * (slot.localScale.x * 0.5f + 0.004f), 0, 0);
+		q.transform.localRotation = slot.localRotation * Quaternion.LookRotation(new Vector3(-side, 0, 0));
+		q.transform.localScale = new Vector3(slot.localScale.z, slot.localScale.y, 1f);
+		MeshRenderer mr = q.GetComponent<MeshRenderer>();
+		mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+		mr.enabled = false;   // white panel until a picture is ready
+		panels.Add(new Panel { r = mr, seed = seed & 0x7fffffff });
+	}
+
+	// For the tests: does every ad face on this vehicle show the picture it was given, from the campaign the vehicles run now?
+	public string CheckVehicle(GameObject vehicle, int expectedFaces, out bool ok)
+	{
+		int faces = 0, right = 0; string wrong = "", ids = "";
+		foreach (Panel p in panels)
+		{
+			if (p.r == null || !p.r.transform.IsChildOf(vehicle.transform)) continue;
+			faces++;
+			Creative c = vehicleCreatives.Count > 0 ? vehicleCreatives[p.seed % vehicleCreatives.Count] : null;
+			Vector3 outward = p.r.transform.position - vehicle.transform.position; outward -= vehicle.transform.up * Vector3.Dot(outward, vehicle.transform.up) + vehicle.transform.forward * Vector3.Dot(outward, vehicle.transform.forward);
+			if (c == null) wrong += " no-creative";
+			else if (!p.r.enabled || !p.r.gameObject.activeInHierarchy) wrong += " hidden:" + c.id;
+			else if (c.mat == null || p.r.sharedMaterial != c.mat || c.mat.GetTexture(BaseMap) == null) wrong += " wrong-picture:" + c.id;
+			else if (Vector3.Dot(-p.r.transform.forward, outward) <= 0f) wrong += " faces-inward:" + c.id;
+			else { right++; ids += " " + c.id; }
+		}
+		ok = faces == expectedFaces && right == faces;
+		return string.Format("{0} of {1} faces right (expected {2}), campaign {3}:{4}{5}", right, faces, expectedFaces, VehicleCampaign ?? Campaign, ids, wrong);
+	}
+
+	// All vehicles near the camera, the traffic too: how many faces show their picture
+	public string CheckTraffic(out bool ok)
+	{
+		int near = 0, right = 0;
+		Vector3 eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+		foreach (Panel p in panels)
+		{
+			if (p.r == null || !p.r.gameObject.activeInHierarchy || (p.r.transform.position - eye).sqrMagnitude > radius * radius * 0.64f || vehicleCreatives.Count == 0) continue;
+			near++;
+			Creative c = vehicleCreatives[p.seed % vehicleCreatives.Count];
+			if (p.r.enabled && c.mat != null && p.r.sharedMaterial == c.mat && c.mat.GetTexture(BaseMap) != null) right++;
+		}
+		ok = right >= near * 0.9f;   // (a few may just have come near and still be loading)
+		return right + " of " + near + " ad faces near the camera show their own picture";
+	}
+
+	public void NextVehicleCampaign()
+	{
+		if (campaigns.Count < 1) return;
+		string now = VehicleCampaign ?? Campaign;
+		string next = campaigns[(campaigns.IndexOf(now) + 1) % campaigns.Count];
+		SetVehicleCampaign(next == Campaign ? null : next);
+	}
+
+	void SetVehicleCampaign(string name)
+	{
+		if (vehicleCreatives != creatives) Unload(vehicleCreatives);
+		VehicleCampaign = name;
+		vehicleCreatives = name == null ? creatives : ReadCampaign(name);
+		foreach (Panel p in panels) p.creative = -1;
+		Debug.Log("TOSAKANA-ADS vehicle campaign now " + (name ?? Campaign + " (same as the boards)") + " (" + vehicleCreatives.Count + " creatives)");
+	}
+
+	void DressPanels()
+	{
+		if (vehicleCreatives.Count == 0) return;
+		if (panelBlock == null) panelBlock = new MaterialPropertyBlock();
+		Vector3 eye = Camera.main != null ? Camera.main.transform.position : Vector3.zero;
+		for (int i = panels.Count - 1; i >= 0; i--)
+		{
+			Panel p = panels[i];
+			if (p.r == null) { panels.RemoveAt(i); continue; }
+			if (!p.r.gameObject.activeInHierarchy || (p.r.transform.position - eye).sqrMagnitude > radius * radius) continue;
+			int want = p.seed % vehicleCreatives.Count;
+			if (p.creative == want) continue;
+			Creative c = vehicleCreatives[want];
+			c.lastUsed = Time.unscaledTime;
+			if (c.mat == null) { if (!c.loading) StartCoroutine(LoadPicture(c)); continue; }
+			p.r.sharedMaterial = c.mat;
+			// the pictures are 2.9 : 1; a long bus panel shows two copies side by side, a little cropped top and bottom
+			Vector3 sc = p.r.transform.localScale; float aspect = sc.x / Mathf.Max(0.01f, sc.y);
+			// (a square delivery box shows the middle of the picture)
+			Vector4 st;
+			if (aspect >= 2.9f) { float copies = Mathf.Max(1f, Mathf.Round(aspect / 2.9f)), keep = Mathf.Clamp01(2.9f * copies / aspect); st = new Vector4(copies, keep, 0, (1f - keep) * 0.5f); }
+			else { float part = aspect / 2.9f; st = new Vector4(part, 1f, (1f - part) * 0.5f, 0); }
+			p.r.GetPropertyBlock(panelBlock);
+			panelBlock.SetVector(BaseMapST, st);
+			p.r.SetPropertyBlock(panelBlock);
+			p.r.enabled = true; p.creative = want;
+		}
+	}
+
+	void MeasurePanels(float dt, Vector3 eye)
+	{
+		foreach (Panel p in panels)
+		{
+			bool now = p.r != null && p.r.enabled && p.r.isVisible && p.creative >= 0 && p.creative < vehicleCreatives.Count
+				&& (p.r.transform.position - eye).sqrMagnitude < 120f * 120f
+				&& Vector3.Dot(-p.r.transform.forward, eye - p.r.transform.position) > 0f;
+			if (now) { p.seconds += dt; vehicleCreatives[p.creative].seconds += dt; if (!p.seen) { p.views++; vehicleCreatives[p.creative].views++; } }
+			p.seen = now;
+		}
 	}
 
 	[Serializable] class CampaignFile { public string campaign; public bool real_brands; public CreativeFile[] creatives; }
@@ -191,11 +342,13 @@ public class AdSystem : MonoBehaviour
 		root.position = -FloatingOrigin.WorldOffset;
 		if (Input.GetKeyDown(KeyCode.F7)) NextCampaign();
 		if (Input.GetKeyDown(KeyCode.F8)) WriteReport();
+		if (Input.GetKeyDown(KeyCode.F6)) NextVehicleCampaign();
 		scanTimer -= Time.unscaledDeltaTime;
 		if (scanTimer <= 0f) { scanTimer = 0.5f; Scan(world); }
 		screenTimer += Time.deltaTime;
 		if (screenTimer >= screenSeconds) { screenTimer = 0; screenStep++; foreach (Slot s in active) if (s.premium && s.board != null) s.board.creative = -1; }
 		Dress();
+		DressPanels();
 		seenTimer -= Time.unscaledDeltaTime;
 		if (seenTimer <= 0f) { Measure(0.2f - seenTimer); seenTimer = 0.2f; }
 	}
@@ -300,6 +453,7 @@ public class AdSystem : MonoBehaviour
 				// about 1.9 MB of video memory per picture)
 				Texture2D tex = DownloadHandlerTexture.GetContent(req);
 				RenderTexture rt = new RenderTexture(1024, 352, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { useMipMap = true, autoGenerateMips = true, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp, name = "Ad " + c.id };
+				rt.wrapModeU = TextureWrapMode.Repeat;   // (long bus panels show two copies side by side)
 				rt.Create();
 				Graphics.Blit(tex, rt);
 				Destroy(tex);
@@ -316,13 +470,20 @@ public class AdSystem : MonoBehaviour
 	void ForgetOldest()
 	{
 		Creative old = null;
-		foreach (Creative c in creatives)
+		List<Creative> all = new List<Creative>(creatives);
+		if (vehicleCreatives != creatives) all.AddRange(vehicleCreatives);
+		foreach (Creative c in all)
 			if (c.mat != null && (old == null || c.lastUsed < old.lastUsed) && !InUse(c)) old = c;
 		if (old == null) return;
 		Destroy(old.mat.GetTexture(BaseMap)); Destroy(old.mat); old.mat = null; PicturesLoaded--;
 	}
 
-	bool InUse(Creative c) { foreach (Slot s in active) if (s.board != null && s.board.creative >= 0 && creatives[s.board.creative] == c) return true; return false; }
+	bool InUse(Creative c)
+	{
+		foreach (Slot s in active) if (s.board != null && s.board.creative >= 0 && creatives[s.board.creative] == c) return true;
+		foreach (Panel p in panels) if (p.r != null && p.creative >= 0 && p.creative < vehicleCreatives.Count && vehicleCreatives[p.creative] == c) return true;
+		return false;
+	}
 
 	// ---------- impressions ----------
 	readonly Plane[] planes = new Plane[6];
@@ -332,6 +493,7 @@ public class AdSystem : MonoBehaviour
 		GeometryUtility.CalculateFrustumPlanes(cam, planes);
 		bool night = DayNightIsNight();
 		Vector3 eye = cam.transform.position;
+		MeasurePanels(dt, eye);
 		int casts = 0;
 		foreach (Slot s in active)
 		{
@@ -380,6 +542,14 @@ public class AdSystem : MonoBehaviour
 		List<KeyValuePair<string, float[]>> rows = new List<KeyValuePair<string, float[]>>(brand);
 		rows.Sort((a, b) => b.Value[1].CompareTo(a.Value[1]));
 		foreach (var kv in rows) t.AppendLine(string.Format("  {0}: {1} views, {2:0.0} s", kv.Key, kv.Value[0], kv.Value[1]));
+		float vs = 0; int vseen = 0; foreach (Panel p in panels) if (p.seconds > 0) { vs += p.seconds; vseen++; }
+		t.AppendLine(string.Format("vehicle ads: campaign {0}, {1} panels on vehicles now, {2} seen, {3:0.0} s in view", VehicleCampaign ?? Campaign + " (same as boards)", panels.Count, vseen, vs));
+		if (vehicleCreatives != creatives)
+		{
+			Dictionary<string, float[]> vb = new Dictionary<string, float[]>();
+			foreach (Creative c in vehicleCreatives) { if (c.views == 0) continue; if (!vb.ContainsKey(c.brand)) vb[c.brand] = new float[2]; vb[c.brand][0] += c.views; vb[c.brand][1] += c.seconds; }
+			foreach (var kv in vb) t.AppendLine(string.Format("  vehicles, {0}: {1} views, {2:0.0} s", kv.Key, kv.Value[0], kv.Value[1]));
+		}
 		t.AppendLine("premium screens:");
 		foreach (Slot s in premium)
 			t.AppendLine(string.Format("  {0}: {1} views, {2:0.0} s, average screen share {3:0.0}%, closest {4}, at night {5:0.0} s", s.name, s.views, s.seconds, s.seconds > 0 ? 100f * s.coverageSum / s.seconds : 0, s.closest < 1e8f ? s.closest.ToString("0") + " m" : "-", s.nightSeconds));
@@ -388,7 +558,7 @@ public class AdSystem : MonoBehaviour
 
 	public void WriteReport()
 	{
-		string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+		string folder = DevFiles.Folder();   // (V20p: not Downloads: macOS privacy froze the game there)
 		Directory.CreateDirectory(folder);
 		string text = Report();
 		File.WriteAllText(Path.Combine(folder, "ad_report.txt"), text);

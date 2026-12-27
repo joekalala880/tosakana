@@ -1,0 +1,185 @@
+{
+ "note": "Version 20 voice cast. A voice is used in the game only when approved (Joel + Kinois listening test) AND license_ok (commercial rights in writing). The current model OmniVoice-Lingala is CC-BY-NC: license_ok must stay false for it.",
+ "voices": [
+  {
+   "id": "01_wewa_driver",
+   "gender": "male",
+   "age": "young adult",
+   "role": "wewa",
+   "design": "male, young adult, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "02_market_customer",
+   "gender": "female",
+   "age": "middle-aged",
+   "role": "wewa",
+   "design": "female, middle-aged, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "03_taxi_chargeur",
+   "gender": "male",
+   "age": "teenager",
+   "role": "taxi",
+   "design": "male, teenager, high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "04_bus_driver",
+   "gender": "male",
+   "age": "elderly",
+   "role": "bus",
+   "design": "male, elderly, low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "05_police_officer",
+   "gender": "male",
+   "age": "middle-aged",
+   "role": "police",
+   "design": "male, middle-aged, very low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "06_market_vendor",
+   "gender": "female",
+   "age": "middle-aged",
+   "role": "vendor",
+   "design": "female, middle-aged, high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "07_young_woman_friend",
+   "gender": "female",
+   "age": "young adult",
+   "role": "street",
+   "design": "female, young adult, high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "08_grandmother",
+   "gender": "female",
+   "age": "elderly",
+   "role": "street",
+   "design": "female, elderly, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "09_child",
+   "gender": "female",
+   "age": "child",
+   "role": "street",
+   "design": "female, child, very high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "10_taxi_driver_jam",
+   "gender": "male",
+   "age": "young adult",
+   "role": "taxi",
+   "design": "male, young adult, low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "11_radio_presenter",
+   "gender": "male",
+   "age": "middle-aged",
+   "role": "radio",
+   "design": "male, middle-aged, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "12_football_commentator",
+   "gender": "male",
+   "age": "young adult",
+   "role": "radio",
+   "design": "male, young adult, high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "13_ad_announcer",
+   "gender": "female",
+   "age": "young adult",
+   "role": "radio",
+   "design": "female, young adult, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "14_church_mother",
+   "gender": "female",
+   "age": "elderly",
+   "role": "church",
+   "design": "female, elderly, low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "15_tired_worker",
+   "gender": "male",
+   "age": "middle-aged",
+   "role": "street",
+   "design": "male, middle-aged, low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "16_car_wash_boy",
+   "gender": "male",
+   "age": "teenager",
+   "role": "street",
+   "design": "male, teenager, moderate pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "17_scared_young_man",
+   "gender": "male",
+   "age": "young adult",
+   "role": "street",
+   "design": "male, young adult, very high pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "18_angry_girlfriend",
+   "gender": "female",
+   "age": "young adult",
+   "role": "story",
+   "design": "female, young adult, low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "19_old_mentor",
+   "gender": "male",
+   "age": "elderly",
+   "role": "story",
+   "design": "male, elderly, very low pitch",
+   "approved": false,
+   "license_ok": false
+  },
+  {
+   "id": "20_whispering_fixer",
+   "gender": "male",
+   "age": "middle-aged",
+   "role": "story",
+   "design": "male, middle-aged, low pitch, whisper",
+   "approved": false,
+   "license_ok": false
+  }
+ ]
+}

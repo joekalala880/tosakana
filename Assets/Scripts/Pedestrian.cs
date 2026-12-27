@@ -78,7 +78,7 @@ public class Pedestrian : MonoBehaviour
 
 	void Awake()
 	{
-		body = GetComponent<Body>();
+		body = GetComponent<Body>(); groundSlot = Random.Range(0, 4);
 		Health = maxHealth;
 	}
 
@@ -141,6 +141,24 @@ public class Pedestrian : MonoBehaviour
 		float sx = (k == 1 || k == 2) ? 1f : -1f;
 		float sz = k >= 2 ? 1f : -1f;
 		return c + new Vector3(sx * sidewalkOffset, 0, sz * sidewalkOffset);
+	}
+
+	// V20: stand on the real ground (sidewalk, curb, street, slope), not at one fixed height. Looked up every 4th frame
+	// (spread over the crowd), and the height follows smoothly: one step up a curb, never a jump.
+	float groundY = float.NaN; int groundSlot;
+	void LateUpdate()
+	{
+		if (manager == null || IsDown || Vector3.Dot(transform.up, Vector3.up) < 0.8f) return;
+		if (float.IsNaN(groundY) || (Time.frameCount + groundSlot) % 4 == 0)
+		{
+			float g;
+			if (MetaHumanCast.GroundOf(transform.position - Vector3.up * 0.06f, out g))
+				groundY = float.IsNaN(groundY) ? g : Mathf.MoveTowards(groundY, g, 0.4f);
+		}
+		if (float.IsNaN(groundY)) return;
+		Vector3 p = transform.position;
+		float want = groundY + 0.06f;
+		if (Mathf.Abs(p.y - want) > 0.001f) { p.y = Mathf.MoveTowards(p.y, want, Time.deltaTime * 2f + (Mathf.Abs(p.y - want) > 1f ? 99f : 0f)); transform.position = p; }
 	}
 
 	void Update()

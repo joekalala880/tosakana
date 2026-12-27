@@ -1,0 +1,39 @@
+conv	place	line	speaker	text (Lingala / French, as spoken)	English subtitle	emotion	gesture	status
+greet_1	any street	1	man A	Mbote ndeko! Sango nini?	Hello brother! What's new?	happy	wave, handshake	DRAFT - needs a Kinois check
+greet_1	any street	2	man B	Sango te, eloko te. Bino?	Nothing new, all fine. You?	calm	handshake, shoulder touch	DRAFT - needs a Kinois check
+greet_1	any street	3	man A	Tozali malamu, Nzambe azali.	We're fine, God is there.	calm	nod	DRAFT - needs a Kinois check
+market_1	market	1	vendor woman	Mama, yaka! Ba tomate ya sika, tala!	Mama, come! Fresh tomatoes, look!	happy	beckon, point at goods	DRAFT - needs a Kinois check
+market_1	market	2	customer woman	Ntalo boni?	How much?	calm	point	DRAFT - needs a Kinois check
+market_1	market	3	vendor woman	Mille cinq cents.	One thousand five hundred.	calm	show fingers	DRAFT - needs a Kinois check
+market_1	market	4	customer woman	Eh! Ezali ntalo makasi. Mille.	Eh! That's too expensive. One thousand.	angry	hands up	DRAFT - needs a Kinois check
+market_1	market	5	vendor woman	Mama, okoboma ngai! Mille deux cents, final.	Mama, you're killing me! Twelve hundred, final.	angry	hand on chest	DRAFT - needs a Kinois check
+market_1	market	6	customer woman	Pesa, pesa. Tika nazwa.	Give it, give it. Let me take it.	happy	reach, pay	DRAFT - needs a Kinois check
+taxi_1	taxi stop	1	chargeur	Victoire! Victoire! Matonge! Bato misato, tokende!	Victoire! Victoire! Matonge! Three people and we go!	happy	slap the roof, point	DRAFT - needs a Kinois check
+taxi_1	taxi stop	2	passenger woman	Ezali boni tii Victoire?	How much to Victoire?	calm	lean to window	DRAFT - needs a Kinois check
+taxi_1	taxi stop	3	chargeur	Mille cinq cents.	Fifteen hundred.	calm	show fingers	DRAFT - needs a Kinois check
+taxi_1	taxi stop	4	passenger woman	Lobi ezalaki mille!	Yesterday it was a thousand!	angry	hands up	DRAFT - needs a Kinois check
+taxi_1	taxi stop	5	driver	Essence emati, ndeko. Kota, kota!	Fuel went up, sister. Get in, get in!	calm	wave inside	DRAFT - needs a Kinois check
+bus_1	inside a bus	1	receveur	Mbongo, mbongo! Bato ya Matete, bobongisa mbongo!	Money, money! Matete people, get your money ready!	happy	hold out hand	DRAFT - needs a Kinois check
+bus_1	inside a bus	2	passenger man	Receveur, arrêt awa! Nakita awa!	Conductor, stop here! I'm getting off here!	angry	knock on the side	DRAFT - needs a Kinois check
+bus_1	inside a bus	3	receveur	Malembe, malembe... Chauffeur, arrêt!	Easy, easy... Driver, stop!	calm	bang twice on the roof	DRAFT - needs a Kinois check
+wewa_1	wewa stand	1	rider	Wewa! Ozali kokende wapi?	Wewa! Where are you going?	happy	rev the engine	DRAFT - needs a Kinois check
+wewa_1	wewa stand	2	customer man	Rond-point Victoire. Ezali boni?	Rond-point Victoire. How much?	calm	point down the road	DRAFT - needs a Kinois check
+wewa_1	wewa stand	3	rider	Mille. Mata, tokende!	A thousand. Climb on, let's go!	happy	pat the seat	DRAFT - needs a Kinois check
+football_1	any street	1	young man A	Olandi match ya lobi?	Did you follow yesterday's match?	happy	point at friend	DRAFT - needs a Kinois check
+football_1	any street	2	young man B	Ba Léopards balongi! Deux zéro, ndeko!	The Leopards won! Two nil, man!	happy	jump, fists up	DRAFT - needs a Kinois check
+football_1	any street	3	young man A	Kapiteni abetaki but ya mibale lokola mosali ya Nzambe!	The captain hit the second goal like a man of God!	happy	kick the air	DRAFT - needs a Kinois check
+sape_1	Matonge	1	sapeur	Tala elamba oyo! Ezali griffe ya solo.	Look at this outfit! It's a real designer label.	happy	turn, show the jacket	DRAFT - needs a Kinois check
+sape_1	Matonge	2	friend	Olati costume na molunge boye? Okokufa!	A suit in this heat? You'll die!	happy	laugh, fan himself	DRAFT - needs a Kinois check
+sape_1	Matonge	3	sapeur	La sape ezali bomoi, ndeko. Molunge ezali eloko te.	The sape is life, brother. The heat is nothing.	calm	adjust the hat	DRAFT - needs a Kinois check
+rain_1	market	1	vendor woman	Mbula ekoya! Bokanga biloko, mbangu!	Rain is coming! Cover the goods, quickly!	angry	look up, grab the tarp	DRAFT - needs a Kinois check
+rain_1	market	2	vendor man	Nazali koya! Pesa ngai plastique wana!	I'm coming! Give me that plastic!	angry	run	DRAFT - needs a Kinois check
+phone_1	any street	1	man on phone	Allô? Eh, nazali na nzela, nakoya mbangu.	Hello? Eh, I'm on the way, I'm coming fast.	calm	phone to ear	DRAFT - needs a Kinois check
+phone_1	any street	2	man on phone	Embouteillage ezali makasi lelo, Boulevard ekangami nyonso!	The traffic is terrible today, the whole Boulevard is blocked!	angry	free hand up	DRAFT - needs a Kinois check
+bar_1	bar terrace	1	customer	Patron! Ba bière mibale, ya malili!	Boss! Two beers, cold ones!	happy	raise two fingers	DRAFT - needs a Kinois check
+bar_1	bar terrace	2	waiter	Nayei, nayei! Bozela moke.	Coming, coming! Wait a little.	calm	nod	DRAFT - needs a Kinois check
+bar_1	bar terrace	3	customer	Mama, ebina! Oyo ezali nzembo ya bolingo!	Mama, dance! This is a love song!	happy	clap, dance	DRAFT - needs a Kinois check
+traffic_1	in traffic (car windows)	1	driver A	Eh! Ozali kotambwisa lokola nani? Tala nzela!	Eh! Who taught you to drive? Watch the road!	angry	arm out the window	DRAFT - needs a Kinois check
+traffic_1	in traffic (car windows)	2	driver B	Yo moko! Okangi nzela nyonso!	You! You blocked the whole road!	angry	horn, wave	DRAFT - needs a Kinois check
+traffic_1	in traffic (car windows)	3	policeman	Bino mibale! Botika makelele, botambola!	You two! Stop the noise, move along!	angry	whistle, point	DRAFT - needs a Kinois check
+mama_1	in front of a house	1	mother	Bana! Bozonga na ndako, butu ekomi!	Children! Come back home, it's getting dark!	angry	hands on hips	DRAFT - needs a Kinois check
+mama_1	in front of a house	2	child	Mama, miniti moko! Tozali kosakana!	Mama, one minute! We're playing!	happy	keep kicking the ball	DRAFT - needs a Kinois check

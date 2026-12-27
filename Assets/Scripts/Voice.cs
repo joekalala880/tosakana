@@ -3,7 +3,9 @@ using UnityEngine;
 
 // Plays the Lingala lines out loud.
 // Your recordings live in Assets/Resources/Voices/<line name>.wav (make them with Tools > Tosakana > Record Voices).
-// A computer voice can live in Assets/Resources/Voices/Computer/<line name>.wav. Your own recording always wins.
+// A computer voice can live in Assets/Resources/Voices/Computer/<line name>.wav.
+// Version 20: approved AI voices (VoiceCast) come first, each character keeping its own voice; Joel's recordings are
+// the backup when no approved AI voice has the line.
 // A line you did not record stays quiet (no fake voice). Only one voice talks at a time.
 public static class Voice
 {
@@ -24,8 +26,21 @@ public static class Voice
 		return clip;
 	}
 
+	// Version 20: the line in this character's AI voice, else Joel's recording / the computer voice
+	public static AudioClip ClipFor(Lingala.Line line, string voiceId)
+	{
+		if (!string.IsNullOrEmpty(voiceId))
+		{
+			string k = "AI/" + voiceId + "/" + line.Key;
+			AudioClip ai;
+			if (!recordings.TryGetValue(k, out ai)) { ai = Resources.Load<AudioClip>("Voices/" + k); recordings[k] = ai; }
+			if (ai != null) return ai;
+		}
+		return Recording(line);
+	}
+
 	public static bool HasRecording(Lingala.Line line) { return Recording(line) != null; }
-	public static void ForgetRecordings() { recordings.Clear(); }
+	public static void ForgetRecordings() { recordings.Clear(); VoiceCast.Forget(); }
 
 	// Someone (a person, a car, you) says a line. The sound comes from where they are.
 	// important (the default) = a reaction to what you do (hit, police, answers, horns): it waits its turn and is never skipped.
@@ -64,6 +79,11 @@ public static class Voice
 	public static VoiceSpeaker Talking;
 	public static float QuietUntil;
 	public static bool Busy { get { return (Talking != null && Talking.Speaking) || Time.time < QuietUntil; } }
+	// V20p: background talk (greetings, street cries, horns' shouts) never blocks a line for you. Only an important line
+	// (you, answers to you, the story, police, hits) makes an important line wait; a background line is cut off for it.
+	public static bool QuietImportant;
+	public static bool BusyImportant { get { return ((Talking != null && Talking.Speaking) || Time.time < QuietUntil) && QuietImportant; } }
+	public static int CutOff;   // background lines cut off for an important one (for the checks)
 }
 
 // Put on anything that talks. Everyone uses your recorded voice, exactly as you recorded it.
@@ -90,22 +110,29 @@ public class VoiceSpeaker : MonoBehaviour
 	}
 
 	// The narrator is heard the same everywhere
+	public string voiceId;           // Version 20: this character's AI voice (VoiceCast), chosen the first time it speaks
+	public string role, gender;      // optional hints for the cast: "police", "vendor", "wewa"...; "male" / "female"
+	bool isNarrator;
+
 	public void MakeFlat()
 	{
+		isNarrator = true;
 		if (source == null) Awake();
 		source.spatialBlend = 0f;
 		source.pitch = 1f;
 	}
 
 	Lingala.Line waiting;
+	bool currentImportant;
 	bool hasWaiting;
 	float waitUntil;
 
 	public void Speak(Lingala.Line line, bool important)
 	{
 		if (source == null) Awake();
-		AudioClip clip = Voice.Recording(line);
-		bool busy = Voice.Busy;
+		if (voiceId == null && !isNarrator) voiceId = VoiceCast.For(gameObject, role, gender);
+		AudioClip clip = Voice.ClipFor(line, voiceId);
+		bool busy = important ? Voice.BusyImportant : Voice.Busy;
 		// A small line that can't be said now (someone else is talking, or you are far) is just skipped
 		if (!important && (clip == null || busy || (source.spatialBlend > 0.5f && TooFar(30f))))
 			return;
@@ -114,8 +141,13 @@ public class VoiceSpeaker : MonoBehaviour
 		LastTime = Time.time;
 		if (clip == null)
 			return;
+		currentImportant = important;
 		if (source.spatialBlend > 0.5f && TooFar(45f))
 			return;                      // too far to hear anyway
+		if (!busy && important && Voice.Busy && Voice.Talking != null && Voice.Talking != this && Voice.Talking.Speaking)
+		{
+			Voice.Talking.source.Stop(); Voice.CutOff++;    // a background line gives way at once
+		}
 		if (busy)
 		{
 			waiting = line;              // wait for the other voice to finish, then talk
@@ -139,6 +171,7 @@ public class VoiceSpeaker : MonoBehaviour
 		source.volume = GameSettings.Voices;   // Version 15: the Voices setting
 		source.Play();
 		Voice.Talking = this;
+		Voice.QuietImportant = currentImportant;
 		Voice.QuietUntil = Time.time + clip.length + 0.4f;   // a short pause between voices
 	}
 
@@ -148,9 +181,10 @@ public class VoiceSpeaker : MonoBehaviour
 			return;
 		if (Time.time > waitUntil)
 			hasWaiting = false;
-		else if (!Voice.Busy)
+		else if (!(currentImportant ? Voice.BusyImportant : Voice.Busy))
 		{
-			AudioClip clip = Voice.Recording(waiting);
+			if (currentImportant && Voice.Talking != null && Voice.Talking != this && Voice.Talking.Speaking) { Voice.Talking.source.Stop(); Voice.CutOff++; }
+			AudioClip clip = Voice.ClipFor(waiting, voiceId);
 			hasWaiting = false;
 			if (clip != null) Play(clip);
 		}

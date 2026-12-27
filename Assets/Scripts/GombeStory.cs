@@ -40,6 +40,14 @@ public class GombeStory : MonoBehaviour
 	public int Fails { get; private set; }
 	public string LastSubtitle { get; private set; } = "";
 
+	// Version 19: which languages are shown (the Subtitles setting)
+	public void ApplySubtitleSetting()
+	{
+		if (lingalaText != null) lingalaText.gameObject.SetActive(GameSettings.ShowLingala);
+		if (frenchText != null) frenchText.gameObject.SetActive(GameSettings.ShowFrench);
+		if (englishText != null) englishText.gameObject.SetActive(GameSettings.ShowEnglish);
+	}
+
 	readonly List<Step> steps = new List<Step>();
 	BenchmarkPlay play;
 	GombeGame game;
@@ -280,7 +288,7 @@ public class GombeStory : MonoBehaviour
 			case Kind.Talk:
 				lineTimer += Time.deltaTime;
 				FaceSpeaker(s);
-				if (lineTimer > 4.5f || Input.GetKeyDown(KeyCode.Space)) { line++; lineTimer = 0f; if (line >= s.lines.Length) EndTalk(); else ShowLine(); }
+				if (lineTimer > 4.5f || (!GombeMenu.IsOpenNow && Input.GetKeyDown(KeyCode.Space))) { line++; lineTimer = 0f; if (line >= s.lines.Length) EndTalk(); else ShowLine(); }
 				break;
 			case Kind.Chase:
 			{
@@ -331,9 +339,10 @@ public class GombeStory : MonoBehaviour
 		lingalaText.text = l.lingala;
 		frenchText.text = l.french;
 		englishText.text = l.english;
+		ApplySubtitleSetting();
 		LastSubtitle = l.lingala;
 		// Version 18: the line is said out loud when it has a recording (Resources/Voices/<line>.wav, the same names as
-		// Tools > Tosakana > Record Voices); lines with no recording yet are listed in Downloads/Tosakana_Files/story_lines_to_record.txt
+		// Tools > Tosakana > Record Voices); lines with no recording yet are listed in story_lines_to_record.txt in the game's data folder (DevFiles)
 		Lingala.Line spoken = new Lingala.Line(l.lingala, l.english);
 		Transform talker = l.who == "You" ? play.player.transform : Who(s.speaker);
 		if (Voice.HasRecording(spoken)) { if (talker != null) Voice.Say(talker.gameObject, spoken); }
@@ -348,7 +357,9 @@ public class GombeStory : MonoBehaviour
 		if (!missingNoted.Add(key)) return;
 		try
 		{
-			string dir = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+			// (V20p: writing to Downloads made macOS ask for permission and the game froze until someone answered:
+			//  a game writes only to its own data folder, or to the folder a test names)
+			string dir = DevFiles.Folder();
 			System.IO.Directory.CreateDirectory(dir);
 			System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "story_lines_to_record.txt"), key + ".wav\t" + l.who + "\t" + l.lingala + "\t" + l.english + "\n");
 		}
