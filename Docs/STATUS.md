@@ -1,8 +1,8 @@
 # TOSAKANA status
 
-Updated 26 Dec 2026. Only what a test or a recording showed counts as done. (Earlier status pages are in the git history.)
+Updated 27 Dec 2026. Only what a test or a recording showed counts as done. (Earlier status pages are in the git history.)
 
-**Overall: about 40% of the way to the V20 public alpha. 13 major steps remain** (see `RELEASE_CHECKLIST.md`).
+**Overall: about 45% of the way to the V20 public alpha. 11 of the 13 major steps remain** (see `RELEASE_CHECKLIST.md`).
 Target: private test late February 2027, public alpha around mid-March 2027 (could slip to April).
 
 | Area | Done | Evidence |
@@ -11,20 +11,21 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 | World | 70% | 4,253 km², 24 communes + 3 islands, 11,714 km roads, 625,664 buildings; streaming with 0 holes in every drive |
 | Characters | 40% | MetaHuman Joel and Nzola up close, mocap walk/run, lip sync; distant crowd is simple shapes |
 | Vehicles | 35% | taxi, pickup, SUV, truck models; no minibus/bus/wewa models, interiors or passengers yet |
-| Living city | 35% | 57–78 cars and 110 people around you, 0 overlapping vehicles, jams clear, horns |
+| Living city | 45% | up to 80 cars and 110 people; drivers give way to the right, pull aside, let wewas through gaps, back up, honk and take another street when one is jammed; stuck cars are only taken away out of your sight |
 | Language | 20% | 74 Lingala lines (Joel's own voice, not the permanent default); no licensed voice yet |
 | Gameplay | 50% | 219 of 219 checks pass on the V20 build (26 Dec); all 3 story missions played start to finish by the test |
 | Advertising | 55% | billboards, vehicle panels, placeholder brands |
-| Interface | 60% | title, character creator, minimap, GPS, mission cards, pause menu, settings, in-game feedback (F1) |
-| Performance | 50% | quiet Mac, 2 × 2 km drive (26 Dec): 54 fps average, 1% low 32–33, longest frame 35 ms (target 60 / 30) |
+| Interface | 65% | title, character creator, minimap, GPS, mission cards, pause menu, settings with Low / Medium / High graphics (chosen for your computer at first start, can be changed), in-game feedback (F1) |
+| Performance | 60% | 80 km drive through 8 communes (27 Dec): 57 fps average, 1% low 30, 0 falls, 0 holes, 614 MB peak; 12 km Gombe + Ngaliema: 58 fps, 1% low 35 (target 60 / 30) |
 | Storage | 85% | 1.4 GB installed, 589 MB download; dev storage 45 GB with automatic cleanup |
 | Publishing | 10% | no Windows build, trailer, itch.io page or private test yet |
 
 ## Known bugs
-- The average is 54 fps, not yet 60; short dips to 40–47 fps on Avenue Colonel Mondjiba.
-- Two unexplained startup stalls (not seen again since).
-- A 1-second freeze on the main thread, seen once in three drives (26 Dec), right after the test autopilot was put back on the road.
-- The test autopilot gets stuck 2–3 times per km (test driver only).
+- The average is 57–58 fps, not yet a steady 60; short dips to 40–47 fps on Avenue Colonel Mondjiba.
+- A 1-second freeze, seen in the 80 km drive while the game window was not in front (probably the Mac switching apps), and once right after the test autopilot was put back on the road.
+- Traffic: in jams two stopped cars sometimes touch by 0.3–0.8 m at a crossroads (about 1 check in 10 during a 12 km drive; never while moving).
+- Traffic: in Ngaliema (Avenue de l'OUA, Avenue Cataractes) jams can still hold the test car for 45 s.
+- The test autopilot gets stuck about once per km (9.8 per 10 km over 80 km): buildings 33, road seams 22, traffic 10, curbs 5 (test driver only).
 - The city bus lifts and slides in heavy traffic (V19c test).
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.
 

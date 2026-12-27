@@ -15,19 +15,19 @@ I'm from the DR Congo, and I wanted a game that feels like the city: the yellow 
 
 The map is the real province of Kinshasa at full scale: 4,253 km² in 16,616 tiles of 512 m, with all 24 communes, 11,714 km of roads, 3,514 street names and 625,664 buildings. Python tools in `tools/world` build it from OpenStreetMap, Copernicus terrain and ESA land cover data. The game streams the tiles on worker threads while you drive, and moves the world origin so positions stay precise far from the center.
 
-Gombe is built in more detail, with three story missions, delivery jobs, police chases, street fights, stealing cars, money, and save and load. Outside Gombe, the communes have houses on their real outlines, cars on every street and people on the sidewalks. Traffic waits at crossroads and drivers honk in jams, and cars never drive into each other. The main characters are MetaHumans with motion-captured walking and running. People speak Lingala out loud, with subtitles in Lingala, French and English. I recorded all 74 voice lines myself for now.
+Gombe is built in more detail, with three story missions, delivery jobs, police chases, street fights, stealing cars, money, and save and load. Outside Gombe, the communes have houses on their real outlines, cars on every street and people on the sidewalks. Traffic waits at crossroads, drivers give way to the right, honk in jams, pull aside to let others pass and take another street when one is blocked, and wewas slip through the gaps. The main characters are MetaHumans with motion-captured walking and running. People speak Lingala out loud, with subtitles in Lingala, French and English. I recorded all 74 voice lines myself for now.
 
 Each build is checked automatically: 219 gameplay checks (menus, driving, collisions, missions, money, save and load), a test that plays all three missions start to finish, and drive tests that log speed, traffic and any problem on real roads.
 
 ## What's not done yet
 
-This is pre-alpha. On my MacBook Air (M5) the game runs at 51 to 57 FPS on average; my target is 60. Minibuses, city buses and wewas still use simple models, cars have no interiors, the tall buildings in Gombe are still plain blocks, and people far away are simple shapes. There's no Windows build yet and no licensed voice actors. The honest, detailed status is in [`Docs/STATUS.md`](Docs/STATUS.md), and the plan for the first public alpha is in [`Docs/RELEASE_CHECKLIST.md`](Docs/RELEASE_CHECKLIST.md) and [`Docs/ROADMAP.md`](Docs/ROADMAP.md).
+This is pre-alpha. On my MacBook Air (M5) the game runs at 54 to 58 FPS on average; my target is 60. The settings have Low, Medium and High graphics, and the game picks one for your computer the first time it starts. Minibuses, city buses and wewas still use simple models, cars have no interiors, the tall buildings in Gombe are still plain blocks, and people far away are simple shapes. There's no Windows build yet and no licensed voice actors. The honest, detailed status is in [`Docs/STATUS.md`](Docs/STATUS.md), and the plan for the first public alpha is in [`Docs/RELEASE_CHECKLIST.md`](Docs/RELEASE_CHECKLIST.md) and [`Docs/ROADMAP.md`](Docs/ROADMAP.md).
 
 ## Playing it
 
 There's no public download yet. The first free alpha is planned for itch.io (Windows and macOS) in early 2027. The source opens in Unity 2022.3.62f2 with URP, but the world tiles and some licensed models are not in this repository because of their size and licenses, so a fresh clone won't run the full game.
 
-Controls: WASD to move, the mouse to look, Shift to run, E to get in or out of a car, T to talk, left click to punch, Tab for the map, Esc for the menu.
+Controls: WASD to move, the mouse to look, Shift to run, E to get in or out of a car, T to talk, left click to punch, Tab for the map, Esc for the menu, F1 to send a bug report or a suggestion.
 
 ## Credits
 

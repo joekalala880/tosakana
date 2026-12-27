@@ -92,7 +92,7 @@ We no longer wait for the whole game. **V20 is TOSAKANA's first free public alph
 - GPU instancing for repeated props
 - Mesh and buffer pooling
 - Shader warm-up (no first-time compile hitches)
-- Graphics presets Low / Medium / High / Ultra
+- Graphics presets Low / Medium / High / Ultra (Low, Medium and High done 27 Dec 2026, with a first-start choice; Ultra later)
 - A Windows test machine
 
 **Acceptance**

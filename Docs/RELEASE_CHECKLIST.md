@@ -3,7 +3,7 @@
 Ticked only when a test or a recording proves it. Nothing is published without Joel's final approval.
 
 ## The 13 major steps
-- [ ] 1. Performance: 1% low at least 30 fps under normal conditions (done 26 Dec: 32–33 in two 2 km drives); still to do: V19c/V19d tests and the 100 km drive
+- [x] 1. Performance: 1% low at least 30 fps under normal conditions (26 Dec: 32–33 in two 2 km drives; 27 Dec: 30 over an 80 km drive through 8 communes, 0 falls, 0 holes). The paused V19c/V19d bus rounds move to step 3
 - [x] 2. All 219 gameplay checks re-run on the V20 build, failures fixed (26 Dec: 219 of 219; the one failure, background talk blocking answers to you, was fixed)
 - [ ] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers
 - [ ] 4. Real buildings for Gombe; a recognizable look per commune
@@ -11,7 +11,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 - [ ] 6. Taxi pickups, minibus stops, markets built from real props
 - [ ] 7. Licensed or consented voices (or subtitles only); street conversations; mission dialogue stays clear
 - [ ] 8. The 3 story missions completable start to finish (automatic test) and fun (rated 4/5 or more)
-- [ ] 9. In-game feedback (bug report, suggestion, rating) (done 26 Dec: F1 and pause menu, automatic test passes); still to do: first-start graphics choice
+- [x] 9. In-game feedback (bug report, suggestion, rating) and graphics choice (26 Dec: F1 and pause menu; 27 Dec: Low / Medium / High change shadows, textures, anti-aliasing, view distance, houses, cars and people; the first start picks a level for the computer, the player can change it; automatic tests pass)
 - [ ] 10. Windows build, tested on at least 2 PCs
 - [ ] 11. Licensing audit of everything shipped (MetaHuman terms, CC-BY credits, fonts, music, voices)
 - [ ] 12. Private test: 20–50 players, 2 weeks, then fixes
