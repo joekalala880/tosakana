@@ -20,6 +20,7 @@ public class WorldMesher
 		public WorldTile tile;
 		public Part ground, roads, buildings, water;
 		public Part houses;                     // V20: the boxes of the buildings a detailed house replaces near you
+		public Part dress;                      // V20 step 4: balconies, canopies and roof clutter on the tall buildings (TowerDress)
 		public List<HousePlace> housePlaces;    // V20: where those houses stand (tile space)
 		public int lod;            // 0 = full, 1 = far
 		public int roadCount, buildingCount;
@@ -33,6 +34,7 @@ public class WorldMesher
 	// fits with at most -30 % / +45 % stretch: its position, size and direction stay the real ones.
 	public struct HousePlace { public Vector3 pos; public float yaw; public Vector3 scale; public byte type; }
 	public static Vector2[] HouseSizes;
+	public static bool[] GlassWalls;   // V20 step 4: which wall materials are glass towers (no balconies); set by KinshasaWorld
 
 	static bool FitHouse(Vector2[] pts, float area, int levels, float baseY, uint hash, out HousePlace hp)
 	{
@@ -204,6 +206,7 @@ public class WorldMesher
 	Part Buildings(WorldTile t, int lod, out int count, Result res)
 	{
 		Part all = new Part(wallMaterials);
+		List<(Vector2[] pts, Rect box)> others = null;   // (filled when the first tall building needs it)
 		Part houses = lod == 0 && HouseSizes != null ? new Part(wallMaterials) : null;
 		if (houses != null) { res.houses = houses; res.housePlaces = new List<HousePlace>(); }
 		count = 0;
@@ -245,8 +248,45 @@ public class WorldMesher
 			// roof
 			if (n == 4 && b.levels <= 1 && Mathf.Abs(area) < 260f) GableRoof(p, tri, pts, top);
 			else FlatRoof(p, tri, pts, top);
+			// V20 step 4: the tall ones get balconies, a shop canopy and roof clutter (near tiles only)
+			if (lod == 0 && !TowerDress.Off && top - highY >= 15f && n >= 4)
+			{
+				if (res.dress == null) res.dress = new Part(wallMaterials + 3);
+				if (others == null) others = Outlines(t);
+				int wm = (int)(hash % (uint)wallMaterials);
+				var outline = new List<Vector3>(n); foreach (Vector2 q in pts) outline.Add(new Vector3(q.x, baseY + 0.3f, q.y));
+				Vector2[] self = pts;
+				TowerDress.BuildInto(res.dress, wm, wallMaterials, outline, highY, top, GlassWalls != null && wm < GlassWalls.Length && GlassWalls[wm],
+					(mid, o, h) => !NearOther(others, self, new Vector2(mid.x + o.x * 1.5f, mid.z + o.z * 1.5f)));
+			}
 		}
 		return all;
+	}
+
+	// V20 step 4: the tile's building outlines with their bounds, to see if a tall building's side faces a neighbour
+	static List<(Vector2[] pts, Rect box)> Outlines(WorldTile t)
+	{
+		var l = new List<(Vector2[], Rect)>(t.buildings.Length);
+		foreach (WorldTile.Building b in t.buildings)
+		{
+			if (b.pts.Length < 3) continue;
+			Vector2 lo = b.pts[0], hi = b.pts[0];
+			foreach (Vector2 q in b.pts) { lo = Vector2.Min(lo, q); hi = Vector2.Max(hi, q); }
+			l.Add((b.pts, new Rect(lo, hi - lo)));
+		}
+		return l;
+	}
+	static bool NearOther(List<(Vector2[] pts, Rect box)> others, Vector2[] self, Vector2 p)
+	{
+		foreach (var o in others)
+		{
+			if (!o.box.Contains(p) || ReferenceEquals(o.pts, self)) continue;
+			bool c = false; Vector2[] q = o.pts;
+			for (int i = 0, j = q.Length - 1; i < q.Length; j = i++)
+				if (((q[i].y > p.y) != (q[j].y > p.y)) && (p.x < (q[j].x - q[i].x) * (p.y - q[i].y) / (q[j].y - q[i].y) + q[i].x)) c = !c;
+			if (c) return true;
+		}
+		return false;
 	}
 
 	static void Walls(Part p, List<int> tri, Vector2[] pts, float baseY, float top)

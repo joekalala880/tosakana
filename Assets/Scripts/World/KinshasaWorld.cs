@@ -128,6 +128,8 @@ public class KinshasaWorld : MonoBehaviour
 		Weather.Ensure();   // rain, wet roads (Version 19c)
 		HouseKit.Ensure();   // V20: detailed houses on real outlines (sets the house sizes before any tile is built)
 		mesher = new WorldMesher(look.walls.Length, yOffset);
+		WorldMesher.GlassWalls = new bool[look.walls.Length];
+		for (int i = 0; i < look.walls.Length; i++) WorldMesher.GlassWalls[i] = look.walls[i] != null && look.walls[i].name.Contains("Glass Blue");
 		gameObject.AddComponent<WorldLabels>().Load(dir);   // street and commune names
 		root = new GameObject("Kinshasa Tiles").transform;
 		root.SetParent(transform, false);
@@ -303,6 +305,7 @@ public class KinshasaWorld : MonoBehaviour
 		tris += Piece(go, "Ground", r.ground, new[] { look.ground }, true, ShadowCastingMode.Off);
 		if (r.roads != null) tris += Piece(go, "Roads", r.roads, new[] { look.asphalt, look.dirt }, true, ShadowCastingMode.Off);
 		tris += Piece(go, "Buildings", r.buildings, look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
+		if (r.dress != null) { if (dressMats == null) dressMats = TowerDress.WorldMats(look.walls); tris += Piece(go, "Tower Dress", r.dress, dressMats, true, ShadowCastingMode.On); }
 		if (look.water != null) tris += Piece(go, "Water", r.water, new[] { look.water }, true, ShadowCastingMode.Off);
 		// V20: the buildings a detailed house replaces: their boxes stay (far view, collisions) and HouseKit hides them near you
 		HouseKit.Forget(Key(t.ix, t.iz));
@@ -319,6 +322,7 @@ public class KinshasaWorld : MonoBehaviour
 		t.buildings = r.buildingCount; t.roads = r.roadCount; t.triangles = tris;
 	}
 
+	Material[] dressMats;   // V20 step 4 (TowerDress.WorldMats)
 	int Piece(GameObject parent, string name, WorldMesher.Part p, Material[] mats, bool receive, ShadowCastingMode cast)
 	{
 		if (p == null || p.Empty) return 0;

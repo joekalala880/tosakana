@@ -7,7 +7,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 
 | Area | Done | Evidence |
 |---|---|---|
-| Graphics | 45% | day/night, rain, detailed houses on real outlines; all walls now use a facade shader: recessed windows that reflect the sky, louvred shutters, AC units, floor bands on towers, rain streaks and red dust; Gombe towers are still simple box shapes (no balconies, arcades or rooftop detail in the geometry yet) |
+| Graphics | 50% | day/night, rain, detailed houses on real outlines; all walls use a facade shader (recessed windows that reflect the sky, shutters, AC units, rain streaks, red dust); 305 Gombe towers now have real shapes added at load: continuous or stacked balconies or concrete sun fins, shop canopies, roof rooms, water tanks, antennas; the same code is in the streamed city but no tall building there has met the 15 m test yet |
 | World | 70% | 4,253 km², 24 communes + 3 islands, 11,714 km roads, 625,664 buildings; streaming with 0 holes in every drive |
 | Characters | 40% | MetaHuman Joel and Nzola up close, mocap walk/run, lip sync; distant crowd is simple shapes |
 | Vehicles | 50% | taxi, pickup, SUV, truck models; my own shaped bodies for the esprit de mort minibus, midibus, city bus and wewa (window pillars, real wheels with rims, two-tone paint); passengers are simple shapes behind tinted glass; no interiors yet; the city bus still lifts and slides in heavy traffic |

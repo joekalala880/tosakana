@@ -519,10 +519,48 @@ public class WorldDriveTaker : MonoBehaviour
 				RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
 				RenderTexture.active = null; cam.targetTexture = null;
 				string file = Path.Combine(folder, "arch_" + k + "_" + v.name + "_" + tag + ".png");
+				foreach (float fx in new[] { 0.2f, 0.5f, 0.8f })
+				{
+					RaycastHit hit;
+					if (Physics.Raycast(cam.ViewportPointToRay(new Vector3(fx, 0.55f, 0)), out hit, 600f))
+					{
+						Renderer hr = hit.collider.GetComponent<Renderer>();
+						Log("  view " + v.name + " at " + fx + ": " + hit.collider.name + " (" + hit.collider.GetType().Name + ", scene " + hit.collider.gameObject.scene.name + ", parent " + (hit.collider.transform.parent != null ? hit.collider.transform.parent.name : "-") +
+							", material " + (hr != null && hr.sharedMaterial != null ? hr.sharedMaterial.name : "-") + ") " + hit.distance.ToString("0") + " m");
+					}
+				}
 				File.WriteAllBytes(file, tex.EncodeToPNG()); Destroy(tex); rt.Release();
 				yield return null;
 			}
-			Log("architecture pictures at route point " + i + " (" + (labelsNear(world, p)) + ")");
+			if (k == at.Length - 1)
+			{
+				// the four Gombe towers nearest to you: from the street (canopy, balconies) and from above (the roof)
+				Vector3 me = bp.player.transform.position;
+				var near = new List<(Vector3 c, float h)>();
+				foreach (var pl in TowerDress.Placed) if (pl.tr != null) near.Add((pl.tr.TransformPoint(pl.local), pl.height));
+				near.Sort((x, y) => (x.c - me).sqrMagnitude.CompareTo((y.c - me).sqrMagnitude));
+				Log("Gombe towers placed: " + TowerDress.Placed.Count + ", loaded now: " + near.Count);
+				for (int j = 0; j < Mathf.Min(4, near.Count); j++)
+				{
+					Vector3 c = near[j].c; float h = near[j].h;
+					Vector3 away = Flat(me - c).sqrMagnitude > 1f ? Flat(me - c).normalized : Vector3.forward;
+					Vector3 side = new Vector3(away.z, 0, -away.x);
+					var tv = new (string n, Vector3 eye, Vector3 look)[] {
+						("street", c + away * 38f + side * 12f + Vector3.up * 1.7f, c + Vector3.up * (h * 0.45f)),
+						("roof", c + away * 30f + side * 18f + Vector3.up * (h + 22f), c + Vector3.up * h) };
+					foreach (var q in tv)
+					{
+						cam.transform.SetPositionAndRotation(q.eye, Quaternion.LookRotation(q.look - q.eye));
+						yield return null;
+						var rt = new RenderTexture(1920, 1080, 24); cam.targetTexture = rt; cam.Render();
+						RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
+						RenderTexture.active = null; cam.targetTexture = null;
+						File.WriteAllBytes(Path.Combine(folder, "tower_" + j + "_" + q.n + "_" + tag + ".png"), tex.EncodeToPNG()); Destroy(tex); rt.Release();
+					}
+					Log("tower close-up " + j + ": " + h.ToString("0") + " m tall, " + (c - me).magnitude.ToString("0") + " m from you");
+				}
+			}
+			Log("architecture pictures at route point " + i + " (" + (labelsNear(world, p)) + "); towers dressed so far: " + TowerDress.Towers + " in Gombe (" + TowerDress.Meshes + " meshes), " + TowerDress.WorldTowers + " in the streamed city; sides open " + TowerDress.SidesOpen + ", blocked " + TowerDress.SidesBlocked + " (last tile " + TowerDress.LastMs.ToString("0.0") + " ms)");
 		}
 	}
 	static string labelsNear(KinshasaWorld w, Vector3 p) { return KinshasaWorld.Region() + " " + p.x.ToString("0") + "," + p.z.ToString("0"); }
