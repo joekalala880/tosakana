@@ -77,3 +77,51 @@ The street label stuck on "Saut-de-Mouton" for 60 km on Dec 7 is explained by a 
 ## 6. Failed or not working yet
 - The first ads A/B (invalid, see §4)
 - The first showcase (stuck in a loop at a Gombe curb; the harness now moves on after 3 failures at one point and logs each one)
+
+## 25 Dec 2026: findings of the V19b sponsor showcase (11.2 km, 60 fps average, 1% low 45, longest frame 186 ms, 0 falls)
+| Finding | Cause | State |
+|---|---|---|
+| 16 stuck events in traffic | the test driver never braked for cars, people or red lights | driver fixed, compiles, not run yet |
+| 16 tree hits | palms and sidewalks on the lanes of two-carriageway avenues (see ROAD_CORRECTIONS.md) | builder fixed, Gombe not rebuilt yet |
+| Arrested 3 times | the test driver hit pedestrians | same driver fix |
+| Pedestrians knee-deep in the sidewalk, all in white hoodies | `MetaHumanCast` measured the fused crowd mesh (V18): bounds 0.5 m too low, no clothes parts | fixed + automatic crowd check, compiles, not run yet |
+| No pause menu, so no subtitles setting, in Gombe | `PauseMenu` exists only in the Main scene | `GombeMenu` (Esc), compiles, not run yet |
+| 2 of 45 premium screens seen | the route passed only 3 within 60 m | new route `sponsor_tour`: 26 km, 12 screens facing the car (computed, not driven yet) |
+| Vans and buses cannot drive (V19b acceptance: FAILED; esprit de mort, midibus and wewa 0.1 km each) | the new vehicles' colliders had no friction setting, so Unity's default 0.6 took 0.118 m/s every physics step; the van gained only 0.022 more than that, the midibus 0.002, the city bus less than it lost. The esprit de mort did 0.1 km in 5 min on an open road. The taxi drove, but slower than designed | zero-friction material for every vehicle in `CarController` (the script does the grip); compiles, all five vehicles are retested and filmed in V19c |
+| Taxi and wewa showed no ads in the V19b test | only every second taxi carries a roof sign and every fifth wewa a delivery box; the test always used number 243, which has neither | the test uses number 240 (sign and box), and a new check compares every ad face of 50 vehicles with its assigned picture, in two campaigns; not run yet |
+| Vehicles drove like toys (all the same: instant pull, no slope, no springs) | one arcade formula for every vehicle | `VehicleBody`: engine power, weight class, shared tyre grip, turning circle, slopes, springs per kind; `tools/physlab` (30 s, no city) and `-handlingTest` (in the game) measure it. The lab found and fixed three more faults: long vehicles put down on a steep hill lost the road, every vehicle slowly steered itself off a hill, a wewa slid down when crossing a slope |
+| No ads on traffic vehicles | Gombe traffic used the old plain car; ads exist only on the new vehicles | taxis jaunes, wewas, esprits de mort, midibuses and city buses now drive in Gombe's traffic (mix estimated from photos); compiles, not run yet; `-oldTraffic` for the speed comparison |
+
+
+### 1-second freezes (25 Dec, open)
+
+Nine of the eleven long freezes (over 400 ms) in our logs last 1,025 to 1,126 ms, in six test sessions (the others: 424 and 1,390 ms; two far longer gaps, 47 s and 380 s, are not counted).
+macOS gives up waiting for the next screen picture after 1 s, so waiting for the screen is the main suspect. **Not proven:** the old report read
+the timings of an earlier frame, so its "main 9 ms" said nothing about the frozen frame. `FreezeWatch` now records the frozen frame's own
+timings and the clock time, `scripts/freeze_log.sh` reads the Mac's log for that second, and V19c runs the same laps in a window and full screen.
+
+### V19b heavy traffic (25 Dec)
+
+90 cars and 220 people on average, 5 police; 56 FPS average, 1% low 31, longest frame 52 ms, 8 stuck events in 5 km. But 94 % of the cars were moving, at
+27.7 km/h on average: that is busy, free-flowing traffic, **not** realistic Kinshasa congestion yet. Open for V20 (jams at junctions, stops, horns).
+
+## V19b 100 km drive, after the road fixes (25 Dec 2026, 10:45)
+Same 100 km route as V19, the taxi on autopilot:
+- **59 FPS** average, 1% low 39, peak memory 589 MB.
+- 12 communes, 0 falls through the ground.
+
+| Stuck cause | V19 | V19b |
+|---|---|---|
+| traffic | 3 | 7 |
+| tree | 20 | 9 |
+| building | 69 | 24 |
+| road seam | 22 | 1 |
+| curb | 0 | 0 |
+| **total** | **114** | **41** (4.1 per 10 km, was 11.4) |
+
+Navigation failures (all causes except traffic) went from 111 to 34. No real building or street was removed to get this.
+
+**Still open:**
+- One frame took 1,163 ms: the 1-second freeze is not gone. FreezeWatch in V19c names the cause.
+- The player was found out of the car 4 times (put back automatically).
+- The subtitle check failed again: the V19b build used the old menu code. V19c has the fix.

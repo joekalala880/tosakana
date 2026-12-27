@@ -123,6 +123,34 @@ For every vehicle:
 | ElevenLabs and similar | not confirmed for Lingala | yes | paid subscription | to test with a free trial only if you agree |
 | French voices | many good free options (Piper fr voices, MMS fra for tests, system voices) | yes | check each license | |
 
+**License check (24 Dec 2026), see `LICENSES.md`:** Simba-TTS-lin works (61 lines generated offline, 0.14 s per line), but it is a fine-tune of Meta's non-commercial MMS weights. It is a **prototype only, never shipped**.
+
+**Clean paths to commercial Lingala voices** (in order of preference):
+1. **Kinois voice actors, recorded with contracts.** This gives the best authenticity (real slang, emotion, natural French switching). It costs money, so you decide.
+2. **Our own TTS model.** Train an open-source VITS / Piper-type model (MIT or Apache code) only on recordings we own: the actors from 1, with consent and contracts. Then one recording session becomes thousands of cached lines and many voices.
+3. A paid cloud TTS with a commercial license, if one truly supports Lingala (Google listed by a third party; to confirm). There is a cost per character, but lines are generated once and cached offline.
+
+The voice engine pipeline is built now:
+- the dialogue table
+- the offline generator
+- the blind tests
+- caching
+- subtitles
+
+It is independent of the voice source, so switching to approved voices later changes no game code.
+
+**The way to 3,500 lines:**
+1. Kinois approve the voice quality.
+2. Grow the lines in batches by context:
+   - greetings
+   - wewa fares
+   - vendors' calls
+   - police
+   - jam arguments
+   - NPC-to-NPC talk
+   - radio, news, football and ads
+3. Every batch is reviewed by native speakers before it is generated and cached.
+
 **Honest expectation:** Lingala synthetic voices today are robotic next to French or English ones, and the training data is mostly Bible readings, so the accent and the emotion are limited. The likely best mix is:
 1. **Main characters:** real people (you, friends, later paid Kinois actors, with contracts).
 2. **City crowd:**
@@ -234,3 +262,11 @@ Colors:
   - paid TTS (if a free option is not good enough)
   - Kinois voice actors (contracts)
   - motorcycle and vehicle models from the Asset Store or Fab (each one with its price and license)
+
+## V20 progress log
+- **Passenger fares (code done, compiles; to test in the V20 build):** in a taxi jaune or a wewa, every job is a passenger.
+  - The passenger is visible: behind the rider on the moto, on the back seat in the taxi.
+  - Each pickup opens a short Lingala/French price haggle (3 variants), with the subtitle on screen. The lines are in the dialogue table to be voiced.
+  - A wewa fare pays about 60 % of a taxi fare.
+  - Next: passengers waving from the curb, several passengers in shared taxis (the Kinshasa "taxi-bus" way), and the receveur calling the destination.
+- **Voice cast:** each character keeps one AI voice; only approved and licensed voices play (`VoiceCast.cs`, `cast.json`).

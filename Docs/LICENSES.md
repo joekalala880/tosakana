@@ -33,5 +33,26 @@ numpy (BSD), pyosmium (BSD-2), tifffile (BSD-3), imagecodecs (BSD-3), pyproj (MI
 |---|---|---|---|
 | 100 placeholder billboards (`Assets/StreamingAssets/Ads/placeholder`) | made by `tools/ads/make_placeholder_ads.py` (our own code, made-up brands) | ours | Rendered with macOS system fonts (Arial) for review. **Before any public release, re-render with an SIL Open Font License font** (for example Montserrat or Inter). No real brands. |
 
+## Voice (AI models tested, NOT shipped)
+| Item | Source | License as stated | Our verdict | Use |
+|---|---|---|---|---|
+| Simba-TTS-lin (Lingala TTS, VITS, 145 MB) | huggingface.co/UBC-NLP/Simba-TTS-lin, downloaded 24 Dec 2026 | card says CC-BY-4.0 | **Not cleared for commercial use.** Its config says it was fine-tuned from `mms_finetuned_lin`, i.e. Meta's MMS Lingala weights, which are **CC-BY-NC 4.0**. A fine-tune is a derivative, so the non-commercial condition very likely still applies. The card is a generic family card, wrongly tagged as speech recognition. | **internal prototype only**: pipeline tests and blind listening tests. Its audio never goes into a release build. To clear it: written confirmation from UBC-NLP **and** Meta, or a model trained only on licensed data |
+| Meta MMS-TTS (`facebook/mms-tts-*`) | huggingface.co/facebook | CC-BY-NC 4.0 | not commercial | tests only |
+| OmniVoice-Lingala (andrjboo/omnivoice-lingala, 2.3 GB) | huggingface.co, downloaded 24 Dec 2026 with your OK | CC-BY-NC 4.0 (card) | **not commercial** | the 20-voice listening test only; never shipped |
+| OmniVoice (k2-fsa) | github.com/k2-fsa/OmniVoice | code Apache-2.0; weights: no license stated | weights treated as non-commercial until k2-fsa confirms | none yet |
+| VOA Lingala Speech dataset (950 h) | huggingface.co/datasets/andrjboo/voa-lingala-speech | CC-BY-4.0 (source: VOA, US public domain) | **commercial OK with credit** | candidate data to train our own voices |
+| BibleTTS Lingala (OpenSLR 129) | openslr.org/129 | CC-BY-SA 4.0 | commercial OK, but share-alike may cover a trained model | second choice |
+| F5-TTS-OpenBible-Lingala (5.0 GB) | huggingface.co/multilingual-tts, downloaded 25 Dec 2026 | CC-BY-SA-4.0 (card) | **candidate, not cleared**: "from scratch" not yet confirmed (metadata names SWivid/F5-TTS, whose weights are CC-BY-NC); share-alike and DRM questions | evaluation samples only |
+| VITS-OpenBible-Lingala (960 MB) | huggingface.co/multilingual-tts, downloaded 25 Dec 2026 | CC-BY-SA-4.0 (card) | candidate, one voice only | evaluation samples only |
+| Vocos mel 24 kHz vocoder | huggingface.co/charactr/vocos-mel-24khz | MIT | commercial OK | used by F5 |
+| F5-TTS code / Coqui TTS code | pypi f5-tts 1.2.1 / coqui-tts 0.29.0 | MIT / MPL-2.0 | commercial OK (tools only; only audio would ship) | evaluation |
+| FSI Lingala Speech Corpus | huggingface.co/datasets/andrjboo/fsi-lingala | CC0 (1963 US government course, public domain) | commercial OK | 6 reference clips for evaluation; tone reference |
+| ElevenLabs / Giggy / Notevibes | their websites | output commercial **only on paid plans** | needs your OK to pay | none |
+| DigitalUmuganda lingala_vits_tts | huggingface.co | no license stated | **cannot be used** (no license = no permission) | none |
+
+Full evidence: `Docs/AI_VOICE_LICENSING.md`.
+
+**Rule:** a voice model is shipped only when the model weights, its base model and its training data are all licensed for commercial game distribution, in writing. "Free to download" is not enough.
+
 ## Still to add when used
 Bought Asset Store packs (name, seat, date), music (contract per song), voice actors (contract per actor), fonts, any brand or logo (fictional unless licensed).

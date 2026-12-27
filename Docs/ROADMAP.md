@@ -1,6 +1,6 @@
 # TOSAKANA — Development Roadmap
 
-*Version 2.0 · 1 December 2026 · replaces the Version 14 roadmap (still in git history) · read with `MASTER_PLAN.md` (vision, standards) and `STATUS.md` (what is done today)*
+*Version 2.2 · 26 December 2026 (V20 assessment) · Version 2.1 was 25 December 2026 (publishing strategy: V20 free public alpha) · Version 2.0 was 1 December 2026 · replaces the Version 14 roadmap (still in git history) · read with `MASTER_PLAN.md` (vision, standards) and `STATUS.md` (what is done today)*
 
 The goal stays the same: Kinshasa's own open-world game, with the quality, scale, freedom and depth of GTA IV / GTA V as the reference, and nothing copied from them (no assets, map, characters or story).
 
@@ -16,6 +16,16 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 - **Done, on a much bigger scale:** the start of phase 5 (bigger real Kinshasa). Gombe is rebuilt from OpenStreetMap, and the streamed 4,250 km² world is built.
 - **Begun:** phase 8 (realistic art): MetaHumans.
 - **Not yet built:** phases 3, 4, 6, 7 and 9, which are folded into milestones M4–M7 below.
+
+---
+
+## Publishing strategy (changed 25 Dec 2026)
+
+We no longer wait for the whole game. **V20 is TOSAKANA's first free public alpha**, on itch.io, for Windows and macOS. **Target: February or March 2027**, depending on quality and testing. After V20 the game grows release by release from players' feedback, toward the full Kinshasa vision (nothing in the long-term plan is dropped).
+
+**Nothing is published without your final approval:** no upload, no store page, no post.
+
+**Where we are (26 Dec 2026):** about 40% of the way to V20, with 13 major steps left. The V20 build passes all 219 gameplay checks and plays all three story missions start to finish. The steps, in order, are in `RELEASE_CHECKLIST.md`; the measured state of each area is in `STATUS.md`. Realistic dates: private test in late February 2027, public alpha around mid-March 2027.
 
 ---
 
@@ -41,8 +51,10 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 |---|---|---|---|
 | **M0** | Version 18 stabilized: a playable Mac demo you test yourself | Dec 2026 | current work |
 | **M1** | Gombe at 60 FPS; graphics settings for weaker computers | Jan 2027 | M0 |
+| **M1.5** | **V20 — free public alpha (itch.io, Windows + macOS)**: realistic Gombe, Congolese vehicles and wewa, pedestrians, playable characters, at least 3 enjoyable missions, in-game feedback, trailer and screenshots | **Feb–Mar 2027** | V19c stable |
 | **M2** | **Vertical slice "Kinshasa Demo"**: 5 communes polished, Joel and Nzola finished, 6 missions voiced in Lingala | Mar–Apr 2027 | M1 |
 | **M2.5** | **Sponsor-ready slice**: ad slots (billboards, LED screens, sponsored taxis and buses, fuel stations, banks, telecom kiosks, radio), campaign swapping, impression reports, 100 placeholder billboard designs, a sponsor showcase (see `SPONSORSHIP.md`) | Apr–May 2027 | M2 |
+| **M2.7** | **TOSAKANA Advertising Manager** for corporate sponsors: independent campaigns per placement (buses, taxis, wewa motos, billboards, LED screens), targeting by commune / vehicle type / premium location, scheduling, remote updates with offline fallback, admin approval of every creative, downloadable privacy-conscious sponsor reports | H2 2027 | M2.5 |
 | **M3** | Public demo: Steam page, trailer, festival submissions, Windows build | May–Jun 2027 | M2 |
 | **M4** | **Authentic Kinshasa living city** (see `LIVING_CITY.md`): Congolese taxis, esprit de mort minibuses, buses, trucks, embouteillages and rush hours, traffic police, vendors, pedestrians with routines, weather, city events, a different life in each of the 24 communes | H2 2027 | M2 |
 | **M4.5** | **Multilingual Voice Engine**: Lingala first with natural French mixing; EN/FR/Lingala subtitles; many voices (not only yours); offline-cached generated lines; automatic lip sync; context conversations | starts now (research), H2 2027 | M2 |
@@ -91,6 +103,48 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 
 **Cost:** $0. Optionally a used Windows test PC (~$300–500 once, only with your OK).
 
+### M1.5 — V20: the first free public alpha (Feb–Mar 2027)
+**Before V20 starts:** V19c passes all its tests:
+- subtitles, the five vehicles, rain and dirt streets, heavy traffic, ads;
+- then the 100 km drive in V19d.
+
+**Contents**
+- **Realistic Kinshasa graphics:**
+  - polished Gombe streets (sidewalks, curbs, palms, street furniture, shop fronts, wear and dust);
+  - lighting, day and night, rain.
+- **Congolese vehicles:** taxi jaune, esprit de mort, midibus, city bus, and the **wewa** moto-taxi (rideable, with passengers).
+- **Pedestrians** with Kinshasa clothing and routines; heavy, believable traffic.
+- **Playable characters** (at least the main character, with clothing choices).
+- **At least 3 enjoyable missions**, with Lingala/French/English subtitles. For example a wewa passenger run, a taxi fare under time pressure, and a story mission. Each is playtested until it is fun.
+- **Feedback system:**
+  - in game (F1 or the pause menu): report a bug, suggest a feature, rate the game 1–5;
+  - it attaches the game version, the place in the city, the FPS and the settings (no personal data);
+  - saved to a file the player can send; online sending only once you approve a service and its privacy note.
+- **Install size:**
+  - target 0.5–1.7 GB (`STORAGE_PLAN.md`);
+  - today's whole-map build is 1.2 GB installed and about 0.5 GB to download.
+- **Rights:**
+  - every distributed asset and voice has commercial or redistribution rights, written in `LICENSES.md`;
+  - **no non-commercial AI voice** in the alpha;
+  - if no cleared AI voice is ready, the alpha ships with subtitles plus approved recordings only (`AI_VOICE_LICENSING.md`);
+  - no real brand without a license.
+
+**Release package (prepared, published only with your approval)**
+- Windows and macOS builds. The Mac build is signed and notarized if you join the Apple Developer Program ($99/year, your decision); otherwise players must allow it by hand.
+- An official trailer (60–90 s) from real gameplay footage.
+- 10–20 screenshots.
+- The itch.io page text (EN/FR, with Lingala), a press kit, credits and licenses, known issues, and system requirements.
+- A crash-free check on several Macs and Windows PCs.
+
+**Acceptance**
+- 60 FPS target on the MacBook Air M5;
+- no crash in a 2-hour session;
+- all 3 missions completable;
+- every asset license checked;
+- your final approval.
+
+**Cost:** itch.io is free (you choose its revenue share). A Windows PC for testing, or friends' PCs. Optional Apple Developer Program.
+
 ### M2 — Vertical slice "Kinshasa Demo" (the most important milestone)
 **Contents**
 1. **Area:** Gombe, Lingwala, Barumbu, Kinshasa and Kintambo with the river front and the Grand Marché, polished (Kinshasa facades, shop signs, parcel walls, vegetation, landmarks)
@@ -129,6 +183,34 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 - 0 real brands in public builds
 
 **Cost:** $0 (a designer and a contract review later, only when a sponsor is serious).
+
+### M2.7 — TOSAKANA Advertising Manager (future)
+A tool for sponsors and for us, built on the in-game ad system (`Assets/Scripts/Ads/AdSystem.cs`).
+
+**Already in the game (V19, built, not yet fully tested):**
+- Billboard and LED screen campaigns, swapped without a rebuild.
+- Vehicle ads with their own campaign: bus side panels, taxi roof signs, wewa delivery boxes (`-adVehicleCampaign`, F6).
+- Impression totals per slot and per brand (`ad_report.txt`).
+
+**To build:**
+| Feature | Notes |
+|---|---|
+| Independent campaigns per placement | buses, taxis, wewa motos, billboards, LED screens: each its own campaign file |
+| Targeting | by commune, by vehicle type, by premium location (the 45 premium screens are named) |
+| Scheduling | start and end dates, time of day (e.g. night slots on LED screens), share of voice between sponsors |
+| Remote updates | signed campaign packages downloaded when online; checked before use |
+| Offline fallback | the last approved campaign stays cached; if nothing is approved, our original placeholder ads show. The game never needs internet to run |
+| Admin approval | every creative is approved by us before it can appear (content rules, license proof for real brands); unapproved packages are refused by the game |
+| Sponsor reports | downloadable PDF/CSV: views, seconds in view, screen share, by placement and commune. **Totals only**: no player identity, no location history, no tracking IDs. Sending stats is opt-in for players |
+| Web dashboard | for sponsors to upload creatives and read reports (later; hosting costs money, so you decide) |
+
+**Acceptance**
+- A sponsor's campaign can be limited to buses in Gombe, say, and the report proves it ran only there
+- With internet cut, the game starts and shows the cached or placeholder ads
+- An unapproved creative never appears in a test build
+- A report can be produced and read by a non-technical person
+
+**Cost:** $0 for the in-game parts. A web dashboard needs hosting (about $5–20 per month) and a privacy and contract review before real sponsors: only with your OK.
 
 ### M3 — Public demo
 **Contents**
@@ -228,6 +310,21 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
 
 **Cost:** $0 (open data); maybe cloud storage for data ($5–10/month).
 
+### M6.9 — Storage optimization (before any publication; permanent requirement)
+Plan, measurements and steps: **`Docs/STORAGE_PLAN.md`**.
+
+**Goal:** the smallest install without losing gameplay, graphics or any of Kinshasa. Target **0.5–1.5 GB** for the optimized desktop edition; the mobile edition is optimized separately.
+
+**Contents**
+- Only used assets in the build.
+- Compressed textures, meshes, animations and audio.
+- No AI models, tools, tests or temporary files in the build.
+- No duplicate assets.
+- Packed and compressed world tiles.
+- Optional high-resolution texture pack.
+
+**Acceptance:** the installed size and download size measured on Steam, Google Play and the App Store; no FPS or picture loss against the previous build (same benchmark routes).
+
 ### M7 — Steam Early Access
 **Contents:** M2–M5 content, achievements, settings, controller support, Lingala / French / English.
 
@@ -244,7 +341,7 @@ It is honest about scale. TOSAKANA is built by one developer with AI help. GTA V
   - touch controls
 - Android first (Google Play: $25 once), then iOS (included in the Apple program)
 
-**Acceptance:** 30 FPS on a mid-range Android phone (for example a Galaxy A54); download ≤ 4 GB; 30-minute battery test.
+**Acceptance:** 30 FPS on a mid-range Android phone (for example a Galaxy A54); download ≤ 1 GB if possible (M6.9), never more than 4 GB; 30-minute battery test.
 
 ### M9 — Other cities
 Each city:
@@ -292,7 +389,8 @@ The unused part of each month is saved for M7 marketing and legal costs. Grants 
 
 ## 4. What needs you
 - **Sign-ins:** Adobe (Mixamo), Epic / Fab (clothing), Steam, Apple. You type passwords; Claude never does.
-- **Voices:** you and your friends record the Lingala lines. The list grows in `Downloads/Tosakana_Files/story_lines_to_record.txt`; recording uses Tools → Tosakana → Record Voices.
+- **Voices:** the default voices will be AI or consented Kinois voices with commercial rights (`AI_VOICE_LICENSING.md`), not your personal voice. Your recordings stay a backup.
+- **Publishing:** your final approval before anything goes public (itch.io, Steam, social media).
 - **Purchases:** every one is asked first, with its price and license.
 - **Cultural review:** 3–5 people you trust (MASTER_PLAN §8).
 - **Playtesting** the builds on your Mac (and later a Windows PC).
