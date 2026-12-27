@@ -923,10 +923,15 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		dn.SetHour(10f);
 		yield return null;
 
+		// (Version 19b: every flag is measured; one flag alone can sit at the top of its swing and look still for 0.4 s,
+		// which made this check fail by chance about 4 % of the time)
 		FlagWave[] flags = FindObjectsOfType<FlagWave>();
-		Quaternion r0 = flags[0].transform.localRotation;
+		Quaternion[] r0 = new Quaternion[flags.Length];
+		for (int i = 0; i < flags.Length; i++) r0[i] = flags[i].transform.localRotation;
 		yield return new WaitForSeconds(0.4f);
-		Check("DRC flags wave in the wind all over the city (" + flags.Length + " flags)", flags.Length >= 20 && Quaternion.Angle(r0, flags[0].transform.localRotation) > 0.5f);
+		int flagsMoved = 0;
+		for (int i = 0; i < flags.Length; i++) if (Quaternion.Angle(r0[i], flags[i].transform.localRotation) > 0.5f) flagsMoved++;
+		Check("DRC flags wave in the wind all over the city (" + flags.Length + " flags, " + flagsMoved + " moved in 0.4 s)", flags.Length >= 20 && flagsMoved >= flags.Length * 0.8f);
 
 		PlayerLooks looks = player.GetComponent<PlayerLooks>();
 		Check("You start in the sapeur suit (" + looks.TopMaterial + ")", !looks.street && looks.TopMaterial == "Sapeur Jacket" && FindDeep(player.transform, "Hat").gameObject.activeSelf && !FindDeep(player.transform, "Cap").gameObject.activeSelf);

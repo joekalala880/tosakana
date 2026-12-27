@@ -49,3 +49,7 @@ Assets/Scenes/Gombe.unity.meta
 /Assets/StreamingAssets/World/
 /Assets/StreamingAssets/World.meta
 __pycache__/
+
+# Python caches
+__pycache__/
+*.pyc

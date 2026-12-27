@@ -33,7 +33,11 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		cam = Camera.main;
 		bp = FindObjectOfType<BenchmarkPlay>();
 		you = bp.player.transform;
-		folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+		spawnPos = you.position; spawnYaw = you.eulerAngles.y;
+		InsideCheck("where the game starts you");
+		folder = Environment.GetEnvironmentVariable("TOSAKANA_OUT");   // (a new build may not write to Downloads: macOS privacy)
+		if (string.IsNullOrEmpty(folder)) folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
+		Directory.CreateDirectory(folder);
 		framesDir = Environment.GetEnvironmentVariable("TOSAKANA_FRAMES");
 		if (string.IsNullOrEmpty(framesDir)) framesDir = Path.Combine(Application.temporaryCachePath, "frames");
 		Directory.CreateDirectory(framesDir);
@@ -58,6 +62,8 @@ public class MetaHumanPlayTaker : MonoBehaviour
 
 		// ---- the film ----
 		Time.captureFramerate = 30;
+		Application.runInBackground = true;
+		StartCoroutine(KeepRunning());
 		recording = true;
 		bp.cameraOverride = true;
 
@@ -86,8 +92,15 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		{
 			Side(3.6f, 1.2f, 0.95f);
 			if (t > 2f && t - Time.deltaTime <= 2f) Still("87_mh_running");
+			if (Mathf.Floor(t * 2f) != Mathf.Floor((t - Time.deltaTime) * 2f))   // (V20p wall bug: each half second)
+			{
+				CharacterController cr = you.GetComponent<CharacterController>();
+				Debug.Log("TOSAKANA-MH-PLAY run " + t.ToString("0.0") + " s: at " + you.position.ToString("0.0") + ", controller " + (cr != null ? cr.enabled + " flags " + cr.collisionFlags + " radius " + cr.radius.ToString("0.00") + " skin " + cr.skinWidth.ToString("0.00") : "none")
+					+ ", parent " + (you.parent != null ? you.parent.name : "-"));
+			}
 			yield return null;
 		}
+		InsideCheck("after the running shot");
 		// 4. slow down, turn, stop
 		you.GetComponent<PlayerController>().testRun = false;
 		you.GetComponent<PlayerController>().testMove = new Vector2(0.7f, 0.7f);
@@ -195,10 +208,14 @@ public class MetaHumanPlayTaker : MonoBehaviour
 			if (hasRec && talker != null)
 			{
 				bp.cameraOverride = true;
+				// (V20p: one voice at a time: the street's own cries, e.g. after the fight shot, made this line wait past the test)
+				for (float w = 0; w < 8f && Voice.Busy; w += Time.deltaTime) yield return null;
+				if (talker == null) { Debug.Log("TOSAKANA-MH-PLAY lip sync: the person was moved away while the street was talking"); bp.cameraOverride = false; goto lipDone; }
 				VoiceSpeaker vs = Voice.Say(talker.gameObject, rec);
 				float lipMax = 0f, lipMin = 1f; int lip = 0, n = 0;
 				for (float t = 0; t < 3f; t += Time.deltaTime)
 				{
+					if (talker == null) { Debug.Log("TOSAKANA-MH-PLAY lip sync: the person was moved away by the traffic pool (shot cut short)"); break; }   // (V20p: crashed the film)
 					Transform tt = talker.transform;
 					Look(tt.position + tt.forward * 1.4f + Vector3.up * 1.6f, tt.position + Vector3.up * 1.55f);
 					if (talker.mh != null && talker.mh.LipSyncing) { lip++; lipMax = Mathf.Max(lipMax, talker.mh.MouthOpen); lipMin = Mathf.Min(lipMin, talker.mh.MouthOpen); }
@@ -210,6 +227,101 @@ public class MetaHumanPlayTaker : MonoBehaviour
 				bp.cameraOverride = false;
 			}
 			else Debug.Log("TOSAKANA-MH-PLAY lip sync: no recording or no MetaHuman nearby");
+			lipDone:;
+		}
+		// ---- V20 teaser shots: the new taxis in traffic, the street at night, the rain ----
+		{
+			bp.cameraOverride = true;
+			// 10. traffic: a low camera by the kerb, the nearest yellow taxi going past (the Fab model in V20)
+			CarController taxi = null; float td = float.MaxValue;
+			foreach (CarController d in FindObjectsOfType<CarController>())
+			{
+				if (d.GetComponentInChildren<LODGroup>() == null) continue;   // (V20: the professional models; traffic cars are named "Gombe Car")
+				float dd = (d.transform.position - you.position).sqrMagnitude;
+				if (d == bp.car) continue;
+				if (dd < td) { td = dd; taxi = d; }
+			}
+			if (taxi != null)
+			{
+				Transform tt = taxi.transform;
+				Vector3 side = tt.position + tt.right * 3.5f + tt.forward * 9f + Vector3.up * 0.7f;
+				for (float t = 0; t < 4.5f; t += Time.deltaTime)
+				{
+					if (taxi == null) break;
+					Look(side, tt.position + Vector3.up * 0.8f);
+					if (t > 1.6f && t - Time.deltaTime <= 1.6f) Still("A0_v20_taxi_passing");
+					yield return null;
+				}
+				for (float t = 0; t < 3.5f; t += Time.deltaTime)   // then a close follow, three-quarter rear
+				{
+					if (taxi == null) break;
+					Look(tt.position - tt.forward * 5.5f + tt.right * 2.2f + Vector3.up * 1.7f, tt.position + tt.forward * 2f + Vector3.up * 0.7f);
+					if (t > 1.5f && t - Time.deltaTime <= 1.5f) Still("A1_v20_taxi_follow");
+					yield return null;
+				}
+				Debug.Log("TOSAKANA-MH-PLAY teaser taxi: " + taxi.name + (taxi.GetComponentInChildren<LODGroup>() != null ? " (V20 model with LODs)" : " (V19 shapes)"));
+			}
+			else Debug.Log("TOSAKANA-MH-PLAY teaser taxi: none in traffic nearby");
+			bp.cameraOverride = false;
+			// 11. night: walking past the lit street
+			DayNight dn = FindObjectOfType<DayNight>();
+			dn.SetHour(20.3f);
+			// (V20p: walking on from the taxi shot took Joel into a building: repeat that walk without filming, report the building,
+			//  then film from where the game starts you, on the open street)
+			recording = false;
+			bp.rig.SetYaw(you.eulerAngles.y + 150f);
+			you.GetComponent<PlayerController>().testMove = new Vector2(0, 1);
+			for (float t = 0; t < 5f; t += Time.deltaTime) yield return null;
+			you.GetComponent<PlayerController>().testMove = Vector2.zero;
+			InsideCheck("walking on from the taxi shot");
+			recording = true;
+			bp.player.Teleport(spawnPos + Vector3.up * 0.1f, spawnYaw);
+			yield return null;
+			// (V20p: walking straight ahead went into the corner of a house and the camera was squeezed against its walls:
+			//  walk the way with the most open street, 16 directions tried)
+			float bestYaw = spawnYaw, bestFree = -1f;
+			for (int i = 0; i < 16; i++)
+			{
+				float yw = i * 22.5f; RaycastHit fh;
+				Vector3 d = Quaternion.Euler(0, yw, 0) * Vector3.forward;
+				float free = Physics.SphereCast(you.position + Vector3.up * 1f, 0.6f, d, out fh, 60f, ~(1 << 2), QueryTriggerInteraction.Ignore) ? fh.distance : 60f;
+				if (free > bestFree) { bestFree = free; bestYaw = yw; }
+			}
+			bp.player.Teleport(you.position, bestYaw);
+			yield return null;
+			Debug.Log("TOSAKANA-MH-PLAY night walk heads " + bestYaw.ToString("0") + " degrees: " + bestFree.ToString("0") + " m of open street");
+			bp.rig.SetYaw(bestYaw); bp.rig.SetPitch(6f);
+			you.GetComponent<PlayerController>().testMove = new Vector2(0, 1);
+			CharacterController ccx = you.GetComponent<CharacterController>();
+			for (float t = 0; t < 5f; t += Time.deltaTime)
+			{
+				if (t > 3f && t - Time.deltaTime <= 3f) Still("A2_v20_night");
+				if (Mathf.Floor(t) != Mathf.Floor(t - Time.deltaTime))   // (V20p wall bug: where Joel is and what he touches, each second)
+					Debug.Log("TOSAKANA-MH-PLAY night walk " + t.ToString("0") + " s: at " + you.position.ToString("0.0") + ", controller " + (ccx != null ? ccx.enabled + " flags " + ccx.collisionFlags + " detect " + ccx.detectCollisions : "none"));
+				yield return null;
+			}
+			// 12. rain at dusk, then running
+			Weather.Ensure(); Weather.Instance.raining = true; dn.SetHour(17.6f);
+			for (float t = 0; t < 6f; t += Time.deltaTime) { if (t > 4.5f && t - Time.deltaTime <= 4.5f) Still("A3_v20_rain"); yield return null; }
+			Weather.Instance.raining = false; you.GetComponent<PlayerController>().testMove = Vector2.zero; dn.SetHour(10.5f);
+			// 13. V20: the detailed houses on real outlines (the nearest one; a slow pan from the street)
+			Vector3 hp; float hy;
+			if (HouseKit.Instance != null && HouseKit.Instance.Nearest(you.position, out hp, out hy))
+			{
+				bp.cameraOverride = true;
+				Vector3 side = Quaternion.Euler(0, hy, 0) * Vector3.forward;
+				for (float t = 0; t < 5f; t += Time.deltaTime)
+				{
+					Vector3 from = hp + Quaternion.Euler(0, -25f + t * 10f, 0) * side * 22f + Vector3.up * 1.7f;
+					Look(from, hp + Vector3.up * 3f);
+					if (t > 2.5f && t - Time.deltaTime <= 2.5f) Still("A4_v20_houses");
+					yield return null;
+				}
+				Debug.Log("TOSAKANA-MH-PLAY houses shot: nearest house " + (hp - you.position).magnitude.ToString("0") + " m away; " + HouseKit.Instance.Report());
+				bp.cameraOverride = false;
+			}
+			else Debug.Log("TOSAKANA-MH-PLAY houses shot: no detailed house loaded");
+			InsideCheck("after the night and rain walk");
 		}
 		recording = false;
 		Time.captureFramerate = 0;
@@ -310,6 +422,55 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		if (!recording) return;
 		Grab(rt, tex, FW, FH);
 		File.WriteAllBytes(Path.Combine(framesDir, string.Format("f{0:00000}.jpg", frame++)), tex.EncodeToJPG(88));
+	}
+
+	// nothing may stop the film (V20p: a key pressed while the film window was in front opened a menu,
+	// time stopped, and the film saved the same frame for 40 minutes)
+	int stops;
+	IEnumerator KeepRunning()
+	{
+		while (true)
+		{
+			if (Time.timeScale == 0f)
+			{
+				stops++;
+				Debug.Log(string.Format("TOSAKANA-MH-PLAY the game was stopped (map {0}, sky view {1}, pause menu {2}, settings {3}, story {4}): resumed",
+					BigMap.Instance != null && BigMap.Instance.IsOpen, CityView.IsOpenNow, PauseMenu.IsOpenNow, GombeMenu.IsOpenNow, FindObjectOfType<GombeStory>() != null && FindObjectOfType<GombeStory>().Running));
+				if (BigMap.Instance != null && BigMap.Instance.IsOpen) BigMap.Instance.Close();
+				if (CityView.IsOpenNow) CityView.Instance.Close();
+				if (PauseMenu.IsOpenNow) PauseMenu.Instance.Close();
+				if (GombeMenu.IsOpenNow) GombeMenu.Instance.Close();
+				Time.timeScale = 1f; AudioListener.pause = false;
+			}
+			yield return null;
+		}
+	}
+
+	Vector3 spawnPos; float spawnYaw;
+	// V20: is Joel inside a building that has no collider (walked through its wall)?
+	void InsideCheck(string when)
+	{
+		Vector3 p = you.position + Vector3.up * 1f;
+		foreach (MeshRenderer r in FindObjectsOfType<MeshRenderer>())
+		{
+			if (!r.enabled || r.transform.IsChildOf(you) || r.bounds.size.y < 4f || !r.bounds.Contains(p)) continue;
+			if (r.bounds.size.x > 600f || r.bounds.size.z > 600f) continue;   // (only the ground tiles; big blocks count: V20p)
+			if (r.name.Contains("Ground") || r.name.Contains("Road") || r.name.Contains("Sidewalk")) continue;
+			Collider c = r.GetComponent<Collider>();
+			Debug.Log("TOSAKANA-MH-PLAY inside check " + when + ": Joel is inside " + r.name + " (parent " + (r.transform.parent != null ? r.transform.parent.name : "-") + ", size " + r.bounds.size.ToString("0") + "), collider " + (c != null ? c.GetType().Name + (c.enabled ? "" : " OFF") : "NONE"));
+		}
+		RaycastHit up;
+		bool roof = Physics.Raycast(p, Vector3.up, out up, 60f, ~(1 << 2), QueryTriggerInteraction.Ignore);
+		// walls all around? (rays to 8 sides, 40 m)
+		int walls = 0; string wallNames = "";
+		for (int i = 0; i < 8; i++)
+		{
+			RaycastHit h;
+			Vector3 d = Quaternion.Euler(0, i * 45f, 0) * Vector3.forward;
+			if (Physics.Raycast(p, d, out h, 40f, ~(1 << 2), QueryTriggerInteraction.Ignore)) { walls++; if (wallNames.Length < 120) wallNames += h.collider.name + " " + h.distance.ToString("0") + "m; "; }
+		}
+		Debug.Log("TOSAKANA-MH-PLAY inside check " + when + " done at " + you.position.ToString("0") + ": roof above " + (roof ? up.collider.name + " " + up.distance.ToString("0") + " m" : "none") +
+			", walls hit on " + walls + " of 8 sides within 40 m (" + wallNames + ")");
 	}
 
 	void Still(string name)

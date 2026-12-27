@@ -108,6 +108,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 			List<float> perMinute = new List<float>();
 			FrameTiming[] ft = new FrameTiming[1];
 			long peakAlloc = 0, peakReserved = 0; int holes = 0, slowUpload = 0, slowCollider = 0, slowGc = 0, slow = 0;
+			FreezeWatch.Begin();
 			float dist = 0, y = 2f, start = Time.realtimeSinceStartup, last = start, minuteStart = start; int minuteFrames = 0;
 			int gc0 = GC.CollectionCount(0), lastGc = gc0;
 			float lastBeat = start;
