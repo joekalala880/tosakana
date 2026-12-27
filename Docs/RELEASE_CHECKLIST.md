@@ -3,7 +3,7 @@
 Ticked only when a test or a recording proves it. Nothing is published without Joel's final approval.
 
 ## The 13 major steps
-- [ ] 1. Performance: 1% low at least 30 fps under normal conditions; V19c/V19d tests and the 100 km drive finished
+- [ ] 1. Performance: 1% low at least 30 fps under normal conditions (done 26 Dec: 32–33 in two 2 km drives); still to do: V19c/V19d tests and the 100 km drive
 - [x] 2. All 219 gameplay checks re-run on the V20 build, failures fixed (26 Dec: 219 of 219; the one failure, background talk blocking answers to you, was fixed)
 - [ ] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers
 - [ ] 4. Real buildings for Gombe; a recognizable look per commune

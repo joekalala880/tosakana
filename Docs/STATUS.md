@@ -16,12 +16,12 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 | Gameplay | 50% | 219 of 219 checks pass on the V20 build (26 Dec); all 3 story missions played start to finish by the test |
 | Advertising | 55% | billboards, vehicle panels, placeholder brands |
 | Interface | 55% | title, character creator, minimap, GPS, mission cards, pause menu, settings |
-| Performance | 45% | 51–57 fps average, 1% low 29–30 on good runs (target 60 / 30) |
+| Performance | 50% | quiet Mac, 2 × 2 km drive (26 Dec): 54 fps average, 1% low 32–33, longest frame 35 ms (target 60 / 30) |
 | Storage | 85% | 1.4 GB installed, 589 MB download; dev storage 45 GB with automatic cleanup |
 | Publishing | 10% | no Windows build, trailer, itch.io page or private test yet |
 
 ## Known bugs
-- The 1% low is just under 30 fps in Ngaliema.
+- The average is 54 fps, not yet 60; short dips to 40–47 fps on Avenue Colonel Mondjiba.
 - Two unexplained startup stalls (not seen again since).
 - The test autopilot gets stuck 2–3 times per km (test driver only).
 - The city bus lifts and slides in heavy traffic (V19c test).
