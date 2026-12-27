@@ -147,11 +147,11 @@ public class CityView : MonoBehaviour
 		if (!IsOpen)
 		{
 			TosakanaGame game = TosakanaGame.Instance;
-			if (game != null && game.IsPlaying && !BigMap.IsOpenNow && Input.GetKeyDown(KeyCode.C) && !game.InPlane)
+			if (game != null && game.IsPlaying && !BigMap.IsOpenNow && Input.GetKeyDown(KeyCode.C) && !game.InPlane && !BigMap.AppSwitchKeys())
 				Open();
 			return;
 		}
-		if (Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.Escape))
+		if ((Input.GetKeyDown(KeyCode.C) || Input.GetKeyDown(KeyCode.Escape)) && !BigMap.AppSwitchKeys())
 		{
 			if (Selected >= 0 && Input.GetKeyDown(KeyCode.Escape)) ShowCard(-1);
 			else Close();

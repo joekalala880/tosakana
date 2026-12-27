@@ -93,6 +93,15 @@ public class KinshasaWorld : MonoBehaviour
 	void Awake()
 	{
 		Instance = this;
+		// V20p: where the hand-built Gombe's flat ground is: the streamed world puts no buildings or streets of its own there.
+		// The same corners GombeBuilder used (-4.335 / 15.255 to -4.288 / 15.340, 60 m in), so it never depends on finding the scene
+		// object (the first try read it from the scene and the rectangle was still empty when the tiles were made)
+		{
+			Vector3 sw = WorldFrame.ToWorld(-4.335, 15.255), ne = WorldFrame.ToWorld(-4.288, 15.340);
+			float x0 = Mathf.Min(sw.x, ne.x) + 60f, x1 = Mathf.Max(sw.x, ne.x) - 60f, z0 = Mathf.Min(sw.z, ne.z) + 60f, z1 = Mathf.Max(sw.z, ne.z) - 60f;
+			WorldMesher.HandBuilt = GameObject.Find("Gombe (OpenStreetMap)") != null ? Rect.MinMaxRect(x0, z0, x1, z1) : new Rect();
+			Debug.Log("TOSAKANA-WORLD hand-built Gombe " + WorldMesher.HandBuilt.xMin.ToString("0") + ".." + WorldMesher.HandBuilt.xMax.ToString("0") + " x " + WorldMesher.HandBuilt.yMin.ToString("0") + ".." + WorldMesher.HandBuilt.yMax.ToString("0") + " m: no streamed buildings or streets there (instance " + GetInstanceID() + ")");
+		}
 		region = Region();
 		dir = Path.Combine(Application.streamingAssetsPath, "World", region);
 		string m = File.ReadAllText(Path.Combine(dir, "manifest.json"));
@@ -107,6 +116,8 @@ public class KinshasaWorld : MonoBehaviour
 		}
 		look = Resources.Load<WorldLook>("World/WorldLook");
 		if (look == null) look = Fallback();
+		Weather.Ensure();   // rain, wet roads (Version 19c)
+		HouseKit.Ensure();   // V20: detailed houses on real outlines (sets the house sizes before any tile is built)
 		mesher = new WorldMesher(look.walls.Length, yOffset);
 		gameObject.AddComponent<WorldLabels>().Load(dir);   // street and commune names
 		root = new GameObject("Kinshasa Tiles").transform;
@@ -150,6 +161,12 @@ public class KinshasaWorld : MonoBehaviour
 
 	// ---------- which tiles we want ----------
 	void Update()
+	{
+		System.Diagnostics.Stopwatch pw = PerfClock.Start();
+		try { UpdateWorld(); } finally { PerfClock.Add("world", pw); }
+	}
+
+	void UpdateWorld()
 	{
 		timer -= Time.unscaledDeltaTime;
 		UploadsThisFrame = 0; CollidersThisFrame = 0; PlannedThisFrame = false; UnloadsThisFrame = 0; DropsThisFrame = 0; PlanMs = 0f;
@@ -278,6 +295,17 @@ public class KinshasaWorld : MonoBehaviour
 		if (r.roads != null) tris += Piece(go, "Roads", r.roads, new[] { look.asphalt, look.dirt }, true, ShadowCastingMode.Off);
 		tris += Piece(go, "Buildings", r.buildings, look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
 		if (look.water != null) tris += Piece(go, "Water", r.water, new[] { look.water }, true, ShadowCastingMode.Off);
+		// V20: the buildings a detailed house replaces: their boxes stay (far view, collisions) and HouseKit hides them near you
+		HouseKit.Forget(Key(t.ix, t.iz));
+		if (r.houses != null && !r.houses.Empty)
+		{
+			tris += Piece(go, "Houses", r.houses, look.walls, true, ShadowCastingMode.On);
+			Transform h = go.transform.Find("Houses");
+			if (h != null && HouseKit.Instance != null) HouseKit.Instance.Add(Key(t.ix, t.iz), go.transform, h.GetComponent<MeshRenderer>(), r.housePlaces);
+		}
+		// V20p: traffic and people on this tile's real streets (GombeLife had lanes for Gombe only)
+		if (r.lod == 0 && r.tile != null && GombeLife.Instance != null)
+			GombeLife.Instance.AddStreets(((long)t.ix << 32) ^ (uint)t.iz, r.tile, go.transform.position, YOffset);
 		t.go = go; t.lod = r.lod; t.collider = false;
 		t.buildings = r.buildingCount; t.roads = r.roadCount; t.triangles = tris;
 	}
@@ -334,6 +362,7 @@ public class KinshasaWorld : MonoBehaviour
 	{
 		UnloadsThisFrame++;
 		if (t.go != null) Destroy(t.go, null, true);
+		HouseKit.Forget(Key(t.ix, t.iz));
 		t.go = null; t.lod = -1; t.collider = false; t.buildings = t.roads = t.triangles = 0;
 		t.data = null;   // free the tile's data too (it is read again when you come back)
 	}
@@ -350,12 +379,20 @@ public class KinshasaWorld : MonoBehaviour
 		Shader lit = Shader.Find("Universal Render Pipeline/Lit");
 		l.ground = new Material(Shader.Find("Tosakana/WorldTerrain") ?? lit);
 		l.asphalt = new Material(lit) { color = new Color(0.22f, 0.22f, 0.23f) };
-		l.dirt = new Material(lit) { color = new Color(0.55f, 0.35f, 0.25f) };
+		Shader dirt = Shader.Find("Tosakana/DirtRoad");
+		l.dirt = dirt != null ? new Material(dirt) : new Material(lit) { color = new Color(0.55f, 0.35f, 0.25f) };
 		l.walls = new[] { new Material(lit) { color = new Color(0.85f, 0.8f, 0.7f) } };
 		return l;
 	}
 
 	// The street names and places in the tile under a point (real coordinates), for the map and the checks
+	static Vector3 gombeSW, gombeNE; static bool gombeKnown;
+	public static bool InHandBuiltGombe(Vector3 real)
+	{
+		if (!gombeKnown) { gombeSW = WorldFrame.ToWorld(-4.335, 15.255); gombeNE = WorldFrame.ToWorld(-4.288, 15.340); gombeKnown = true; }
+		return real.x > gombeSW.x && real.x < gombeNE.x && real.z > gombeSW.z && real.z < gombeNE.z;
+	}
+
 	public WorldTile TileAt(Vector3 real)
 	{
 		TileState t;

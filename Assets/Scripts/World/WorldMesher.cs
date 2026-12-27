@@ -19,11 +19,54 @@ public class WorldMesher
 	{
 		public WorldTile tile;
 		public Part ground, roads, buildings, water;
+		public Part houses;                     // V20: the boxes of the buildings a detailed house replaces near you
+		public List<HousePlace> housePlaces;    // V20: where those houses stand (tile space)
 		public int lod;            // 0 = full, 1 = far
 		public int roadCount, buildingCount;
 	}
 
 	public const int RoadAsphalt = 0, RoadDirt = 1;
+
+	// ---------- V20: detailed Kinshasa houses on real outlines ----------
+	// HouseKit fills HouseSizes (footprint of each house model: x along the model's X, y along its Z) before tiles are built;
+	// while it is null nothing changes. A building gets a house when its OpenStreetMap outline is a rectangle the model
+	// fits with at most -30 % / +45 % stretch: its position, size and direction stay the real ones.
+	public struct HousePlace { public Vector3 pos; public float yaw; public Vector3 scale; public byte type; }
+	public static Vector2[] HouseSizes;
+
+	static bool FitHouse(Vector2[] pts, float area, int levels, float baseY, uint hash, out HousePlace hp)
+	{
+		hp = new HousePlace();
+		Vector2[] sizes = HouseSizes;
+		if (sizes == null || pts.Length != 4 || area < 45f || area > 520f || levels > 4) return false;
+		Vector2 e0 = pts[1] - pts[0], e1 = pts[2] - pts[1], e2 = pts[3] - pts[2], e3 = pts[0] - pts[3];
+		float L = e0.magnitude, W = e1.magnitude;
+		if (L < 4f || W < 4f) return false;
+		// a rectangle: right angles and opposite sides alike
+		if (Mathf.Abs(Vector2.Dot(e0 / L, e1 / W)) > 0.17f || Mathf.Abs(e2.magnitude - L) > 0.2f * L || Mathf.Abs(e3.magnitude - W) > 0.2f * W) return false;
+		// which house: storeys first, then the shape (long narrow plots: the rooms-around-a-yard house)
+		int want = levels >= 3 ? 3 : levels == 2 ? 2 : Mathf.Max(L, W) / Mathf.Min(L, W) >= 1.7f ? 1 : (hash % 3 == 0 ? 2 : 0);
+		int[] order = { want, 0, 1, 2, 3 };
+		foreach (int k in order)
+		{
+			if (k >= sizes.Length || sizes[k].x <= 0f) continue;
+			Vector2 sA = new Vector2(L / sizes[k].x, W / sizes[k].y), sB = new Vector2(W / sizes[k].x, L / sizes[k].y);
+			float bA = Mathf.Max(Mathf.Abs(Mathf.Log(sA.x)), Mathf.Abs(Mathf.Log(sA.y))), bB = Mathf.Max(Mathf.Abs(Mathf.Log(sB.x)), Mathf.Abs(Mathf.Log(sB.y)));
+			bool useA = bA <= bB;
+			Vector2 sc = useA ? sA : sB;
+			if (sc.x < 0.7f || sc.x > 1.45f || sc.y < 0.7f || sc.y > 1.45f) continue;
+			Vector2 d = (useA ? e0 / L : e1 / W);
+			if ((hash & 4u) != 0) d = -d;   // (which side faces the street is not in the data: vary it)
+			hp.type = (byte)k;
+			hp.yaw = Mathf.Atan2(-d.y, d.x) * Mathf.Rad2Deg;
+			float ys = Mathf.Clamp(Mathf.Sqrt(sc.x * sc.y), 0.85f, 1.2f);
+			hp.scale = new Vector3(sc.x, ys, sc.y);
+			Vector2 c = (pts[0] + pts[1] + pts[2] + pts[3]) * 0.25f;
+			hp.pos = new Vector3(c.x, baseY + 0.3f, c.y);
+			return true;
+		}
+		return false;
+	}
 	public readonly int wallMaterials;
 	readonly float yOff;
 
@@ -51,7 +94,7 @@ public class WorldMesher
 		Result r = new Result { tile = t, lod = lod };
 		r.ground = Ground(t, lod == 0 ? 1 : 4);
 		if (lod == 0) r.roads = Roads(t, out r.roadCount);
-		r.buildings = Buildings(t, lod, out r.buildingCount);
+		r.buildings = Buildings(t, lod, out r.buildingCount, r);
 		r.water = Water(t);
 		return r;
 	}
@@ -121,8 +164,9 @@ public class WorldMesher
 		foreach (WorldTile.Road r in t.roads)
 		{
 			if (r.pts.Length < 2 || (r.flags & 8) != 0) continue;   // 8 = only a name (hand-built Gombe draws the road)
+			if (InHandBuilt(t, r.pts[0]) && InHandBuilt(t, r.pts[r.pts.Length - 1])) continue;   // (V20p: its own streets there)
 			count++;
-			bool dirt = r.cls >= 8 && r.cls <= 10;   // tracks, paths (11 runway, 12 taxiway are asphalt)
+			bool dirt = (r.cls >= 8 && r.cls <= 10) || r.Unpaved;   // tracks, paths (11 runway, 12 taxiway are asphalt)
 			float half = r.width * 0.5f;
 			float lift = 0.14f + (10 - r.cls) * 0.006f;   // bigger roads drawn on top where they meet
 			List<Vector2> pts = new List<Vector2>();
@@ -143,7 +187,7 @@ public class WorldMesher
 				p.v.Add(new Vector3(L.x, t.Height(L.x, L.y, yOff) + lift, L.y));
 				p.v.Add(new Vector3(R.x, t.Height(R.x, R.y, yOff) + lift, R.y));
 				p.n.Add(Vector3.up); p.n.Add(Vector3.up);
-				p.c.Add(new Color32(255, 255, 255, 255)); p.c.Add(new Color32(255, 255, 255, 255));
+				p.c.Add(new Color32(0, 255, 255, 255)); p.c.Add(new Color32(255, 255, 255, 255));   // red = across the street (DirtRoad shader)
 				if (i > 0)
 				{
 					int a = start + (i - 1) * 2;
@@ -157,9 +201,11 @@ public class WorldMesher
 
 	// ---------- buildings: real OpenStreetMap outlines pulled up to their height ----------
 	// Small one-storey houses get a sloped roof (most of Kinshasa); the rest a flat roof.
-	Part Buildings(WorldTile t, int lod, out int count)
+	Part Buildings(WorldTile t, int lod, out int count, Result res)
 	{
-		Part p = new Part(wallMaterials);
+		Part all = new Part(wallMaterials);
+		Part houses = lod == 0 && HouseSizes != null ? new Part(wallMaterials) : null;
+		if (houses != null) { res.houses = houses; res.housePlaces = new List<HousePlace>(); }
 		count = 0;
 		foreach (WorldTile.Building b in t.buildings)
 		{
@@ -168,34 +214,66 @@ public class WorldMesher
 			// far away: only the bigger buildings
 			float area = SignedArea(b.pts);
 			if (lod > 0 && Mathf.Abs(area) < 120f && b.levels <= 1) continue;
+			// V20p: the hand-built Gombe reaches further (into Kintambo) than the map pipeline cut out: buildings there came out
+			// twice, the streamed ones sunk under Gombe's flat ground and standing in its streets
+			if (InHandBuilt(t, b.pts[0]) && InHandBuilt(t, b.pts[n / 2])) { System.Threading.Interlocked.Increment(ref SkippedInGombe); continue; }
 			count++;
 			Vector2[] pts = b.pts;
 			if (area < 0) { pts = (Vector2[])pts.Clone(); System.Array.Reverse(pts); }   // counter-clockwise
-			float baseY = float.MaxValue;
-			foreach (Vector2 q in pts) baseY = Mathf.Min(baseY, t.Height(q.x, q.y, yOff));
-			baseY -= 0.3f;
-			float top = baseY + 0.3f + Mathf.Max(2.8f, b.height);
+			// V20p: on a slope the building stands at its UPHILL corner, with the foundation showing on the downhill side
+			// (it stood at the lowest corner: on Selembao's hills the uphill side was buried and a roof could be level with the road)
+			float lowY = float.MaxValue, highY = float.MinValue;
+			foreach (Vector2 q in pts) { float h = t.Height(q.x, q.y, yOff); lowY = Mathf.Min(lowY, h); highY = Mathf.Max(highY, h); }
+			float baseY = lowY - 0.3f;
+			float top = highY + Mathf.Max(2.8f, b.height);
 			uint hash = (uint)(pts[0].x * 73856093) ^ (uint)(pts[0].y * 19349663);
-			List<int> tri = p.sub[(int)(hash % (uint)wallMaterials)];
-			// walls
-			for (int i = 0; i < n; i++)
+			Part p = all;
+			HousePlace hp;
+			if (houses != null && FitHouse(b.pts.Length == 4 ? b.pts : pts, Mathf.Abs(area), b.levels, highY - 0.3f, hash, out hp))
 			{
-				Vector2 a = pts[i], c = pts[(i + 1) % n];
-				Vector2 e = c - a;
-				if (e.sqrMagnitude < 0.0001f) continue;
-				Vector3 normal = new Vector3(e.y, 0, -e.x).normalized;
-				int s = p.v.Count;
-				p.v.Add(new Vector3(a.x, baseY, a.y)); p.v.Add(new Vector3(c.x, baseY, c.y));
-				p.v.Add(new Vector3(a.x, top, a.y)); p.v.Add(new Vector3(c.x, top, c.y));
-				for (int k = 0; k < 4; k++) { p.n.Add(normal); p.c.Add(new Color32(255, 255, 255, 255)); }
-				tri.Add(s); tri.Add(s + 2); tri.Add(s + 1);
-				tri.Add(s + 1); tri.Add(s + 2); tri.Add(s + 3);
+				p = houses; res.housePlaces.Add(hp);
+				// the detailed house stands on its floor at the uphill level: a plinth under it down to the lowest ground
+				if (highY - lowY > 0.35f)
+				{
+					List<int> plinth = all.sub[(int)((hash >> 3) % (uint)wallMaterials)];
+					Walls(all, plinth, pts, baseY, highY + 0.02f);
+					FlatRoof(all, plinth, pts, highY + 0.02f);
+				}
 			}
+			List<int> tri = p.sub[(int)(hash % (uint)wallMaterials)];
+			Walls(p, tri, pts, baseY, top);
 			// roof
 			if (n == 4 && b.levels <= 1 && Mathf.Abs(area) < 260f) GableRoof(p, tri, pts, top);
 			else FlatRoof(p, tri, pts, top);
 		}
-		return p;
+		return all;
+	}
+
+	static void Walls(Part p, List<int> tri, Vector2[] pts, float baseY, float top)
+	{
+		int n = pts.Length;
+		for (int i = 0; i < n; i++)
+		{
+			Vector2 a = pts[i], c = pts[(i + 1) % n];
+			Vector2 e = c - a;
+			if (e.sqrMagnitude < 0.0001f) continue;
+			Vector3 normal = new Vector3(e.y, 0, -e.x).normalized;
+			int s = p.v.Count;
+			p.v.Add(new Vector3(a.x, baseY, a.y)); p.v.Add(new Vector3(c.x, baseY, c.y));
+			p.v.Add(new Vector3(a.x, top, a.y)); p.v.Add(new Vector3(c.x, top, c.y));
+			for (int k = 0; k < 4; k++) { p.n.Add(normal); p.c.Add(new Color32(255, 255, 255, 255)); }
+			tri.Add(s); tri.Add(s + 2); tri.Add(s + 1);
+			tri.Add(s + 1); tri.Add(s + 2); tri.Add(s + 3);
+		}
+	}
+
+	// the hand-built Gombe's ground, in real metres (KinshasaWorld reads it from the scene at the start); empty = none
+	public static Rect HandBuilt;
+	public static int SkippedInGombe;   // (for the log)
+	public static bool InHandBuilt(WorldTile t, Vector2 local)
+	{
+		if (HandBuilt.width <= 0f) return false;
+		return HandBuilt.Contains(new Vector2(t.ix * t.size + local.x, t.iz * t.size + local.y));
 	}
 
 	static float SignedArea(Vector2[] p)

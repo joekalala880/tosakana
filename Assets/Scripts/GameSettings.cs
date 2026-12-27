@@ -9,13 +9,18 @@ public static class GameSettings
 	public static float Mouse = 1f;       // camera speed
 	public static bool InvertY;
 	public static int Quality = -1;       // -1 = Unity's default for this computer
+	public static int Subtitles;          // Version 19: which subtitle languages (SubtitleNames)
+	public static readonly string[] SubtitleNames = { "All 3", "Lingala+FR", "Lingala+EN", "Lingala", "Français", "English" };
+	public static bool ShowLingala => Subtitles <= 3;
+	public static bool ShowFrench => Subtitles == 0 || Subtitles == 1 || Subtitles == 4;
+	public static bool ShowEnglish => Subtitles == 0 || Subtitles == 2 || Subtitles == 5;
 
 	public static readonly string[] QualityNames = { "Low", "Medium", "High" };
 	static bool loaded;
 
-	public static void Load()
+	public static void Load(bool graphics = true)   // graphics false: read the choice but leave this scene's own graphics level
 	{
-		if (loaded) return;
+		if (loaded) { if (graphics && !Application.isBatchMode) ApplyQuality(); return; }
 		loaded = true;
 		if (Application.isBatchMode) return;   // the automatic checks use the defaults
 		Music = PlayerPrefs.GetFloat("Tosakana.Music", 1f);
@@ -24,12 +29,13 @@ public static class GameSettings
 		Mouse = PlayerPrefs.GetFloat("Tosakana.Mouse", 1f);
 		InvertY = PlayerPrefs.GetInt("Tosakana.InvertY", 0) == 1;
 		Quality = PlayerPrefs.GetInt("Tosakana.Quality", -1);
-		ApplyQuality();
+		Subtitles = Mathf.Clamp(PlayerPrefs.GetInt("Tosakana.Subtitles", 0), 0, SubtitleNames.Length - 1);
+		if (graphics) ApplyQuality();
 	}
 
-	public static void Save()
+	public static void Save(bool graphics = true)
 	{
-		ApplyQuality();
+		if (graphics) ApplyQuality();
 		if (Application.isBatchMode) return;
 		PlayerPrefs.SetFloat("Tosakana.Music", Music);
 		PlayerPrefs.SetFloat("Tosakana.Effects", Effects);
@@ -37,6 +43,7 @@ public static class GameSettings
 		PlayerPrefs.SetFloat("Tosakana.Mouse", Mouse);
 		PlayerPrefs.SetInt("Tosakana.InvertY", InvertY ? 1 : 0);
 		PlayerPrefs.SetInt("Tosakana.Quality", Quality);
+		PlayerPrefs.SetInt("Tosakana.Subtitles", Subtitles);
 		PlayerPrefs.Save();
 	}
 
@@ -45,6 +52,7 @@ public static class GameSettings
 		Music = Effects = Voices = Mouse = 1f;
 		InvertY = false;
 		Quality = -1;
+		Subtitles = 0;
 	}
 
 	// Low / Medium / High: Unity's quality levels (shadows, anti-aliasing...) and how far you see

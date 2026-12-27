@@ -24,6 +24,43 @@ public class MetaHumanMotion : MonoBehaviour
 	[Header("Walking style")]
 	public float stepScale = 1f, armSwing = 1f, lean = 0f, bounce = 1f, sway = 1f, tempo = 1f;
 
+	[Header("V20: motion capture + feet on the ground")]
+	public bool carry;              // walks carrying a load (a basin on the head, a sack)
+	public float idleKind = -1f;    // standing: 0 plain, 1 talking, 2 on the phone, 3 arms folded (-1 = chosen at random)
+	public static bool MocapOff = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noMocap") >= 0;    // (the checks can switch it off to compare; -noMocap for the speed test)
+	public bool noMocap;            // this person only (the before/after lab)
+	// V20 behaviour: who this person is and what they do when they stop (LocomotionSetup.Acts)
+	public enum Role { Walker, Vendor }
+	public enum Act { None = 0, Sit = 1, SitTalk = 2, Eat = 3, Sell = 4, Squat = 5, Lean = 6, Dance = 7, Kneel = 8, Nod = 9, ShakeHead = 10, Show = 11, Push = 12, Drive = 13 }
+	public Role role;
+	public int forceAct = -1;       // a story or a mission can ask for one activity; -1 = chosen by the person
+	public float camDist;           // set by MetaHumanCast: far away, the foot IK is skipped (animation level of detail)
+	int act, personSeed; float actTimer, stillTime, style;
+	public int CurrentAct { get { return act; } }
+	// the same person always walks the same way: a formal walk for some, brisk or slow for others (seed = the person)
+	public void SetPerson(int id, Role r)
+	{
+		personSeed = id; role = r; act = 0; actTimer = 0f; stillTime = 0f;
+		System.Random rr = new System.Random(id);
+		style = rr.NextDouble() < 0.28 ? 1f : 0f;
+		idleKind = rr.NextDouble() < 0.45 ? 0f : rr.Next(1, 4);
+		if (anim != null && anim.enabled) { anim.SetFloat("Style", style); anim.SetFloat("IdleKind", idleKind); anim.SetInteger("Act", 0); }
+	}
+	// what to do while standing still: vendors sell (picking up goods, squatting by the basin, showing, nodding); others talk,
+	// phone, eat or drink, fold their arms, nod or shake the head. Changes every few seconds, never while moving.
+	int ChooseAct(System.Random rr)
+	{
+		double u = rr.NextDouble();
+		if (role == Role.Vendor)
+			return u < 0.30 ? (int)Act.Sell : u < 0.55 ? (int)Act.Squat : u < 0.70 ? (int)Act.Show : u < 0.82 ? (int)Act.Nod : 0;
+		return u < 0.62 ? 0 : u < 0.76 ? (int)Act.Eat : u < 0.86 ? (int)Act.Nod : u < 0.94 ? (int)Act.ShakeHead : (int)Act.Show;
+	}
+	static RuntimeAnimatorController loco; static bool locoTried;
+	Animator anim; HumanPose ap; float procW = 1f, ikW, pelvisOff;
+	Transform hips; readonly Transform[] legA = new Transform[2], legB = new Transform[2], legC = new Transform[2];
+	readonly float[] footOff = new float[2], footRest = new float[2];
+	public bool Mocap { get { return anim != null && anim.enabled; } }
+
 	HumanPoseHandler handler;
 	HumanPose hp;
 	Quaternion restRot; Vector3 restPos;
@@ -116,7 +153,21 @@ public class MetaHumanMotion : MonoBehaviour
 		idx = new int[Names.Length];
 		for (int i = 0; i < Names.Length; i++) idx[i] = M(Names[i]);
 		FindFace(a);
-		a.enabled = false;   // no animation clips: the muscles are written by this script
+		// V20: the legs, for putting the feet on the ground (curbs, slopes, steps)
+		hips = a.GetBoneTransform(HumanBodyBones.Hips);
+		HumanBodyBones[] la = { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg }, lb = { HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg }, lc = { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
+		for (int i = 0; i < 2; i++) { legA[i] = a.GetBoneTransform(la[i]); legB[i] = a.GetBoneTransform(lb[i]); legC[i] = a.GetBoneTransform(lc[i]); footRest[i] = legC[i] != null ? legC[i].position.y - transform.position.y : 0.08f; }
+		// V20: standing and walking are played from motion capture (Quaternius UAL, CC0) when the controller is in the build;
+		// without it (or with MocapOff) the muscles are written by this script as before
+		if (!locoTried) { locoTried = true; loco = Resources.Load<RuntimeAnimatorController>("CrowdLocomotion"); }
+		if (loco != null && !MocapOff && !noMocap)
+		{
+			a.runtimeAnimatorController = loco; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+			if (idleKind < 0f) idleKind = Random.value < 0.55f ? 0f : Random.Range(1, 4);
+			a.SetFloat("IdleKind", idleKind);
+			anim = a; a.enabled = true; procW = 0f;
+		}
+		else a.enabled = false;   // no animation clips: the muscles are written by this script
 		return true;
 	}
 
@@ -151,6 +202,49 @@ public class MetaHumanMotion : MonoBehaviour
 	}
 
 	void OnDestroy() { if (handler != null) handler.Dispose(); }
+
+	// V20 foot IK. The person stands with their root on the ground under them (MetaHumanCast / the player's controller); here
+	// each foot looks at the ground right under it: if it is higher (a curb) the leg bends to put the foot on it, if it is lower
+	// (the street below the curb, the downhill side) the hips come down so that foot can reach it. The foot is tilted to the slope.
+	void FootIK(float dt)
+	{
+		if (hips == null || legC[0] == null || legC[1] == null || legA[0] == null || legB[0] == null) return;
+		float rootY = transform.position.y, k = snap ? 1f : 1f - Mathf.Exp(-14f * dt);
+		Vector3[] tgt = new Vector3[2]; Vector3[] nrm = new Vector3[2]; float[] plant = new float[2];
+		for (int i = 0; i < 2; i++)
+		{
+			Vector3 f = legC[i].position; float g; Vector3 n;
+			float off = MetaHumanCast.GroundOf(new Vector3(f.x, rootY, f.z), out g, out n) ? Mathf.Clamp(g - rootY, -0.4f, 0.4f) : 0f;
+			footOff[i] = Mathf.Lerp(footOff[i], off, k);
+			nrm[i] = n;
+			plant[i] = Mathf.Clamp01(1f - (f.y - rootY - footRest[i]) / 0.12f);   // 1 = on the ground, 0 = lifted in a step
+		}
+		pelvisOff = Mathf.Lerp(pelvisOff, Mathf.Min(0f, Mathf.Min(footOff[0], footOff[1])), k);
+		Vector3[] f0 = { legC[0].position, legC[1].position };
+		hips.position += Vector3.up * pelvisOff * ikW;
+		for (int i = 0; i < 2; i++)
+		{
+			tgt[i] = f0[i] + Vector3.up * footOff[i];
+			Quaternion footRot = legC[i].rotation;
+			TwoBone(legA[i], legB[i], legC[i], Vector3.Lerp(legC[i].position, tgt[i], ikW));
+			legC[i].rotation = Quaternion.Slerp(Quaternion.identity, Quaternion.FromToRotation(Vector3.up, nrm[i]), plant[i] * ikW) * footRot;
+		}
+	}
+
+	// bend the knee so the foot reaches the target, then swing the whole leg from the hip to point at it
+	void TwoBone(Transform a, Transform b, Transform c, Vector3 target)
+	{
+		Vector3 pa = a.position, pb = b.position, pc = c.position;
+		float la = (pb - pa).magnitude, lb = (pc - pb).magnitude;
+		if (la < 1e-4f || lb < 1e-4f) return;
+		float d = Mathf.Clamp((target - pa).magnitude, Mathf.Abs(la - lb) + 0.01f, la + lb - 0.002f);
+		Vector3 ba = pa - pb, bc = pc - pb;
+		float now = Vector3.Angle(ba, bc), want = Mathf.Acos(Mathf.Clamp((la * la + lb * lb - d * d) / (2f * la * lb), -1f, 1f)) * Mathf.Rad2Deg;
+		Vector3 n = Vector3.Cross(ba, bc);
+		if (n.sqrMagnitude < 1e-8f) n = -transform.right;   // a straight leg: the knee bends forward
+		b.rotation = Quaternion.AngleAxis(want - now, n.normalized) * b.rotation;
+		a.rotation = Quaternion.FromToRotation(c.position - pa, target - pa) * a.rotation;
+	}
 
 	// Jump straight to the new pose (after a teleport or when this body is handed to another person)
 	public void Snap() { snap = true; hasLast = false; measured = 0f; }
@@ -315,10 +409,55 @@ public class MetaHumanMotion : MonoBehaviour
 		// smooth from pose to pose (fast for punches, slower for walking)
 		float k = snap ? 1f : 1f - Mathf.Exp(-rate * dt);
 		for (int i = 0; i < cur.Length; i++) cur[i] = Mathf.Lerp(cur[i], Mathf.Clamp(target[i], -2f, 2f), k);
-		System.Array.Copy(cur, hp.muscles, cur.Length);
-		hp.bodyPosition = restPos + bodyOffset;
-		hp.bodyRotation = restRot * Quaternion.Euler(0f, bodyYaw, bodyRoll);
-		handler.SetHumanPose(ref hp);
+		bool standing = pose == Pose.Idle || pose == Pose.Walk || (pose == Pose.Drive && Mocap);   // (V20: driving from motion capture)
+		if (Mocap)
+		{
+			// motion capture for standing and walking; the script's own poses for the rest, blended in and out (no snapping)
+			procW = snap ? (standing ? 0f : 1f) : Mathf.MoveTowards(procW, standing ? 0f : 1f, dt * 5f);
+			anim.SetFloat("Speed", sp, 0.12f, Mathf.Max(dt, 0.0001f));
+			anim.SetFloat("Carry", carry ? 1f : 0f, 0.25f, Mathf.Max(dt, 0.0001f));
+			// activities when standing still (after 1.5 s), the driving pose from motion capture
+			if (pose == Pose.Idle && sp < 0.15f) stillTime += dt; else stillTime = 0f;
+			int want = 0;
+			if (pose == Pose.Drive) want = (int)Act.Drive;
+			else if (forceAct >= 0) want = forceAct;
+			else if (stillTime > 1.5f)
+			{
+				actTimer -= dt;
+				if (actTimer <= 0f)
+				{
+					System.Random rr = new System.Random(personSeed * 7919 + Mathf.FloorToInt(Time.time));
+					act = ChooseAct(rr); actTimer = 5f + (float)rr.NextDouble() * 7f;
+					if (act == 0) { idleKind = rr.NextDouble() < 0.4 ? 0f : rr.Next(1, 4); anim.SetFloat("IdleKind", idleKind); }
+				}
+				want = act;
+			}
+			else { act = 0; actTimer = 0f; }
+			anim.SetInteger("Act", want);
+			anim.SetFloat("Style", style);
+			anim.speed = sp > 6.5f ? sp / 6.5f : 1f;   // faster than the sprint clip: play it faster
+			if (procW > 0.001f)
+			{
+				handler.GetHumanPose(ref ap);   // what the animation made this frame
+				if (hp.muscles == null || hp.muscles.Length != cur.Length) hp.muscles = new float[cur.Length];
+				for (int i = 0; i < cur.Length; i++) hp.muscles[i] = Mathf.Lerp(ap.muscles[i], cur[i], procW);
+				hp.bodyPosition = Vector3.Lerp(ap.bodyPosition, restPos + bodyOffset, procW);
+				hp.bodyRotation = Quaternion.Slerp(ap.bodyRotation, restRot * Quaternion.Euler(0f, bodyYaw, bodyRoll), procW);
+				handler.SetHumanPose(ref hp);
+			}
+		}
+		else
+		{
+			System.Array.Copy(cur, hp.muscles, cur.Length);
+			hp.bodyPosition = restPos + bodyOffset;
+			hp.bodyRotation = restRot * Quaternion.Euler(0f, bodyYaw, bodyRoll);
+			handler.SetHumanPose(ref hp);
+		}
+		// the feet on the real ground: on a curb, a step or a slope each foot lands where the ground is (not in the air, not in it)
+		bool seated = anim != null && anim.enabled && (anim.GetInteger("Act") == (int)Act.Drive || anim.GetInteger("Act") == (int)Act.Sit || anim.GetInteger("Act") == (int)Act.SitTalk);
+		bool onFeet = (standing && !seated && camDist < 30f) || pose == Pose.Guard || pose == Pose.Block || pose == Pose.Cheer || pose == Pose.Jab || pose == Pose.Cross || pose == Pose.Hook || pose == Pose.Windup || pose == Pose.Hit;
+		ikW = snap ? (onFeet ? 1f : 0f) : Mathf.MoveTowards(ikW, onFeet ? 1f : 0f, dt * 4f);
+		if (ikW > 0.001f) FootIK(dt);
 		snap = false;
 
 		if (faceOn) Face(dt, t);

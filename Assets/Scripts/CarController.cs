@@ -31,14 +31,58 @@ public class CarController : MonoBehaviour
 
 	public bool HasDriver { get; private set; }
 	public float Speed { get; private set; }   // forward speed in m/s (minus = going backward)
+	public float SteerNow { get; private set; }
+
+	[HideInInspector] public VehicleBody body;   // Version 19c: real weight, grip and springs (Kinshasa's own vehicles)
+	[HideInInspector] public float wheelRadius = 0.38f;
 
 	Rigidbody rb;
 	float steerVisual;
+	[HideInInspector] public MotoLean moto;
 	float spin;
 
 	void Awake()
 	{
 		rb = GetComponent<Rigidbody>();
+		AddWheelColliders();
+		if (GetComponent<RoadDust>() == null) gameObject.AddComponent<RoadDust>();   // (Version 19c: dust and mud on dirt streets)
+	}
+
+	// Version 19: the 100 km drive showed cars stopped dead by Gombe's 15 cm sidewalk curbs: the body was one box
+	// sitting on the road, and a box cannot climb a step. Real wheels roll up a curb. So each wheel gets a round
+	// collider (its own radius), and the body box is lifted to start just above curb height. (-legacyCarCollider: off)
+	// The code below moves the car itself (speed, brakes, grip), so its colliders must not rub on the road as well. Without
+	// this, Unity's default friction took 0.118 m/s every physics step: a taxi was slow, a van or bus could not move at all.
+	static PhysicMaterial noRub;
+	static PhysicMaterial NoRub()
+	{
+		if (noRub == null) noRub = new PhysicMaterial("Vehicle No Rub") { dynamicFriction = 0f, staticFriction = 0f, bounciness = 0f, frictionCombine = PhysicMaterialCombine.Minimum, bounceCombine = PhysicMaterialCombine.Minimum };
+		return noRub;
+	}
+
+	public void AddWheelColliders()
+	{
+		if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-legacyCarCollider") >= 0) return;
+		BoxCollider box = GetComponent<BoxCollider>();
+		if (box != null && box.sharedMaterial == null) box.sharedMaterial = NoRub();
+		if (box == null || wheelSpins == null || wheelSpins.Length == 0 || GetComponent<SphereCollider>() != null) return;
+		float r = 0f;
+		foreach (Transform spinT in wheelSpins)
+		{
+			if (spinT == null || spinT.parent == null) continue;
+			Vector3 c = transform.InverseTransformPoint(spinT.parent.position);
+			float wr = Mathf.Max(0.2f, c.y);   // the wheel pivot sits one radius above the ground
+			SphereCollider sc = gameObject.AddComponent<SphereCollider>();
+			sc.center = c; sc.radius = wr; sc.sharedMaterial = box.sharedMaterial;
+			r = Mathf.Max(r, wr);
+		}
+		float bottom = box.center.y - box.size.y * 0.5f, top = box.center.y + box.size.y * 0.5f;
+		float lift = Mathf.Min(r * 0.85f, top - 0.3f);   // the body starts above curbs, the wheels carry it
+		if (lift > bottom)
+		{
+			box.size = new Vector3(box.size.x, top - lift, box.size.z);
+			box.center = new Vector3(box.center.x, (top + lift) * 0.5f, box.center.z);
+		}
 	}
 
 	void OnEnable() { All.Add(this); }
@@ -58,6 +102,7 @@ public class CarController : MonoBehaviour
 		rb.rotation = r;
 		transform.SetPositionAndRotation(position, r);
 		Speed = 0;
+		if (body != null) body.Rest();
 	}
 
 	void FixedUpdate()
@@ -82,6 +127,14 @@ public class CarController : MonoBehaviour
 		steer = Mathf.Clamp(steer, -1f, 1f);
 
 		float dt = Time.fixedDeltaTime;
+		if (body != null)
+		{
+			float s;
+			Speed = body.Drive(rb, throttle, steer, brake, maxSpeed, reverseSpeed, turnRate, dt, out s);
+			SteerNow = s;
+			steerVisual = body.SteerAngle;
+			return;
+		}
 		Vector3 v = rb.velocity;
 		float forward = Vector3.Dot(v, transform.forward);
 
@@ -103,18 +156,20 @@ public class CarController : MonoBehaviour
 		rb.velocity = rotation * Vector3.forward * forward + Vector3.up * v.y;
 
 		Speed = forward;
+		SteerNow = steer * grip;   // (for motos: how hard it is turning now, -1..1)
 		steerVisual = Mathf.Lerp(steerVisual, steer * 30f, dt * 10f);
 	}
 
 	void Update()
 	{
-		spin += Speed * Time.deltaTime / 0.38f * Mathf.Rad2Deg;
+		spin += Speed * Time.deltaTime / wheelRadius * Mathf.Rad2Deg;
 		if (wheelSpins != null)
 			foreach (Transform w in wheelSpins)
 				if (w != null) w.localRotation = Quaternion.Euler(spin, 0, 0);
 		if (frontWheels != null)
 			foreach (Transform w in frontWheels)
 				if (w != null) w.localRotation = Quaternion.Euler(0, steerVisual, 0);
+		if (body != null) body.Springs(Speed, moto);
 	}
 
 	void OnCollisionEnter(Collision c)

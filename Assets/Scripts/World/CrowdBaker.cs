@@ -66,6 +66,16 @@ public static class CrowdBaker
 	}
 
 	// The parts that should be fused now: visible, plain mesh renderers (already fused parts count again: re-bake)
+	// Version 19c: is r the one fused mesh of this person or car, and which parts was it made from?
+	// (The fused mesh has no "Shirt" or "Pants", and its bounds are deliberately bigger than the body.)
+	public static bool IsFused(GameObject root, Renderer r, List<Renderer> madeFrom)
+	{
+		Baked b = root.GetComponent<Baked>();
+		if (b == null || b.fused == null || b.fused != r) return false;
+		foreach (Renderer p in b.parts) if (p != null && p.gameObject.activeInHierarchy) madeFrom.Add(p);
+		return true;
+	}
+
 	static List<MeshRenderer> Parts(GameObject root, Baked b, System.Func<Transform, bool> skip)
 	{
 		List<MeshRenderer> list = new List<MeshRenderer>();
@@ -148,7 +158,7 @@ public static class CrowdBaker
 		bool Moving(Transform x)
 		{
 			for (Transform p = x; p != null && p != root.transform; p = p.parent)
-				if (keep.Contains(p) || p.GetComponent<Body>() != null || p.GetComponent<PoliceLights>() != null || p.name.Contains("Driver")) return true;
+				if (keep.Contains(p) || p.GetComponent<Body>() != null || p.GetComponent<PoliceLights>() != null || p.name.Contains("Driver") || p.name.StartsWith("Ad Slot") || p.name == "Rider" || p.name == "Passenger") return true;   // (ad slots stay separate: the ad system dresses them)
 			return false;
 		}
 		Baked b = root.GetComponent<Baked>();
@@ -184,8 +194,60 @@ public static class CrowdBaker
 		Fused++;
 	}
 
+	// V20p speed: Unity's built-in sphere (768 triangles) and capsule (832) made each crowd person about 23,000 triangles.
+	// The crowd body is only seen farther than 45 m (closer, a MetaHuman takes over), so the same shapes with fewer
+	// segments look the same there: 168 and 192 triangles. Same size, same smooth normals.
+	static Mesh lowSphere, lowCapsule;
+	public static int ShapesSimplified;
+	static Mesh Simpler(Mesh m)
+	{
+		if (m == null) return m;
+		if (m.name == "Sphere" && m.vertexCount == 515) { if (lowSphere == null) lowSphere = Round("Low Sphere", 0f); ShapesSimplified++; return lowSphere; }
+		if (m.name == "Capsule" && m.vertexCount == 550) { if (lowCapsule == null) lowCapsule = Round("Low Capsule", 0.5f); ShapesSimplified++; return lowCapsule; }
+		return m;
+	}
+	// radius 0.5; half = half the straight middle part (0 = a sphere, 0.5 = Unity's capsule: 2 m tall)
+	static Mesh Round(string name, float half)
+	{
+		const int seg = 12, ringsPerCap = 4;
+		var vs = new List<Vector3>(); var ns = new List<Vector3>(); var ts = new List<int>();
+		int rings = ringsPerCap * 2;   // latitude steps from top to bottom
+		for (int i = 0; i <= rings; i++)
+		{
+			float a = Mathf.PI * i / rings;              // 0 at the top, pi at the bottom
+			float y = Mathf.Cos(a) * 0.5f, r = Mathf.Sin(a) * 0.5f;
+			float off = half > 0f ? (i <= ringsPerCap ? half : -half) : 0f;
+			for (int j = 0; j <= seg; j++)
+			{
+				float b = 2f * Mathf.PI * j / seg;
+				Vector3 n = new Vector3(Mathf.Sin(a) * Mathf.Cos(b), Mathf.Cos(a), Mathf.Sin(a) * Mathf.Sin(b));
+				vs.Add(new Vector3(r * Mathf.Cos(b), y + off, r * Mathf.Sin(b))); ns.Add(n);
+			}
+			// a capsule repeats the equator ring once more, lower down: the straight middle
+			if (half > 0f && i == ringsPerCap)
+				for (int j = 0; j <= seg; j++)
+				{
+					float b = 2f * Mathf.PI * j / seg;
+					vs.Add(new Vector3(0.5f * Mathf.Cos(b), -half, 0.5f * Mathf.Sin(b))); ns.Add(new Vector3(Mathf.Cos(b), 0, Mathf.Sin(b)));
+				}
+		}
+		int rows = vs.Count / (seg + 1);
+		for (int i = 0; i < rows - 1; i++)
+			for (int j = 0; j < seg; j++)
+			{
+				int a0 = i * (seg + 1) + j, a1 = a0 + 1, b0 = a0 + seg + 1, b1 = b0 + 1;
+				if (i > 0) { ts.Add(a0); ts.Add(a1); ts.Add(b0); }            // (no slivers at the poles)
+				if (i < rows - 2) { ts.Add(a1); ts.Add(b1); ts.Add(b0); }
+			}
+		Mesh m = new Mesh { name = name };
+		m.SetVertices(vs); m.SetNormals(ns); m.SetTriangles(ts, 0); m.RecalculateBounds();
+		return m;
+	}
+
 	static void Append(Mesh m, int sub, Matrix4x4 toRoot, Color col, int bone)
 	{
+		m = Simpler(m);
+		if (sub >= m.subMeshCount) return;
 		mv.Clear(); mn.Clear(); mt.Clear();
 		m.GetVertices(mv); m.GetNormals(mn); m.GetTriangles(mt, sub);
 		int triStart = t.Count;

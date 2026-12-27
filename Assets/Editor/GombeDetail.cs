@@ -192,6 +192,65 @@ public static partial class CityBuilder
 			}
 	}
 
+	// Version 19c: avenues with two carriageways (Avenue des Huileries, Boulevard du 30 Juin...) are two roads in the map. Each
+	// got sidewalks, palms and lamps on BOTH sides, so the inner ones landed on the lanes of the other carriageway.
+	// Everything beside a road now asks first: is this spot on the lanes of another road? (No road or building is changed.)
+	struct RoadSeg { public Vector3 a, b; public float half; public RoadInfo road; }
+	static Dictionary<Vector2Int, List<RoadSeg>> roadHash;
+	const float RoadCell = 20f;
+	public static int KeptOffRoads;
+
+	static void HashRoads()
+	{
+		roadHash = new Dictionary<Vector2Int, List<RoadSeg>>();
+		KeptOffRoads = 0;
+		foreach (RoadInfo r in gombeRoads)
+			for (int i = 1; i < r.pts.Count; i++)
+			{
+				int n = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(r.pts[i - 1], r.pts[i]) / 10f));
+				for (int k = 0; k < n; k++)
+				{
+					RoadSeg s = new RoadSeg { a = Vector3.Lerp(r.pts[i - 1], r.pts[i], k / (float)n), b = Vector3.Lerp(r.pts[i - 1], r.pts[i], (k + 1) / (float)n), half = r.w / 2f, road = r };
+					Vector3 mid = (s.a + s.b) / 2f;
+					Vector2Int cell = new Vector2Int(Mathf.FloorToInt(mid.x / RoadCell), Mathf.FloorToInt(mid.z / RoadCell));
+					List<RoadSeg> list;
+					if (!roadHash.TryGetValue(cell, out list)) { list = new List<RoadSeg>(); roadHash[cell] = list; }
+					list.Add(s);
+				}
+			}
+	}
+
+	// Is p on the asphalt of a road other than 'own'? (margin > 0: also this close to its edge)
+	static bool OnOtherRoad(RoadInfo own, Vector3 p, float margin)
+	{
+		int cx = Mathf.FloorToInt(p.x / RoadCell), cz = Mathf.FloorToInt(p.z / RoadCell);
+		for (int i = -1; i <= 1; i++)
+			for (int j = -1; j <= 1; j++)
+			{
+				List<RoadSeg> list;
+				if (!roadHash.TryGetValue(new Vector2Int(cx + i, cz + j), out list)) continue;
+				foreach (RoadSeg s in list)
+				{
+					if (s.road == own) continue;
+					float dx = s.b.x - s.a.x, dz = s.b.z - s.a.z, l = dx * dx + dz * dz;
+					float t = l < 1e-6f ? 0f : Mathf.Clamp01(((p.x - s.a.x) * dx + (p.z - s.a.z) * dz) / l);
+					float ex = p.x - s.a.x - t * dx, ez = p.z - s.a.z - t * dz, m = s.half + margin;
+					if (m > 0f && ex * ex + ez * ez < m * m) return true;
+				}
+			}
+		return false;
+	}
+
+	// Would the sidewalk of r on this side (+1 left, -1 right) lie on another road at point i?
+	static bool WalkBlocked(RoadInfo r, List<Vector3> pts, int i, float sideSign)
+	{
+		Vector3 side = SideAt(pts, i) * sideSign;
+		float sw = SidewalkWidth(r.rank);
+		for (int k = 0; k <= 3; k++)
+			if (OnOtherRoad(r, pts[i] + side * (r.w / 2f + 0.3f + (sw - 0.3f) * k / 3f), -0.2f)) return true;
+		return false;
+	}
+
 	static bool NearJunction(Vector3 p, float extra)
 	{
 		int cx = Mathf.FloorToInt(p.x / 50f), cz = Mathf.FloorToInt(p.z / 50f);
@@ -237,22 +296,25 @@ public static partial class CityBuilder
 
 		// Raised sidewalks with curbs, open at the crossroads
 		MeshPart walk = Part("Sidewalks", sidewalk, true), curb = Part("Curbs", concrete, false);
-		int start = -1;
-		for (int i = 0; i <= pts.Count; i++)
+		for (int s = 1; s >= -1; s -= 2)   // each side on its own: the side towards a second carriageway may have no room
 		{
-			bool ok = i < pts.Count && !nearJunction[i];
-			if (ok && start < 0) start = i;
-			if (!ok && start >= 0)
+			int start = -1;
+			for (int i = 0; i <= pts.Count; i++)
 			{
-				int end = i - 1;
-				if (end - start >= 1)
+				bool ok = i < pts.Count && !nearJunction[i];
+				if (ok && WalkBlocked(r, pts, i, s)) { ok = false; KeptOffRoads++; }
+				if (ok && start < 0) start = i;
+				if (!ok && start >= 0)
 				{
-					Strip(walk, pts, start, end, w / 2f, w / 2f + sw, SidewalkY);
-					Strip(walk, pts, start, end, -w / 2f - sw, -w / 2f, SidewalkY);
-					Curb(curb, pts, start, end, w / 2f, true);
-					Curb(curb, pts, start, end, -w / 2f, false);
+					int end = i - 1;
+					if (end - start >= 1)
+					{
+						if (s > 0) Strip(walk, pts, start, end, w / 2f, w / 2f + sw, SidewalkY);
+						else Strip(walk, pts, start, end, -w / 2f - sw, -w / 2f, SidewalkY);
+						Curb(curb, pts, start, end, s * w / 2f, s > 0);
+					}
+					start = -1;
 				}
-				start = -1;
 			}
 		}
 
@@ -477,23 +539,24 @@ public static partial class CityBuilder
 			if (!r.oneway) speed.Add(sp);
 			// Sidewalk paths (the same pieces as the raised sidewalks)
 			float off = r.w / 2f + SidewalkWidth(r.rank) * 0.5f;
+			for (int sd = 1; sd >= -1; sd -= 2)
+			{
 			int start = -1;
 			for (int i = 0; i <= r.pts.Count; i++)
 			{
-				bool ok = i < r.pts.Count && !r.nearJunction[i];
+				bool ok = i < r.pts.Count && !r.nearJunction[i] && !WalkBlocked(r, r.pts, i, sd);
 				if (ok && start < 0) start = i;
 				if (!ok && start >= 0)
 				{
 					if (i - 1 - start >= 5)
 					{
 						List<Vector3> run = r.pts.GetRange(start, i - start);
-						AddPath(wp, ws, wl, run, off, false, SidewalkY);
-						AddPath(wp, ws, wl, run, -off, false, SidewalkY);
+						AddPath(wp, ws, wl, run, sd * off, false, SidewalkY);
 						// a vendor with a stall now and then on the busy avenues
-						if (r.rank >= 1 && vendors.Count < 600 && rng.NextDouble() < 0.5)
+						if (r.rank >= 1 && vendors.Count < 600 && rng.NextDouble() < 0.25)
 						{
 							int k = start + (i - start) / 2;
-							Vector3 side = SideAt(r.pts, k) * (rng.NextDouble() < 0.5 ? 1f : -1f);
+							Vector3 side = SideAt(r.pts, k) * sd;
 							Vector3 at = r.pts[k] + side * (r.w / 2f + SidewalkWidth(r.rank) - 1.1f) + Vector3.up * SidewalkY;
 							if (Inside(at, -15f))
 							{
@@ -505,6 +568,7 @@ public static partial class CityBuilder
 					}
 					start = -1;
 				}
+			}
 			}
 		}
 		GombeLife life = play.AddComponent<GombeLife>();

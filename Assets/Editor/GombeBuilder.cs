@@ -340,6 +340,7 @@ public static partial class CityBuilder
 		// 1. The roads (and the ground they take)
 		OccInit();
 		FindJunctions();
+		HashRoads();
 		foreach (RoadInfo r in gombeRoads)
 		{
 			RoadDetail(r);
@@ -388,8 +389,8 @@ public static partial class CityBuilder
 					float s = (i / 16) % 2 == 0 ? 1f : -1f;
 					Vector3 ground = Vector3.up * SidewalkY;
 					Vector3 palmAt = pts[i] + side * s * (r.w / 2f + sw - 1f) + ground, lampAt = pts[i] - side * s * (r.w / 2f + 0.8f) + ground;
-					if (palms < 6000) { Palm(TileRoot(TileOf(palmAt)), palmAt); palms++; }
-					if ((i / 16) % 2 == 1) LampAt(TileRoot(TileOf(lampAt)), lampAt, side * s);
+					if (palms < 6000 && !OnOtherRoad(r, palmAt, 0.8f)) { Palm(TileRoot(TileOf(palmAt)), palmAt); palms++; }
+					if ((i / 16) % 2 == 1 && !OnOtherRoad(r, lampAt, 0.4f)) LampAt(TileRoot(TileOf(lampAt)), lampAt, side * s);
 				}
 			}
 			if (r.name == "Boulevard du 30 Juin")
@@ -440,7 +441,7 @@ public static partial class CityBuilder
 		scaler.matchWidthOrHeight = 0.5f;
 		bp.info = Label(canvasGo.transform, "Info", "", 24, TextAnchor.MiddleCenter, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 24), new Vector2(1600, 34), Color.white, FontStyle.Bold);
 		MakeGombeGame(play, bp, canvasGo.transform);
-		Label(canvasGo.transform, "Credit", "GOMBE  ·  Version 17 benchmark  ·  map data © OpenStreetMap contributors", 20, TextAnchor.MiddleRight,
+		Label(canvasGo.transform, "Credit", "TOSAKANA  ·  Gombe, Kinshasa  ·  map data © OpenStreetMap contributors", 20, TextAnchor.MiddleRight,
 			new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -20), new Vector2(1000, 30), new Color(1, 1, 1, 0.85f), FontStyle.Bold);
 
 		var buildScenes = new List<EditorBuildSettingsScene> { new EditorBuildSettingsScene("Assets/Scenes/Main.unity", true), new EditorBuildSettingsScene("Assets/Scenes/Gombe.unity", true) };

@@ -8,6 +8,13 @@ using UnityEngine.UI;
 // The GPS line on the roads shows the way to your mission (yellow) or your waypoint (purple).
 public class BigMap : MonoBehaviour
 {
+	/// Cmd+Tab / Alt+Tab (switching apps), Cmd+C and similar: these keys belong to the computer, not the game
+	/// (before, Cmd+Tab opened the map and stopped the game while you were away).
+	public static bool AppSwitchKeys()
+	{
+		return Input.GetKey(KeyCode.LeftCommand) || Input.GetKey(KeyCode.RightCommand) || Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt);
+	}
+
 	public static BigMap Instance { get; private set; }
 	// true while the big map or the city view (C) is open: the game keys and mouse are theirs then
 	public static bool IsOpenNow { get { return (Instance != null && Instance.IsOpen) || CityView.IsOpenNow || PauseMenu.IsOpenNow; } }
@@ -123,12 +130,12 @@ public class BigMap : MonoBehaviour
 			return;
 		if (!IsOpen)
 		{
-			if (game.IsPlaying && !CityView.IsOpenNow && !PauseMenu.IsOpenNow && Input.GetKeyDown(KeyCode.Tab))
+			if (game.IsPlaying && !CityView.IsOpenNow && !PauseMenu.IsOpenNow && Input.GetKeyDown(KeyCode.Tab) && !AppSwitchKeys())
 				Open();
 			ArrivedAtWaypoint(game);
 			return;
 		}
-		if (Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Escape))
+		if ((Input.GetKeyDown(KeyCode.Tab) || Input.GetKeyDown(KeyCode.Escape)) && !AppSwitchKeys())
 		{
 			Close();
 			return;

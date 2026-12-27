@@ -34,6 +34,7 @@ public class MetaHumanCast : MonoBehaviour
 	class Slot
 	{
 		public GameObject go; public MetaHumanMotion mo; public bool woman; public Body owner; public Info info;
+		public float groundY; public bool grounded; public int groundFrame;   // V20: where the feet really stand
 		public Renderer body, face, outfit; public int shirt = -1, trousers = -1;
 		public List<KeyValuePair<Renderer, int>> tops = new List<KeyValuePair<Renderer, int>>(), bottoms = new List<KeyValuePair<Renderer, int>>();
 		public List<GameObject> ownHair = new List<GameObject>(), otherHair = new List<GameObject>();
@@ -182,15 +183,18 @@ public class MetaHumanCast : MonoBehaviour
 		Info i;
 		if (infos.TryGetValue(b, out i)) return i;
 		i = new Info();
-		List<Renderer> rs = new List<Renderer>();
-		float minY = float.MaxValue;
+		List<Renderer> shown = new List<Renderer>(), rs = new List<Renderer>();
 		foreach (Renderer r in b.GetComponentsInChildren<Renderer>(false))
 		{
 			if (!r.enabled) continue;
-			rs.Add(r);
-			minY = Mathf.Min(minY, r.bounds.min.y);
+			shown.Add(r);
+			// Version 19c: the fused crowd (V18) shows one mesh. Its bounds reach 0.5 m under the feet, so people stood knee-deep
+			// in the sidewalk, and it has no "Shirt" or "Pants", so all wore the same white hoodie. Measure the real parts.
+			if (!CrowdBaker.IsFused(b.gameObject, r, rs)) rs.Add(r);
 		}
-		i.simple = rs.ToArray();
+		float minY = float.MaxValue;
+		foreach (Renderer r in rs) minY = Mathf.Min(minY, r.bounds.min.y);
+		i.simple = shown.ToArray();
 		bool upright = Vector3.Dot(b.transform.up, Vector3.up) > 0.8f;
 		i.foot = upright && rs.Count > 0 ? Mathf.Clamp(b.transform.position.y - minY, -0.2f, 1.2f) : 0.25f;
 		i.cast = b != playerBody && IsStory(b.name);
@@ -265,6 +269,7 @@ public class MetaHumanCast : MonoBehaviour
 		playerLook = Appearance.Current;
 		if (player != null) Destroy(player.go);
 		player = MakeSlot(playerLook.woman, true);
+		player.mo.forceAct = 0;   // (V20: you only do what you choose: no eating or nodding by itself)
 		infos.Remove(playerBody);
 		playerInfo = Learn(playerBody);
 		Look l = new Look { woman = playerLook.woman };
@@ -322,7 +327,7 @@ public class MetaHumanCast : MonoBehaviour
 			if (!s.owner.isActiveAndEnabled) { Release(s); continue; }
 			Follow(s, s.owner.transform, s.info.foot);
 			float d = Vector3.Distance(eye, s.go.transform.position);
-			s.mo.faceOn = d < faceRange;
+			s.mo.faceOn = d < faceRange; s.mo.camDist = d;
 			bool near = d < 12f;
 			foreach (Renderer r in s.hairR) r.shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off;
 			active++;
@@ -330,9 +335,43 @@ public class MetaHumanCast : MonoBehaviour
 		Active = active;
 	}
 
+	// V20: the feet stand on the real ground. Before, a MetaHuman copied the height of the simple person it plays, and those
+	// are put at one fixed height (0.06 m), so on sidewalks, curbs and the hills of the big map the feet hung 22-38 cm in the air
+	// (V19c crowd checks). Now each person looks straight down for the street, sidewalk or ground (anything that is not a
+	// moving body: cars and people have a Rigidbody) and steps up a curb or down a slope smoothly instead of jumping.
+	static readonly RaycastHit[] groundHits = new RaycastHit[8];
+	public static bool GroundOf(Vector3 at, out float y) { Vector3 n; return GroundOf(at, out y, out n); }
+	public static bool GroundOf(Vector3 at, out float y, out Vector3 normal)
+	{
+		y = 0f; bool found = false; normal = Vector3.up;
+		int n = Physics.RaycastNonAlloc(at + Vector3.up * 1.0f, Vector3.down, groundHits, 2.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < n; i++)
+		{
+			Collider c = groundHits[i].collider;
+			if (c.attachedRigidbody != null || groundHits[i].normal.y < 0.6f) continue;   // a car, a person, a wall
+			if (!found || groundHits[i].point.y > y) { y = groundHits[i].point.y; normal = groundHits[i].normal; found = true; }
+		}
+		return found;
+	}
+
 	void Follow(Slot s, Transform t, float foot)
 	{
-		s.go.transform.SetPositionAndRotation(t.TransformPoint(new Vector3(0, -foot, 0)), t.rotation);
+		Vector3 at = t.TransformPoint(new Vector3(0, -foot, 0));
+		bool standing = s.mo != null && (s.mo.pose == MetaHumanMotion.Pose.Walk || s.mo.pose == MetaHumanMotion.Pose.Idle || s.mo.pose == MetaHumanMotion.Pose.Cheer
+			|| s.mo.pose == MetaHumanMotion.Pose.Guard || s.mo.pose == MetaHumanMotion.Pose.Block);
+		if (s != player && standing)
+		{
+			float g;
+			if (GroundOf(at, out g))
+			{
+				if (!s.grounded || Time.frameCount - s.groundFrame > 10) s.groundY = g;                 // just arrived: stand there at once
+				else s.groundY = Mathf.MoveTowards(s.groundY, g, Time.deltaTime * (g > s.groundY ? 1.6f : 2.5f));   // a curb: one step up
+				s.grounded = true; s.groundFrame = Time.frameCount;
+				at.y = s.groundY;
+			}
+		}
+		else s.grounded = false;
+		s.go.transform.SetPositionAndRotation(at, t.rotation);
 	}
 
 	void Assign(Vector3 eye)
@@ -381,6 +420,7 @@ public class MetaHumanCast : MonoBehaviour
 		s.mo.pose = MetaHumanMotion.Pose.Walk;
 		s.mo.Snap();
 		b.mh = s.mo;
+		s.mo.SetPerson(b.GetInstanceID(), b.name.Contains("Vendor") ? MetaHumanMotion.Role.Vendor : MetaHumanMotion.Role.Walker);
 		s.mo.speaker = b.transform;   // their Lingala recordings move this MetaHuman's mouth
 		Hide(i, true);
 	}
@@ -479,6 +519,27 @@ public class MetaHumanCast : MonoBehaviour
 		if (Instance == null || t == null) return null;
 		Body b = t.GetComponent<Body>();
 		return b != null ? b.mh : null;
+	}
+
+	// Version 19c, for the tests: how far the feet of the walking crowd are from the ground, and how many clothes colors there are
+	public string CheckCrowd(out bool ok)
+	{
+		int n = 0; float worst = 0f;
+		HashSet<Color> tops = new HashSet<Color>();
+		foreach (Slot s in slots)
+		{
+			if (s.owner == null || s.info == null || s.mo.pose != MetaHumanMotion.Pose.Walk) continue;
+			Vector3 at = s.go.transform.position;
+			float ground = float.MinValue;
+			foreach (RaycastHit h in Physics.RaycastAll(new Vector3(at.x, s.owner.transform.position.y + 1.2f, at.z), Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
+				if (h.collider.name.StartsWith("Sidewalks") || h.collider.name.StartsWith("Ground") || h.collider.name.StartsWith("Road")) ground = Mathf.Max(ground, h.point.y);
+			if (ground == float.MinValue) continue;
+			n++;
+			if (Mathf.Abs(at.y - ground) > Mathf.Abs(worst)) worst = at.y - ground;
+			tops.Add(s.info.look.top);
+		}
+		ok = n == 0 || (Mathf.Abs(worst) < 0.2f && (n < 4 || tops.Count > 1));
+		return n + " people near you, feet at most " + Mathf.RoundToInt(worst * 100f) + " cm from the ground, " + tops.Count + " clothes colors";
 	}
 
 	public string Report()

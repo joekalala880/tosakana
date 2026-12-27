@@ -19,7 +19,8 @@ public class WorldTile
 	public Water[] water = new Water[0];   // version 2: water surfaces (rivers, Pool Malebo, lakes) as triangles
 	public struct Water { public float level; public Vector2 a, b, c; }
 
-	public struct Road { public byte cls, flags, lanes; public float width; public int name; public Vector2[] pts; }
+	public struct Road { public byte cls, flags, lanes; public float width; public int name; public Vector2[] pts;
+		public bool Unpaved { get { return (flags & 16) != 0; } } }   // (Version 19c: tagged dirt, sand or unpaved in OpenStreetMap)
 	public struct Building { public byte kind, levels; public float height; public Vector2[] pts; }
 	public struct Place { public byte kind; public int name; public Vector2 at; }
 
@@ -81,6 +82,27 @@ public class WorldTile
 		float h01 = heights[(z0 + 1) * heightN + x0], h11 = heights[(z0 + 1) * heightN + x0 + 1];
 		float h = Mathf.Lerp(Mathf.Lerp(h00, h10, tx), Mathf.Lerp(h01, h11, tx), tz);
 		return h * 0.01f + yOffset;
+	}
+
+	public enum Surface { Paved, Dirt, OffRoad }
+	// What a wheel stands on at a point inside the tile: the biggest road there wins (as it is drawn)
+	public Surface SurfaceAt(float lx, float lz)
+	{
+		Vector2 p = new Vector2(lx, lz);
+		int best = 99; bool dirt = false;
+		foreach (Road r in roads)
+		{
+			if (r.cls >= best || r.pts.Length < 2 || (r.flags & 8) != 0) continue;
+			float h = r.width * 0.5f + 0.3f; h *= h;
+			for (int i = 1; i < r.pts.Length; i++)
+			{
+				Vector2 a = r.pts[i - 1], d = r.pts[i] - a;
+				float k = Mathf.Clamp01(Vector2.Dot(p - a, d) / Mathf.Max(0.01f, d.sqrMagnitude));
+				if ((a + d * k - p).sqrMagnitude > h) continue;
+				best = r.cls; dirt = (r.cls >= 8 && r.cls <= 10) || r.Unpaved; break;
+			}
+		}
+		return best == 99 ? Surface.OffRoad : dirt ? Surface.Dirt : Surface.Paved;
 	}
 
 	public byte CoverAt(float lx, float lz)

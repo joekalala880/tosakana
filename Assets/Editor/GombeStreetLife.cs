@@ -118,6 +118,7 @@ public static partial class CityBuilder
 			Vector3 along = (pts[i + 1] - pts[i - 1]).normalized;
 			Vector3 side = SideAt(pts, i);
 			Vector3 at = pts[i] + side * off + Vector3.up * SidewalkY;
+			if (OnOtherRoad(r, at, 0.3f)) { chain = false; continue; }
 			curTile = TileOf(at);
 			float yaw = Quaternion.LookRotation(along).eulerAngles.y;
 			MeshPart poles = Part("Electric Poles", poleMat, false);
