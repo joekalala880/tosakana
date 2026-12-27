@@ -144,6 +144,37 @@ public static class LookDev
 	// Boulevard du 30 Juin, a 300 m test stretch: 2 x 4 lanes, a median, wide sidewalks, towers both sides.
 	// before = the V19 look (old wall shader, clean blue sky, nothing on the street); after = V20 (facades, haze, kerbs,
 	// guard rail, double lamps, royal palms, billboards, banner, kiosks, a market corner, new vehicles). Same cameras.
+	public static void FacadeCheck()
+	{
+		foreach (string n in new[] { "Tosakana/Facade", "Tosakana/Building" })
+		{
+			Shader sh = Shader.Find(n);
+			Debug.Log("LOOKDEV shader " + n + " found " + (sh != null) + (sh == null ? "" : " supported " + sh.isSupported + " hasError " + ShaderUtil.ShaderHasError(sh) + " passes " + sh.passCount));
+			if (sh != null) foreach (var m in ShaderUtil.GetShaderMessages(sh)) Debug.Log("LOOKDEV msg " + m.severity + " line " + m.line + ": " + m.message + " (" + m.platform + ")");
+		}
+		// one cube per style and the old shader, side by side, then the middle pixel of each
+		Scene();
+		Shader old = Shader.Find("Tosakana/Building"), neu = Shader.Find("Tosakana/Facade");
+		Texture win = AssetDatabase.LoadAssetAtPath<Texture>("Assets/Textures/Windows.asset");
+		for (int k = 0; k < 5; k++)
+		{
+			var go = GameObject.CreatePrimitive(PrimitiveType.Cube); go.transform.position = new Vector3(-16 + k * 8, 5, 30); go.transform.localScale = new Vector3(6, 10, 6);
+			var m = new Material(k == 4 ? old : neu); m.color = new Color(0.86f, 0.62f, 0.52f); m.mainTexture = win; m.SetVector("_Tile", new Vector4(1f / 3.5f, 1f / 3.3f, 0, 0));
+			m.SetTexture("_WallTex", Photo("concrete_wall_008_albedo")); m.SetFloat("_WallScale", 1f / 3f); m.SetTexture("_RoofTex", Photo("dirty_concrete_albedo")); m.SetFloat("_RoofScale", 0.25f);
+			if (k < 4) { m.SetFloat("_Style", k); m.SetFloat("_Grime", 0.6f); }
+			go.GetComponent<Renderer>().sharedMaterial = m;
+		}
+		Camera cam = Cam(new Vector3(0, 5, 0), Vector3.zero, 70);
+		Shot(cam, "facade_probe");
+		var tex = new Texture2D(2, 2); tex.LoadImage(File.ReadAllBytes(Path.Combine(Out, "facade_probe.png")));
+		for (int k = 0; k < 5; k++)
+		{
+			Vector3 sp = cam.WorldToScreenPoint(new Vector3(-16 + k * 8, 5, 27));
+			Debug.Log("LOOKDEV probe " + (k == 4 ? "old" : "style " + k) + " pixel " + tex.GetPixel((int)sp.x, (int)sp.y));
+		}
+		EditorApplication.Exit(0);
+	}
+
 	public static void Boulevard() { foreach (string mode in new[] { "day", "night", "rain" }) { Blvd(false, mode); Blvd(true, mode); } EditorApplication.Exit(0); }
 
 	static void Blvd(bool after, string mode)

@@ -1386,7 +1386,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 			}
 		Check("No broken materials after the switch (" + total + " materials, " + broken + " broken) " + brokenNames, broken == 0 && total > 50);
 		Renderer bld = null;
-		foreach (Renderer r in GameObject.Find("City").GetComponentsInChildren<Renderer>()) if (r.name == "Building" && r.sharedMaterial.shader.name == "Tosakana/Building") { bld = r; break; }
+		foreach (Renderer r in GameObject.Find("City").GetComponentsInChildren<Renderer>()) if (r.name == "Building" && (r.sharedMaterial.shader.name == "Tosakana/Building" || r.sharedMaterial.shader.name == "Tosakana/Facade")) { bld = r; break; }   // (V20: the facade shader keeps the same wall and roof textures)
 		Check("Buildings: real plaster walls and tile / tin / concrete roofs", bld != null && bld.sharedMaterial.GetTexture("_WallTex") != null && bld.sharedMaterial.GetTexture("_RoofTex") != null);
 		Pedestrian clothed16 = Pedestrian.All.Find(pp => pp != null && !pp.IsDown);
 		MaterialPropertyBlock block = new MaterialPropertyBlock();

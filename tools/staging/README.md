@@ -15,7 +15,14 @@ To apply after the V19c build has copied the project:
 3. `tools/ops/make_release.sh`: put `tiles.pak` + `manifest.json` + `communes.json` + `routes.json` + `road_corrections.csv` in `World/target4250/` instead of the 16,616 files. Leave out the unused `core` region (64 MB; only used with `-tosakanaRegion core`, which nothing runs).
 4. Check: the 100 km drive and heavy traffic with the pack must match V19c (FPS, 1 % low, longest frame, stuck count, navigation failures).
 
-## Facade shader (V20 graphics), staged
+## Facade shader (V20 graphics): APPLIED 27 Dec 2026
+Now in `Assets/Shaders/Facade.shader`; the 16 building materials in `Assets/Materials` point to it (same files, so the Gombe
+scenes and the streamed world use it without a rebuild). Changes from the staged copy: glass reflects a simple sky (no
+reflection probes in the streets), shallower window recesses, softer reveals. Undo: `git checkout` of those 16 `.mat` files.
+Look lab note: with the lab's exponential-squared haze, both Tosakana/Building and Tosakana/Facade draw nothing (the game uses
+linear fog, where both work), so judge facades with the in-game pictures: `perf_drive.sh` with `EXTRA='-archShots -shotTag x'`.
+
+## (old notes) Facade shader, staged
 `Facade.shader` (Tosakana/Facade) has the same properties as Tosakana/Building, plus `_Style`, `_FrameColor` and `_Grime`. The look lab renders it: `tools/lookdev/run.sh Street`.
 To apply: `CityBuilder.Building()` and the world's wall materials use Tosakana/Facade with a style per material (houses 0/1, towers 2/3). Show before and after to Joel first.
 

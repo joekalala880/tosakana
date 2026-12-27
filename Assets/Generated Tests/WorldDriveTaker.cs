@@ -162,6 +162,7 @@ public class WorldDriveTaker : MonoBehaviour
 			yield return null;
 		}
 		if (HasArg("-handlingTest")) { yield return HandlingTest(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
+		if (HasArg("-archShots")) { yield return ArchShots(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
 		if (HasArg("-vehicleShots")) { yield return VehicleShots(world, pts, folder); Finished = true; Application.Quit(); yield break; }
 		yield return SubtitleProbe();
 		if (HasArg("-feedbackTest")) yield return FeedbackProbe();
@@ -486,6 +487,46 @@ public class WorldDriveTaker : MonoBehaviour
 
 	// Version 19c: each vehicle on the empty airport runway: pulling away, stopping, turning, and no sliding like on ice.
 	// The limits are what is normal for the class of vehicle (dry asphalt), wide enough for old Kinshasa vehicles.
+	// V20 step 4: pictures of the buildings along the route (Gombe first), the same cameras every run, so the old wall
+	// shader and the facade shader can be compared: a street view ahead, a view up at the buildings beside, and one from above.
+	IEnumerator ArchShots(KinshasaWorld world, BenchmarkPlay bp, List<Vector3> pts, string folder)
+	{
+		string tag = Arg("-shotTag", "now");
+		var cam = new GameObject("Shot Camera").AddComponent<Camera>(); cam.fieldOfView = 60f; cam.nearClipPlane = 0.2f; cam.farClipPlane = 1500f;
+		cam.enabled = false;
+		var data = cam.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); data.renderPostProcessing = true;
+		Camera main = Camera.main;
+		if (main != null) { cam.clearFlags = main.clearFlags; cam.backgroundColor = main.backgroundColor; }
+		int[] at = { 2, 12, 24, 40 };
+		for (int k = 0; k < at.Length; k++)
+		{
+			int i = Mathf.Min(at[k], pts.Count - 2);
+			Vector3 p = pts[i], dir = Flat(pts[i + 1] - pts[i]).normalized, right = new Vector3(dir.z, 0, -dir.x);
+			bp.player.Teleport(Ground(world, p) - FloatingOrigin.WorldOffset + Vector3.up * 2f, 0f);
+			float wait = Time.realtimeSinceStartup + 40f;
+			yield return new WaitForSeconds(2f);
+			while (!world.Settled && Time.realtimeSinceStartup < wait) yield return null;
+			yield return new WaitForSeconds(3f);
+			Vector3 g = Ground(world, p) - FloatingOrigin.WorldOffset;
+			var views = new (string name, Vector3 eye, Vector3 look)[] {
+				("street", g + Vector3.up * 1.7f - dir * 4f, g + Vector3.up * 4f + dir * 60f),
+				("side", g + Vector3.up * 1.6f - right * 3f, g + Vector3.up * 14f + right * 30f + dir * 10f),
+				("above", g + Vector3.up * 45f - dir * 70f - right * 30f, g + dir * 40f) };
+			foreach (var v in views)
+			{
+				cam.transform.SetPositionAndRotation(v.eye, Quaternion.LookRotation(v.look - v.eye));
+				var rt = new RenderTexture(1920, 1080, 24); cam.targetTexture = rt; cam.Render();
+				RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
+				RenderTexture.active = null; cam.targetTexture = null;
+				string file = Path.Combine(folder, "arch_" + k + "_" + v.name + "_" + tag + ".png");
+				File.WriteAllBytes(file, tex.EncodeToPNG()); Destroy(tex); rt.Release();
+				yield return null;
+			}
+			Log("architecture pictures at route point " + i + " (" + (labelsNear(world, p)) + ")");
+		}
+	}
+	static string labelsNear(KinshasaWorld w, Vector3 p) { return KinshasaWorld.Region() + " " + p.x.ToString("0") + "," + p.z.ToString("0"); }
+
 	// V20 step 3: pictures of Kinshasa's own vehicles in the real game (lighting, streets): minibus, midibus, city bus, wewa,
 	// parked along the start of the route, from two cameras. Run once with -oldVehicles for the "before" pictures.
 	IEnumerator VehicleShots(KinshasaWorld world, List<Vector3> pts, string folder)

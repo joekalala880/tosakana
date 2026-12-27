@@ -127,16 +127,16 @@ Shader "Tosakana/Facade"
 
 				// window shape per style (cell units)
 				float2 wlo, whi; float depth;
-				if (style == 0)      { wlo = float2(0.3, 0.32); whi = float2(0.7, 0.78); depth = 0.12; }
-				else if (style == 1) { wlo = float2(0.27, 0.18); whi = float2(0.73, 0.86); depth = 0.30; }
-				else if (style == 2) { wlo = float2(0.08, 0.30); whi = float2(0.92, 0.88); depth = 0.55; }
+				if (style == 0)      { wlo = float2(0.3, 0.32); whi = float2(0.7, 0.78); depth = 0.08; }
+				else if (style == 1) { wlo = float2(0.27, 0.18); whi = float2(0.73, 0.86); depth = 0.18; }
+				else if (style == 2) { wlo = float2(0.15, 0.34); whi = float2(0.85, 0.86); depth = 0.22; }
 				else                 { wlo = float2(0.04, 0.24); whi = float2(0.96, 0.96); depth = 0.05; }
 				// some cite walls have no window in this bay
 				float noWin = (style == 0 && r1 < 0.18) ? 1 : 0;
 
 				// parallax: where the view ray hits the back of the recess (the glass), in cell units
 				float3 tangent = float3(tdir.x, 0, tdir.y);
-				float vx = dot(V, tangent), vy = V.y, vz = max(dot(V, n), 0.15);
+				float vx = dot(V, tangent), vy = V.y, vz = max(dot(V, n), 0.35);
 				float2 shift = float2(vx, vy) / vz * depth / float2(bay, flo);
 				float2 g = c - shift;                                       // the glass plane point seen through the opening
 				float opening = box(c, wlo, whi, 0.004) * (1 - noWin);
@@ -207,7 +207,7 @@ Shader "Tosakana/Facade"
 				float isShut = glassSeen * shutter;
 				float isGlass = glassSeen * (1 - shutter);
 				half3 albedo = wallColor;
-				albedo = lerp(albedo, wallColor * 0.75, reveal);
+				albedo = lerp(albedo, wallColor * 0.88, reveal);
 				albedo = lerp(albedo, frameColor, saturate(frame + sill));
 				albedo = lerp(albedo, shutterColor, isShut);
 				albedo = lerp(albedo, glassColor, isGlass);
@@ -236,12 +236,19 @@ Shader "Tosakana/Facade"
 				s.specular = half3(0, 0, 0);
 				s.smoothness = wall * (isGlass * (style == 3 ? 0.95 : 0.85) + acBox * 0.3 + 0.06 + 0.3 * _TosakanaWet) + (1 - wall) * 0.05;
 				s.normalTS = half3(0, 0, 1);
-				s.occlusion = 1 - 0.5 * reveal;
+				s.occlusion = 1 - 0.25 * reveal;
 				s.alpha = 1;
 				// at night some rooms are lit (warm bulbs, cold tubes), and shops behind shutters glow a little
 				float on = step(0.55, hash21(cellId * 0.37 + wallId * 5.0)) * _TosakanaNight * wall;
 				half3 bulb = lerp(half3(1.0, 0.72, 0.4), half3(0.75, 0.85, 1.0), step(0.7, r3));
 				s.emission = bulb * on * (isGlass * 0.9 + isShut * 0.12);
+				// V20: glass reflects the sky (the game has no reflection probes in the streets, so without this every window
+				// is a black hole): a simple sky / ground colour by the reflected ray, stronger at grazing angles; faded at night
+				float3 R = reflect(-V, n);
+				half3 skyR = R.y > 0 ? lerp(half3(0.58, 0.63, 0.68), half3(0.28, 0.40, 0.58), saturate(R.y * 1.6)) : lerp(half3(0.62, 0.55, 0.48), half3(0.42, 0.33, 0.26), saturate(-R.y * 3));
+				float fres = 0.04 + 0.96 * pow(1 - saturate(dot(n, V)), 5);
+				float reflK = ((style == 3 ? 0.38 : (style == 2 ? 0.24 : 0.18)) + 0.18 * fres) * (0.75 + 0.5 * r1);   // (each pane a bit different)
+				s.emission += skyR * isGlass * reflK * (1 - 0.85 * _TosakanaNight) * lerp(1, lit, 0.5);
 
 				half4 color = UniversalFragmentPBR(inputData, s);
 				color.rgb = MixFog(color.rgb, i.fogFactor);

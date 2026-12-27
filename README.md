@@ -21,7 +21,7 @@ Each build is checked automatically: 219 gameplay checks (menus, driving, collis
 
 ## What's not done yet
 
-This is pre-alpha. On my MacBook Air (M5) the game runs at 54 to 58 FPS on average; my target is 60. The settings have Low, Medium and High graphics, and the game picks one for your computer the first time it starts. Minibuses, city buses and wewas use my own simple models for now, cars have no interiors, the tall buildings in Gombe are still plain blocks, and people far away are simple shapes. There's no Windows build yet and no licensed voice actors. The honest, detailed status is in [`Docs/STATUS.md`](Docs/STATUS.md), and the plan for the first public alpha is in [`Docs/RELEASE_CHECKLIST.md`](Docs/RELEASE_CHECKLIST.md) and [`Docs/ROADMAP.md`](Docs/ROADMAP.md).
+This is pre-alpha. On my MacBook Air (M5) the game runs at 54 to 58 FPS on average; my target is 60. The settings have Low, Medium and High graphics, and the game picks one for your computer the first time it starts. Minibuses, city buses and wewas use my own simple models for now, cars have no interiors, the tall buildings in Gombe have detailed walls but are still simple block shapes, and people far away are simple shapes. There's no Windows build yet and no licensed voice actors. The honest, detailed status is in [`Docs/STATUS.md`](Docs/STATUS.md), and the plan for the first public alpha is in [`Docs/RELEASE_CHECKLIST.md`](Docs/RELEASE_CHECKLIST.md) and [`Docs/ROADMAP.md`](Docs/ROADMAP.md).
 
 ## Playing it
 

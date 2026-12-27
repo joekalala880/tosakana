@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Bright Orange
-  m_Shader: {fileID: 4800000, guid: 048ccff50debb49b3951e0b074965cf7, type: 3}
+  m_Shader: {fileID: 4800000, guid: 65a84eaf6f6c45baa40c953ed83bfbca, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -37,10 +37,13 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _Grime: 0.55
+    - _Style: 0
     - _RoofScale: 0.4
     - _WallScale: 0.33333334
     m_Colors:
-    - _Color: {r: 0.84, g: 0.58, b: 0.38, a: 1}
+    - _FrameColor: {r: 0.93, g: 0.92, b: 0.88, a: 1}
+    - _Color: {r: 0.86, g: 0.56, b: 0.34, a: 1}
     - _RoofColor: {r: 1, g: 1, b: 1, a: 1}
     - _Tile: {r: 0.2857143, g: 0.3030303, b: 0, a: 0}
   m_BuildTextureStacks: []
