@@ -10,6 +10,7 @@ rsync -a $S/Assets/Settings/ $L/Assets/Settings/; cp $S/Assets/UniversalRenderPi
 rsync -a $S/Assets/Shaders/ $L/Assets/Shaders/; rsync -a $S/Assets/Textures/PolyHaven/ $L/Assets/Textures/PolyHaven/
 cp $S/Assets/Textures/Windows.asset* $L/Assets/Textures/
 cp $S/tools/staging/*.shader $L/Assets/Shaders/ 2>/dev/null; mkdir -p $L/Assets/Scripts; cp $S/tools/staging/VehicleMeshes.cs $S/tools/staging/VehicleLooks.cs $S/tools/staging/StreetKit.cs $S/tools/staging/PeopleKit.cs $S/tools/staging/LandmarkKit.cs $S/tools/staging/StreetAmbience.cs $L/Assets/Scripts/; cp $S/tools/lookdev/LookDev.cs $L/Assets/Editor/
+echo "-define:TOSAKANA_LOOKLAB" > $L/Assets/csc.rsp   # (the lab has the full seated people: PeopleKit)
 lock_take "look lab $1"
 nice -n 5 "$U" -batchmode -projectPath $L -executeMethod LookDev.${1:-Street} -logFile $L/look.log
 lock_release

@@ -162,6 +162,7 @@ public class WorldDriveTaker : MonoBehaviour
 			yield return null;
 		}
 		if (HasArg("-handlingTest")) { yield return HandlingTest(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
+		if (HasArg("-vehicleShots")) { yield return VehicleShots(world, pts, folder); Finished = true; Application.Quit(); yield break; }
 		yield return SubtitleProbe();
 		if (HasArg("-feedbackTest")) yield return FeedbackProbe();
 		if (HasArg("-graphicsTest")) yield return GraphicsProbe();
@@ -485,6 +486,45 @@ public class WorldDriveTaker : MonoBehaviour
 
 	// Version 19c: each vehicle on the empty airport runway: pulling away, stopping, turning, and no sliding like on ice.
 	// The limits are what is normal for the class of vehicle (dry asphalt), wide enough for old Kinshasa vehicles.
+	// V20 step 3: pictures of Kinshasa's own vehicles in the real game (lighting, streets): minibus, midibus, city bus, wewa,
+	// parked along the start of the route, from two cameras. Run once with -oldVehicles for the "before" pictures.
+	IEnumerator VehicleShots(KinshasaWorld world, List<Vector3> pts, string folder)
+	{
+		int i0 = Mathf.Min(6, pts.Count - 2);
+		Vector3 at = pts[i0], dir = Flat(pts[i0 + 1] - pts[i0]).normalized, right = new Vector3(dir.z, 0, -dir.x);
+		VehicleFactory.Kind[] kinds = { VehicleFactory.Kind.EspritDeMort, VehicleFactory.Kind.MidibusVie, VehicleFactory.Kind.CityBus, VehicleFactory.Kind.Wewa, VehicleFactory.Kind.EspritDeMort };
+		float along = 0f; var made = new List<GameObject>();
+		for (int i = 0; i < kinds.Length; i++)
+		{
+			float len = VehicleFactory.SpecOf(kinds[i]).len;
+			Vector3 p = at + dir * (along + len * 0.5f) + right * 1.8f;
+			CarController cc = VehicleFactory.Build(kinds[i], Ground(world, p) - FloatingOrigin.WorldOffset, Quaternion.LookRotation(dir).eulerAngles.y, 300 + i * 7);
+			Rigidbody rb = cc.GetComponent<Rigidbody>(); if (rb != null) rb.isKinematic = true;
+			cc.enabled = false; made.Add(cc.gameObject);
+			along += len + 2.5f;
+		}
+		yield return new WaitForSeconds(1.5f);
+		string tag = VehicleFactory.UseKit ? "after" : "before";
+		var cam = new GameObject("Shot Camera").AddComponent<Camera>(); cam.fieldOfView = 50f; cam.nearClipPlane = 0.2f; cam.farClipPlane = 900f;
+		var shots = new (string name, Vector3 eye, Vector3 look)[] {
+			("vehicles_3q", at + dir * (along + 6f) + right * 9f + Vector3.up * 2.2f, at + dir * (along * 0.45f) + right * 1.8f + Vector3.up * 1.2f),
+			("vehicles_side", at + dir * (along * 0.5f) + right * 13f + Vector3.up * 1.7f, at + dir * (along * 0.5f) + right * 1.8f + Vector3.up * 1.3f) };
+		foreach (var sh in shots)
+		{
+			Vector3 eye = Ground(world, sh.eye) - FloatingOrigin.WorldOffset + Vector3.up * (sh.eye.y - at.y);
+			Vector3 look = Ground(world, sh.look) - FloatingOrigin.WorldOffset + Vector3.up * 1.2f;
+			cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look - eye));
+			var rt = new RenderTexture(1920, 1080, 24); cam.targetTexture = rt; cam.Render();
+			RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
+			RenderTexture.active = null; cam.targetTexture = null;
+			string file = Path.Combine(folder, sh.name + "_" + tag + ".png");
+			File.WriteAllBytes(file, tex.EncodeToPNG()); Destroy(tex); rt.Release();
+			Log("vehicle picture " + file);
+			yield return null;
+		}
+		foreach (GameObject g in made) Destroy(g);
+	}
+
 	IEnumerator HandlingTest(KinshasaWorld world, BenchmarkPlay bp, List<Vector3> pts, string folder)
 	{
 		int failed = 0;

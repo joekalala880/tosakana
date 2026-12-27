@@ -189,20 +189,19 @@ public static class VehicleMeshes
 					else tris[mat].AddRange(new[] { p0, p1, q0, p1, q1, q0 });
 				}
 		}
-		// caps: front and back (paint; the grille and lights are added as small parts by the factory)
+		// caps: front and back (paint; the grille and lights are added as small parts by the factory). V20: built as horizontal
+		// strips from the right side to the left side (a fan from the centre gave a dark wedge and a bowtie of colours), and
+		// wound outward (before they faced in, so the game culled the whole front and back).
 		foreach (bool front in new[] { true, false })
 		{
-			int j = front ? 0 : L.Count - 1;
-			int c = v.Count; St s = L[j];
-			v.Add(new Vector3(0, (s.floor + s.roof) * 0.5f, s.z));
-			for (int side = 0; side < 2; side++)
-				for (int i = 0; i + 1 < n; i++)
-				{
-					int a = j * stride + side * n + i, b = a + 1;
-					bool flip = front ^ (side == 1);
-					int mat = (i >= 4 && s.glassTop) ? 2 : (i == 0 ? 3 : (twoTone && i >= 5 ? 1 : 0));
-					if (flip) tris[mat].AddRange(new[] { c, b, a }); else tris[mat].AddRange(new[] { c, a, b });
-				}
+			int j = front ? 0 : L.Count - 1; St s = L[j];
+			for (int i = 0; i + 1 < n; i++)
+			{
+				int r0 = j * stride + i, r1 = r0 + 1, l0 = j * stride + n + i, l1 = l0 + 1;
+				int mat = (i >= 4 && s.glassTop) ? 2 : (twoTone && i >= 5 ? 1 : 0);
+				if (front) tris[mat].AddRange(new[] { r0, r1, l1, r0, l1, l0 });
+				else tris[mat].AddRange(new[] { r0, l1, r1, r0, l0, l1 });
+			}
 		}
 		Mesh m = new Mesh { name = shape + " body" };
 		m.SetVertices(v);

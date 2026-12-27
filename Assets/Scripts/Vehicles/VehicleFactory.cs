@@ -113,7 +113,23 @@ public static class VehicleFactory
 		Transform t = root.transform;
 		if (Model(k) != null) return BuildModel(k, root, pos, yaw, seed);
 		float bottom = s.wheelR * 0.9f;   // floor height
-		switch (k)
+		// V20: our own shaped bodies for the minibus, midibus and city bus (VehicleLooks: wheel arches, windows and pillars,
+		// two-tone paint, rust, roof racks with luggage, a livery, people seated inside). The size, wheels, physics and
+		// ad panels stay the same, so the driving does not change. -oldVehicles: the box bodies, to compare.
+		bool kit = UseKit && (k == Kind.EspritDeMort || k == Kind.MidibusVie || k == Kind.CityBus);
+		if (kit)
+		{
+			VehicleLooks.SimplePeople = true;
+			VehicleLooks.Look look = k == Kind.EspritDeMort ? VehicleLooks.Look.EspritDeMort : k == Kind.MidibusVie ? VehicleLooks.Look.Midibus : VehicleLooks.Look.CityBus;
+			VehicleLooks.Dress(t, look, seed, false);
+			if (k == Kind.CityBus)
+				foreach (float x in new[] { -1f, 1f })
+				{
+					GameObject ad = Box(t, "Ad Slot", BusWhite, new Vector3(x * (s.w * 0.5f + 0.015f), bottom + 0.85f, -0.6f), new Vector3(0.01f, 0.6f, 5.4f));
+					ad.name = x < 0 ? "Ad Slot Left" : "Ad Slot Right";
+				}
+		}
+		else switch (k)
 		{
 			case Kind.TaxiJaune:
 				// small hatchback: yellow body over a silver-grey lower body and bumpers (photo: taxis jaunes)
@@ -196,12 +212,14 @@ public static class VehicleFactory
 				Box(t, "Bumper", new Color(0.15f, 0.15f, 0.15f), new Vector3(0, bottom + 0.2f, s.len * 0.5f + 0.05f), new Vector3(s.w, 0.34f, 0.12f));
 				break;
 		}
-		// lights and Congolese plates (front and back; white with a small blue flag block on the left)
+		// lights and Congolese plates (front and back; white with a small blue flag block on the left); the kit bodies have their own
+		if (!kit)
 		foreach (float x in new[] { -1f, 1f })
 		{
 			Box(t, "Light", new Color(1f, 0.95f, 0.8f), new Vector3(x * (s.w * 0.5f - 0.28f), bottom + 0.45f, s.len * 0.5f + 0.06f), new Vector3(0.3f, 0.16f, 0.03f), 0, 0, 0.9f);
 			Box(t, "Tail", new Color(0.7f, 0.05f, 0.05f), new Vector3(x * (s.w * 0.5f - 0.22f), bottom + 0.5f, -s.len * 0.5f - 0.04f), new Vector3(0.22f, 0.2f, 0.03f), 0, 0, 0.8f);
 		}
+		if (!kit)
 		foreach (float z in new[] { 1f, -1f })
 		{
 			Box(t, "Plate", Plate, new Vector3(0, bottom + 0.28f, z * (s.len * 0.5f + 0.1f)), new Vector3(0.52f, 0.12f, 0.01f));
@@ -223,6 +241,7 @@ public static class VehicleFactory
 				w.transform.localRotation = Quaternion.Euler(0, 0, 90);
 				w.transform.localScale = new Vector3(s.wheelR * 2f, 0.12f, s.wheelR * 2f);
 				w.GetComponent<MeshRenderer>().sharedMaterial = M(Tyre, 0.1f);
+				if (kit) KitWheel(w, s.wheelR, k == Kind.CityBus ? 0.3f : 0.2f, k == Kind.EspritDeMort);
 				spins.Add(spin);
 				if (z > 0) fronts.Add(pivot);
 			}
@@ -246,6 +265,16 @@ public static class VehicleFactory
 		return cc;
 	}
 
+	public static bool UseKit = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oldVehicles") < 0;
+
+	// V20: the kit's tyre with a rim and hub in place of the plain cylinder (same size, same spin)
+	static void KitWheel(GameObject w, float r, float width, bool steelRim)
+	{
+		w.transform.localRotation = Quaternion.identity; w.transform.localScale = Vector3.one;
+		w.GetComponent<MeshFilter>().sharedMesh = VehicleLooks.WheelMesh(r, width);
+		w.GetComponent<MeshRenderer>().sharedMaterials = new[] { M(Tyre, 0.1f), M(steelRim ? new Color(0.55f, 0.55f, 0.55f) : new Color(0.75f, 0.76f, 0.78f), 0.6f) };
+	}
+
 	// ---------- the wewa (moto-taxi) ----------
 	static readonly Color[] TankColors = { new Color(0.78f, 0.08f, 0.08f), new Color(0.78f, 0.08f, 0.08f), new Color(0.1f, 0.3f, 0.75f), new Color(0.08f, 0.08f, 0.09f), new Color(0.95f, 0.78f, 0.1f) };
 	static readonly Color[] Skin = { new Color(0.36f, 0.22f, 0.14f), new Color(0.27f, 0.16f, 0.1f), new Color(0.45f, 0.29f, 0.18f) };
@@ -261,6 +290,8 @@ public static class VehicleFactory
 		Color tank = TankColors[rnd.Next(TankColors.Length)], chrome = new Color(0.7f, 0.7f, 0.72f), black = new Color(0.07f, 0.07f, 0.07f);
 		float r = s.wheelR;
 		// frame, engine, tank, long seat, rack, fork, handlebar, headlight, mudguards, plate (photos: wewa)
+		if (UseKit) VehicleLooks.WewaBike(lean, seed);   // V20: tubes for the frame, fork and swing arm, a shaped tank, exhaust, shocks
+		else {
 		Box(lean, "Frame", black, new Vector3(0, r + 0.25f, -0.05f), new Vector3(0.12f, 0.12f, 1.2f), 0, -8f);
 		Box(lean, "Engine", new Color(0.3f, 0.3f, 0.32f), new Vector3(0, r + 0.08f, 0.05f), new Vector3(0.3f, 0.3f, 0.42f), 0, 0, 0.6f);
 		Box(lean, "Tank", tank, new Vector3(0, r + 0.47f, 0.25f), new Vector3(0.34f, 0.22f, 0.5f), 0, 6f, 0.7f);
@@ -275,6 +306,7 @@ public static class VehicleFactory
 		Box(lean, "Plate", Plate, new Vector3(0, r + 0.42f, -1.02f), new Vector3(0.22f, 0.12f, 0.01f));
 		Box(lean, "Plate Flag", FlagBlue, new Vector3(-0.08f, r + 0.42f, -1.025f), new Vector3(0.05f, 0.1f, 0.01f));
 		Box(lean, "Tail", new Color(0.7f, 0.05f, 0.05f), new Vector3(0, r + 0.55f, -1.0f), new Vector3(0.12f, 0.06f, 0.03f), 0, 0, 0.8f);
+		}
 		// the two wheels, on the center line
 		List<Transform> spins = new List<Transform>(), fronts = new List<Transform>();
 		foreach (float z in new[] { s.axleFront, s.axleBack })
@@ -290,6 +322,7 @@ public static class VehicleFactory
 			w.transform.localRotation = Quaternion.Euler(0, 0, 90);
 			w.transform.localScale = new Vector3(r * 2f, 0.06f, r * 2f);
 			w.GetComponent<MeshRenderer>().sharedMaterial = M(Tyre, 0.1f);
+			if (UseKit) KitWheel(w, r, 0.09f, false);
 			spins.Add(spin);
 			if (z > 0) fronts.Add(pivot);
 		}

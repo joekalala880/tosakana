@@ -26,6 +26,10 @@ public static class VehicleLooks
 	}
 
 	static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
+	// V20: in the game's traffic the people inside are simple seated shapes, fused into the vehicle's one mesh
+	// (a full PeopleKit person per seat would add dozens of skinned meshes per bus). The look lab keeps the full people.
+	public static bool SimplePeople = false;
+	static readonly Dictionary<string, Mesh> smallMeshes = new Dictionary<string, Mesh>();
 	public static Shader LitShader;   // URP Lit (set by the caller; Shader.Find in builds needs it referenced)
 	public static Material Mat(Color c, float smooth, float metal = 0f, bool emissive = false)
 	{
@@ -46,6 +50,7 @@ public static class VehicleLooks
 
 	static readonly Color Yellow = new Color(0.96f, 0.78f, 0.06f), VanBlue = new Color(0.16f, 0.52f, 0.80f), VanYellow = new Color(0.93f, 0.74f, 0.14f);
 	static readonly Color White = new Color(0.93f, 0.94f, 0.95f), Black = new Color(0.05f, 0.05f, 0.06f), Glass = new Color(0.05f, 0.07f, 0.09f, 0.7f);
+	static readonly Color TintedGlass = new Color(0.06f, 0.08f, 0.1f, 1f);
 	static readonly Color Trim = new Color(0.07f, 0.07f, 0.075f), Chrome = new Color(0.75f, 0.76f, 0.78f), Rust = new Color(0.42f, 0.22f, 0.10f);
 	static readonly Color[] SuvColors = { new Color(0.04f, 0.04f, 0.05f), new Color(0.04f, 0.04f, 0.05f), new Color(0.85f, 0.86f, 0.87f), new Color(0.45f, 0.46f, 0.48f) };
 	static readonly Color[] SaloonColors = { new Color(0.55f, 0.08f, 0.08f), new Color(0.75f, 0.74f, 0.70f), new Color(0.12f, 0.18f, 0.30f), new Color(0.28f, 0.30f, 0.26f) };
@@ -59,9 +64,15 @@ public static class VehicleLooks
 	}
 	static GameObject Small(Transform parent, string name, Color c, Vector3 at, Vector3 size, float smooth = 0.4f, bool emissive = false, float bevel = 0.02f)
 	{
-		var v = new List<Vector3>(); var t = new List<int>();
-		VehicleMeshes.RoundBox(v, t, Vector3.zero, size, bevel);
-		var m = new Mesh { name = name }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals();
+		string mk = size.x.ToString("0.000") + "," + size.y.ToString("0.000") + "," + size.z.ToString("0.000") + "," + bevel.ToString("0.000");
+		Mesh m;
+		if (!smallMeshes.TryGetValue(mk, out m) || m == null)
+		{
+			var v = new List<Vector3>(); var t = new List<int>();
+			VehicleMeshes.RoundBox(v, t, Vector3.zero, size, bevel);
+			m = new Mesh { name = name }; m.SetVertices(v); m.SetTriangles(t, 0); m.RecalculateNormals();
+			m.hideFlags = HideFlags.DontUnloadUnusedAsset; smallMeshes[mk] = m;   // (shared by every vehicle: same size, same mesh)
+		}
 		var g = Part(parent, name, m, Mat(c, smooth, 0, emissive)); g.transform.localPosition = at; return g;
 	}
 
@@ -90,6 +101,9 @@ public static class VehicleLooks
 	}
 
 	// The whole visual vehicle under parent (no physics). wheels: if true, adds static wheels too (for the look lab and parked cars).
+	// V20: the wewa's bike alone (frame, fork, tank, engine, exhaust, lights), for the game's own wewa with its rider
+	public static void WewaBike(Transform parent, int seed) { Wewa(parent, DimsOf(Look.Wewa), new System.Random(seed), false, true); }
+
 	public static void Dress(Transform parent, Look k, int seed, bool wheels, int passengers = -1)
 	{
 		var rnd = new System.Random(seed);
@@ -110,7 +124,9 @@ public static class VehicleLooks
 		}
 		bool old = k == Look.EspritDeMort || k == Look.Saloon || (k == Look.TaxiHatch && rnd.NextDouble() < 0.4);
 		float paintGloss = old ? 0.32f : 0.62f;
-		Part(parent, "Body", BodyMesh(k, d, two), Mat(lower, paintGloss, 0.1f), Mat(upper, paintGloss, 0.1f), Mat(Glass, 0.92f), Mat(Trim, 0.25f));
+		// (in the game the windows are tinted and solid, like the old buses: the fused traffic mesh would show a see-through
+		// interior as loose boxes; the look lab keeps clear glass and the full interior)
+		Part(parent, "Body", BodyMesh(k, d, two), Mat(lower, paintGloss, 0.1f), Mat(upper, paintGloss, 0.1f), Mat(SimplePeople ? TintedGlass : Glass, 0.92f), Mat(Trim, 0.25f));
 
 		float f = d.len * 0.5f;
 		Vector3 front = new Vector3(0, 0, f), back = new Vector3(0, 0, -f);
@@ -167,7 +183,7 @@ public static class VehicleLooks
 						var g = Small(parent, "Livery", c, new Vector3(x * (d.w * 0.5f + 0.006f), 0.75f + i * 0.13f, -0.6f), new Vector3(0.01f, 0.09f, d.len - 2.2f), 0.5f, false, 0.004f);
 						g.transform.localRotation = Quaternion.Euler(-4f, 0, 0);
 					}
-				Small(parent, "Door", Glass, new Vector3(d.w * 0.5f + 0.004f, 1.35f, f - 1.25f), new Vector3(0.01f, 1.7f, 0.8f), 0.9f, false, 0.004f);
+				Small(parent, "Door", SimplePeople ? TintedGlass : Glass, new Vector3(d.w * 0.5f + 0.004f, 1.35f, f - 1.25f), new Vector3(0.01f, 1.7f, 0.8f), 0.9f, false, 0.004f);
 				break;
 			case Look.CityBus:
 				Small(parent, "Sign", Black, front + new Vector3(0, 2.75f, 0.02f), new Vector3(d.w - 0.5f, 0.3f, 0.04f), 0.5f);
@@ -182,7 +198,7 @@ public static class VehicleLooks
 				if (rnd.NextDouble() < 0.5) Small(parent, "Load", new Color(0.8f, 0.75f, 0.62f), new Vector3(0, 1.35f, -f + 0.95f), new Vector3(1.3f, 0.45f, 1.4f), 0.1f, false, 0.06f);
 				break;
 		}
-		Interior(parent, k, d, rnd, passengers);
+		if (!SimplePeople) Interior(parent, k, d, rnd, passengers);
 		if (wheels)
 			foreach (float x in new[] { -1f, 1f })
 				foreach (float z in new[] { d.axleF, d.axleB })
@@ -226,13 +242,28 @@ public static class VehicleLooks
 		if (k == Look.Wewa || k == Look.CargoTricycle) return;
 		int want = passengers >= 0 ? passengers : k == Look.TaxiHatch || k == Look.Saloon ? 1 + rnd.Next(3) : k == Look.EspritDeMort ? 6 + rnd.Next(6) : k == Look.Midibus ? 8 + rnd.Next(14) : k == Look.CityBus ? 10 + rnd.Next(20) : rnd.Next(2);
 		// the driver (front left), then passengers in random seats
-		PeopleKit.Person(p, rnd.NextDouble() < 0.1, rnd.Next(), true).localPosition = seats[0];
+		Seated(p, rnd, seats[0], rnd.NextDouble() < 0.1);
 		var free = new List<int>(); for (int i = 1; i < seats.Count; i++) free.Add(i);
 		for (int n = 0; n < want && free.Count > 0; n++)
 		{
 			int pick = rnd.Next(free.Count); int si = free[pick]; free.RemoveAt(pick);
-			PeopleKit.Person(p, rnd.NextDouble() < 0.5, rnd.Next(), true).localPosition = seats[si];
+			Seated(p, rnd, seats[si], rnd.NextDouble() < 0.5);
 		}
+	}
+
+	static readonly Color[] SeatedSkin = { new Color(0.36f, 0.22f, 0.14f), new Color(0.27f, 0.16f, 0.1f), new Color(0.45f, 0.29f, 0.18f) };
+	static readonly Color[] SeatedClothes = { new Color(0.85f, 0.45f, 0.1f), new Color(0.2f, 0.5f, 0.3f), new Color(0.55f, 0.15f, 0.45f), new Color(0.9f, 0.9f, 0.88f),
+		new Color(0.15f, 0.25f, 0.55f), new Color(0.75f, 0.12f, 0.12f), new Color(0.95f, 0.75f, 0.15f), new Color(0.1f, 0.1f, 0.12f) };
+	static void Seated(Transform p, System.Random rnd, Vector3 hip, bool woman)
+	{
+#if TOSAKANA_LOOKLAB
+		if (!SimplePeople) { PeopleKit.Person(p, woman, rnd.Next(), true).localPosition = hip; return; }
+#endif
+		// torso, head, and a head wrap for some women: what you see of someone seated through a window
+		Color shirt = SeatedClothes[rnd.Next(SeatedClothes.Length)], skin = SeatedSkin[rnd.Next(SeatedSkin.Length)];
+		Small(p, "Seated Torso", shirt, hip + new Vector3(0, 0.33f, -0.05f), new Vector3(woman ? 0.36f : 0.4f, 0.5f, 0.24f), 0.2f, false, 0.06f);
+		Small(p, "Seated Head", skin, hip + new Vector3(0, 0.7f, -0.04f), new Vector3(0.17f, 0.21f, 0.19f), 0.3f, false, 0.07f);
+		if (woman && rnd.NextDouble() < 0.5) Small(p, "Head Wrap", SeatedClothes[rnd.Next(SeatedClothes.Length)], hip + new Vector3(0, 0.8f, -0.05f), new Vector3(0.2f, 0.1f, 0.21f), 0.2f, false, 0.04f);
 	}
 
 	static readonly Dictionary<float, Mesh> wheelMeshes = new Dictionary<float, Mesh>();
@@ -253,7 +284,7 @@ public static class VehicleLooks
 
 	// ---------- the wewa: a 125 cc commuter bike (round headlight, tank, long seat, rack), rider in a coloured vest ----------
 	static readonly Color[] Tanks = { new Color(0.75f, 0.06f, 0.06f), new Color(0.75f, 0.06f, 0.06f), new Color(0.1f, 0.25f, 0.7f), new Color(0.06f, 0.06f, 0.07f) };
-	static void Wewa(Transform p, Dims d, System.Random rnd, bool wheels)
+	static void Wewa(Transform p, Dims d, System.Random rnd, bool wheels, bool bikeOnly = false)
 	{
 		Color tank = Tanks[rnd.Next(Tanks.Length)];
 		float r = d.wheelR;
@@ -279,6 +310,8 @@ public static class VehicleLooks
 		VehicleTube(p, "Handlebar", new Vector3(-0.36f, 1.12f, 0.45f), new Vector3(0.36f, 1.12f, 0.45f), 0.016f, Chrome);
 		foreach (float x in new[] { -1f, 1f }) Small(p, "Mirror", Trim, new Vector3(x * 0.3f, 1.32f, 0.47f), new Vector3(0.08f, 0.06f, 0.02f), 0.7f);
 		Small(p, "Plate", new Color(0.95f, 0.95f, 0.92f), new Vector3(0, 0.72f, -0.97f), new Vector3(0.2f, 0.12f, 0.01f), 0.3f, false, 0.004f);
+		if (bikeOnly) return;
+#if TOSAKANA_LOOKLAB
 		// the rider, and often a passenger (women sit side-saddle in pagne; references: moto-taxi photos)
 		var rider = PeopleKit.Person(p, false, rnd.Next(), true); rider.localPosition = new Vector3(0, 0.9f, -0.15f); rider.localRotation = Quaternion.Euler(12, 0, 0);
 		if (rnd.NextDouble() < 0.6)
@@ -287,6 +320,10 @@ public static class VehicleLooks
 			var pas = PeopleKit.Person(p, woman, rnd.Next(), true);
 			pas.localPosition = new Vector3(woman ? 0.12f : 0, 0.93f, -0.6f); pas.localRotation = Quaternion.Euler(0, woman ? 90 : 0, 0);
 		}
+#else
+		Seated(p, rnd, new Vector3(0, 0.9f, -0.15f), false);
+		if (rnd.NextDouble() < 0.6) Seated(p, rnd, new Vector3(0, 0.93f, -0.6f), rnd.NextDouble() < 0.6);
+#endif
 		if (wheels)
 			foreach (float z in new[] { d.axleF, d.axleB })
 			{
