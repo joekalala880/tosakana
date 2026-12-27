@@ -41,6 +41,16 @@ public class Body : MonoBehaviour
 		Rot(head, -4f * amount, 0, 0);
 	}
 
+	// V20: hailing a taxi or a minibus from the roadside: standing, the right arm out towards the street
+	public void Hail(float wave)
+	{
+		if (mh != null) { mh.SetPose(MetaHumanMotion.Pose.Walk); return; }
+		Walk(0f, 0f);
+		Rot(rightShoulder, -95f + Mathf.Sin(wave) * 12f, 0f, -35f);
+		Rot(rightElbow, -15f, 0, 0);
+		Rot(head, 0f, -15f, 0);
+	}
+
 	// Fists up, ready to fight. Legs a little apart.
 	public void Guard(float bob = 0f)
 	{

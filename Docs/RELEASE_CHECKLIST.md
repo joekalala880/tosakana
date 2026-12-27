@@ -8,7 +8,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 - [ ] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers
 - [ ] 4. Real buildings for Gombe; a recognizable look per commune
 - [ ] 5. Better distant crowd; better fighting moves
-- [ ] 6. Taxi pickups, minibus stops, markets built from real props
+- [ ] 6. Taxi pickups, minibus stops, markets built from real props (27 Dec: people wave down taxis and minibuses, which pull over, let them in and let passengers off; tested in a 6 km drive). Still to do: market props, bus-stop places
 - [ ] 7. Licensed or consented voices (or subtitles only); street conversations; mission dialogue stays clear
 - [ ] 8. The 3 story missions completable start to finish (automatic test) and fun (rated 4/5 or more)
 - [x] 9. In-game feedback (bug report, suggestion, rating) and graphics choice (26 Dec: F1 and pause menu; 27 Dec: Low / Medium / High change shadows, textures, anti-aliasing, view distance, houses, cars and people; the first start picks a level for the computer, the player can change it; automatic tests pass)

@@ -46,7 +46,9 @@ public class GombeLife : MonoBehaviour
 		public float dodge, gawk;
 		public Vector3 off, dodgeDir, gawkAt;
 		public float stuck, backing;   // V20p: no gridlock
-		public float lat, latWant, latHold; public bool giving;   // V20: pulled to the side of the lane (to let someone pass, or a wewa through a gap)
+		public float lat, latWant, latHold; public bool giving;
+		// V20: taxis and minibuses pick people up: role 1 taxi, 2 minibus or bus; stopFor = the person they stop for
+		public int role; public float nextStop, dwell, stopTimer; public Mover stopFor, ride;   // V20: pulled to the side of the lane (to let someone pass, or a wewa through a gap)
 	}
 	public int Dodged { get; private set; }
 	// for the checks: traffic vehicles closer than their own size (their bodies inside each other), worst case now
@@ -125,7 +127,10 @@ public class GombeLife : MonoBehaviour
 	public int Unjammed { get; private set; }
 	public int PulledAside { get; private set; }   // V20: moved to the side of the lane to let someone pass / slip through
 	public int GaveWay { get; private set; }       // V20: gave way at a crossroads (priorité à droite)
-	public int Rerouted { get; private set; }      // V20: took another street because the next one was jammed
+	public int Rerouted { get; private set; }
+	public int Pickups { get; private set; }      // V20: people who waved down a taxi or a minibus and got in
+	public int DropOffs { get; private set; }     // V20: passengers getting off a minibus or a bus
+	public int StopsMissed { get; private set; }  // V20: stops given up (the person walked away, was hit, or the car could not reach them)      // V20: took another street because the next one was jammed
 	static float HalfWidth(Mover m) { return m.half < 1.3f ? 0.4f : m.half > 2.6f ? 1.25f : 0.9f; }   // wewa, car, bus
 	static Vector3 Side(Vector3 dir, float lat) { if (lat == 0f || dir.sqrMagnitude < 0.01f) return Vector3.zero; Vector3 r = Vector3.Cross(Vector3.up, dir.normalized); return r * lat; }
 	// no vehicle body (and not you) within 0.3 m of m's body if it stood at p
@@ -678,6 +683,8 @@ public class GombeLife : MonoBehaviour
 			body.isKinematic = true;
 			body.interpolation = RigidbodyInterpolation.None;
 			Mover k = new Mover { t = v.transform, car = true, half = VehicleFactory.SpecOf(kind).len * 0.5f, moto = v.GetComponent<MotoLean>() };
+			k.role = kind == VehicleFactory.Kind.TaxiJaune ? 1 : (kind == VehicleFactory.Kind.EspritDeMort || kind == VehicleFactory.Kind.MidibusVie || kind == VehicleFactory.Kind.CityBus) ? 2 : 0;
+			k.nextStop = Time.time + Random.Range(5f, 40f);
 			if (k.moto != null) k.moto.npcRider = true;
 			PlaceCar(k, true);
 			return k;
@@ -692,7 +699,7 @@ public class GombeLife : MonoBehaviour
 		foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
 			if (r.name == "Body" || r.name == "Cabin" || r.name == "Pillar") r.sharedMaterial = paint;
 		CrowdBaker.BakeCar(go);
-		Mover m = new Mover { t = go.transform, car = true };
+		Mover m = new Mover { t = go.transform, car = true, role = taxi ? 1 : 0, nextStop = Time.time + Random.Range(5f, 40f) };
 		PlaceCar(m, true);
 		return m;
 	}
@@ -718,7 +725,7 @@ public class GombeLife : MonoBehaviour
 			if (crowded) continue;
 			m.path = lane;
 			m.dist = d;
-			m.lat = m.latWant = m.latHold = 0f; m.stuck = m.backing = 0f; m.giving = false;   // (a fresh start in the new place)
+			m.lat = m.latWant = m.latHold = 0f; m.stuck = m.backing = 0f; m.giving = false; CancelStop(m);   // (a fresh start in the new place)
 			m.wanted = laneSpeed[lane] * Random.Range(0.85f, 1.1f);
 			m.speed = m.wanted * 0.5f;
 			m.t.SetPositionAndRotation(p, Quaternion.LookRotation(dir));
@@ -746,6 +753,133 @@ public class GombeLife : MonoBehaviour
 			if (ahead > 0f && ahead < best && Mathf.Abs(Vector3.Dot(d, right)) < 1.4f) best = ahead;
 		}
 		return best;
+	}
+
+	// ---------- V20: taxis and minibuses stop for people ----------
+	// In Kinshasa you stand at the roadside and hold your arm out; a taxi or a "esprit de mort" pulls over to the right,
+	// you get in, and it goes. Minibuses and buses also let people off. Only near you (where you can see it), never
+	// in a crossroads, and the stopped vehicle counts as a normal obstacle: the cars behind wait, honk or go round it.
+	void CancelStop(Mover m)
+	{
+		if (m.stopFor != null && m.stopFor.mood == 3) m.stopFor.mood = 0;
+		m.stopFor = null; m.dwell = 0f; m.stopTimer = 0f;
+	}
+
+	Vector3 DoorOf(Mover m) { return m.t.position + m.t.right * (HalfWidth(m) + 0.5f); }
+
+	void ServeStop(Mover m, float dt, Transform f, ref float target, ref bool blocked)
+	{
+		if (m.dwell > 0f)   // stopped at the roadside
+		{
+			m.dwell -= dt; target = 0f; m.latHold = 0.5f;
+			if (m.stopFor != null && (m.stopFor.mood != 3 || m.stopFor.ride != m)) m.stopFor = null;   // (they got in, or left)
+			if (m.dwell <= 0f)
+			{
+				if (m.stopFor != null) { StopsMissed++; m.stopFor.mood = 0; m.stopFor = null; }
+				m.nextStop = Time.time + (m.role == 1 ? Random.Range(40f, 110f) : Random.Range(25f, 70f));
+				m.latHold = 0f;   // (back into the lane)
+			}
+			return;
+		}
+		if (m.stopFor != null)   // pulling over for someone who waved
+		{
+			Mover p = m.stopFor;
+			m.stopTimer += dt;
+			Vector3 d = p.t.position - m.t.position;
+			float ahead = Vector3.Dot(d, m.t.forward);
+			if (p.mood != 3 || p.ride != m || p.down || m.stopTimer > 14f || ahead < -m.half - 3f)
+			{ StopsMissed++; CancelStop(m); m.nextStop = Time.time + 20f; return; }
+			float pull = m.half < 1.3f ? 0.8f : 1.0f;
+			if (m.latWant < pull && Clear(m, m.t.position + m.t.right * (pull - m.lat), m.t.forward)) m.latWant = pull;
+			m.latHold = 0.5f;
+			float room = ahead - 0.5f;   // (the door next to them)
+			target = Mathf.Min(target, Mathf.Max(0f, room) * 0.9f);
+			if (m.speed < 0.3f && room < 2.5f)
+			{
+				m.dwell = m.role == 1 ? Random.Range(5f, 7f) : Random.Range(7f, 11f);
+				if (m.role == 2 && Random.value < 0.6f) DropOff(m);
+				GameSound gs = GameSoundCached();
+				if (gs != null && f != null && (m.t.position - f.position).sqrMagnitude < 60f * 60f && Random.value < 0.5f) gs.HornAt(m.t.position);   // (a short tap: "I'm here")
+			}
+			return;
+		}
+		// looking for someone at the roadside (only near you, moving, not at a crossroads)
+		if (Time.time < m.nextStop || f == null || m.speed < 2f || m.backing > 0f || blocked) return;
+		if ((m.t.position - f.position).sqrMagnitude > 110f * 110f) { m.nextStop = Time.time + 3f; return; }
+		float[] len = laneLen[m.path];
+		float left = len[len.Length - 1] - m.dist;
+		if (left < 25f || m.dist < 10f) { m.nextStop = Time.time + 1f; return; }   // (not just before or after a crossroads)
+		Mover best = null; float bestAhead = 99f;
+		foreach (Mover p in people)
+		{
+			if (p.mood != 0 || p.down || p.dodge > 0f || p.gawk > 0f || p.t == null) continue;
+			Vector3 d = p.t.position - m.t.position;
+			if (Mathf.Abs(d.y) > 2f) continue;
+			float ahead = Vector3.Dot(d, m.t.forward), side = Vector3.Dot(d, m.t.right);
+			if (ahead < 10f + m.speed || ahead > 28f || side < HalfWidth(m) + 0.8f || side > HalfWidth(m) + 6f) continue;
+			if (ahead < bestAhead) { bestAhead = ahead; best = p; }
+		}
+		if (best == null || Random.value > 0.5f) { m.nextStop = Time.time + Random.Range(2f, 6f); return; }
+		best.mood = 3; best.ride = m; best.moodTimer = 0f;
+		m.stopFor = best; m.stopTimer = 0f;
+	}
+
+	// someone waved: arm out until the vehicle is close and slow, then walk to its door and get in
+	void Board(Mover m, float dt)
+	{
+		Mover v = m.ride;
+		if (v == null || v.t == null || v.stopFor != m) { m.mood = 0; return; }
+		m.moodTimer += dt;
+		Vector3 door = DoorOf(v);
+		Vector3 to = door - m.t.position; to.y = 0f;
+		if (v.speed > 1.2f || to.magnitude > 9f)
+		{
+			// waiting: face the street, arm out
+			Vector3 look = v.t.position - m.t.position; look.y = 0f;
+			if (look.sqrMagnitude > 0.01f) m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(look), Mathf.Clamp01(dt * 6f));
+			if (m.body != null) m.body.Hail(m.moodTimer * 6f);
+			return;
+		}
+		if (to.magnitude < 0.6f && v.dwell > 0f)
+		{
+			// in: this person is now a passenger (they come back later as someone else on a sidewalk)
+			Pickups++;
+			v.stopFor = null;
+			if (v.dwell > 2.5f) v.dwell = Random.Range(1.2f, 2.2f);
+			m.ride = null;
+			PlacePerson(m, false);
+			return;
+		}
+		float step = Mathf.Min(to.magnitude, 1.6f * dt);
+		Vector3 mv = to.normalized * step;
+		m.off += mv; m.t.position += mv;   // (off: they walk back onto the sidewalk smoothly if they leave)
+		m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(to), Mathf.Clamp01(dt * 8f));
+		m.cycle += dt * 1.6f * 3.2f;
+		if (m.body != null) m.body.Walk(m.cycle, 1f);
+	}
+
+	// a minibus or a bus at a stop: one passenger gets off on the sidewalk side and walks away
+	void DropOff(Mover v)
+	{
+		Transform f = Focus();
+		Mover far = null; float farD = 0f;
+		foreach (Mover p in people)
+		{
+			if (p.mood != 0 || p.down || p.t == null) continue;
+			float d = f != null ? (p.t.position - f.position).sqrMagnitude : 0f;
+			if (d > farD) { farD = d; far = p; }
+		}
+		if (far == null || farD < 60f * 60f) return;   // (only someone far from you, so nobody vanishes in front of you)
+		Vector3 door = DoorOf(v);
+		Vector2 pick;
+		if (!PickNearWalk(door, 12f, out pick)) return;
+		far.path = (int)pick.x; far.dist = pick.y; far.dir = Random.value < 0.5f ? 1 : -1;
+		Vector3 dir;
+		Vector3 side = Sample(walkPoints, walkStart[far.path], walkLen[far.path], far.dist, out dir);
+		far.off = door - side; far.off.y = 0f;
+		far.t.position = side + far.off;
+		far.dodge = 0f; far.gawk = 0f;
+		DropOffs++;
 	}
 
 	void DriveCar(Mover m, float dt, Transform f)
@@ -804,9 +938,10 @@ public class GombeLife : MonoBehaviour
 			float toLine = TrafficSignals.Instance.StopDistance(pos, fwd);
 			if (toLine >= 0f) target = Mathf.Min(target, (toLine - 2f) * 1.1f);
 		}
+		if (m.role != 0) ServeStop(m, dt, f, ref target, ref blocked);
 		target = Mathf.Max(0f, target);
 		bool redLight = TrafficSignals.Instance != null && TrafficSignals.Instance.StopDistance(pos, fwd) >= 0f;
-		if (m.speed < 0.3f && !redLight) m.stuck += dt; else m.stuck = 0f;
+		if (m.speed < 0.3f && !redLight && m.dwell <= 0f && m.stopFor == null) m.stuck += dt; else m.stuck = 0f;
 		// impatient drivers: a horn (and now and then a shout) after a few seconds in a jam
 		if (m.stuck > 3f && Time.time > hornNext && f != null && (pos - f.position).sqrMagnitude < 60f * 60f && Random.value < dt * 0.25f)
 		{
@@ -989,6 +1124,7 @@ public class GombeLife : MonoBehaviour
 			if (m.body != null) m.body.Walk(m.cycle, 1.3f);
 			return;
 		}
+		if (m.mood == 3) { Board(m, dt); return; }   // V20: waving down a taxi, then getting in
 		// V20: someone was knocked down nearby: stop and stare for a few seconds
 		if (m.gawk > 0f)
 		{
@@ -1180,6 +1316,29 @@ public class GombeLife : MonoBehaviour
 	public void MakeBoss(Transform t)
 	{
 		foreach (Mover m in people) if (m.t == t) { m.health = 160; m.attackTimer = 0.6f; }
+	}
+
+	// V20: a sidewalk spot near a point (PickNearPos samples car lanes)
+	bool PickNearWalk(Vector3 c, float maxD, out Vector2 pick)
+	{
+		pick = Vector2.zero;
+		int reach = Mathf.CeilToInt(maxD / Cell);
+		float bestD = maxD;
+		bool found = false;
+		for (int x = -reach; x <= reach; x++)
+			for (int z = -reach; z <= reach; z++)
+			{
+				List<Vector2> list;
+				if (!walkCells.TryGetValue(new Vector2Int(Mathf.FloorToInt(c.x / Cell) + x, Mathf.FloorToInt(c.z / Cell) + z), out list)) continue;
+				for (int i = 0; i < list.Count; i += 1 + list.Count / 40)
+				{
+					Vector3 dir;
+					Vector3 p = Sample(walkPoints, walkStart[(int)list[i].x], walkLen[(int)list[i].x], list[i].y, out dir);
+					float d = Vector2.Distance(new Vector2(c.x, c.z), new Vector2(p.x, p.z));
+					if (d < bestD) { bestD = d; pick = list[i]; found = true; }
+				}
+			}
+		return found;
 	}
 
 	bool PickNearPos(Dictionary<Vector2Int, List<Vector2>> cells, Vector3 c, float minD, float maxD, out Vector2 pick)

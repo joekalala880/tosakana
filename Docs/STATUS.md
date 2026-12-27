@@ -11,7 +11,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 | World | 70% | 4,253 km², 24 communes + 3 islands, 11,714 km roads, 625,664 buildings; streaming with 0 holes in every drive |
 | Characters | 40% | MetaHuman Joel and Nzola up close, mocap walk/run, lip sync; distant crowd is simple shapes |
 | Vehicles | 35% | taxi, pickup, SUV, truck models; no minibus/bus/wewa models, interiors or passengers yet |
-| Living city | 45% | up to 80 cars and 110 people; drivers give way to the right, pull aside, let wewas through gaps, back up, honk and take another street when one is jammed; stuck cars are only taken away out of your sight |
+| Living city | 50% | up to 80 cars and 110 people; drivers give way to the right, pull aside, let wewas through gaps, back up, honk and take another street when one is jammed; stuck cars are only taken away out of your sight; people wave down taxis and minibuses, which pull over to let them in (64 pickups and 19 drop-offs in a 6 km drive) |
 | Language | 20% | 74 Lingala lines (Joel's own voice, not the permanent default); no licensed voice yet |
 | Gameplay | 50% | 219 of 219 checks pass on the V20 build (26 Dec); all 3 story missions played start to finish by the test |
 | Advertising | 55% | billboards, vehicle panels, placeholder brands |
