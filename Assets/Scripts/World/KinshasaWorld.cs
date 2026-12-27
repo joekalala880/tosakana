@@ -21,6 +21,13 @@ public class KinshasaWorld : MonoBehaviour
 	public static bool Disabled;
 	public string region = "core";
 	public float nearRadius = 1100f, farRadius = 3200f, colliderRadius = 700f;
+	float baseNear = -1f, baseFar;
+	// V20: the graphics level sets how far the detailed and the far world reach (High = as designed)
+	public void ApplyGraphics()
+	{
+		if (baseNear < 0f) { baseNear = nearRadius; baseFar = farRadius; }
+		nearRadius = baseNear * GameSettings.Reach; farRadius = baseFar * GameSettings.Reach;
+	}
 	public float uploadBudgetMs = 3f;
 	public int maxJobs = 4;
 
@@ -92,6 +99,7 @@ public class KinshasaWorld : MonoBehaviour
 
 	void Awake()
 	{
+		ApplyGraphics();
 		FeedbackPanel.Ensure();   // V20: F1 = report a bug, suggest, rate
 		Instance = this;
 		// V20p: where the hand-built Gombe's flat ground is: the streamed world puts no buildings or streets of its own there.

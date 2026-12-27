@@ -14,7 +14,9 @@ public class HouseKit : MonoBehaviour
 	static readonly string[] Types = { "Bungalow_3Bed", "FaceMeIFaceYou", "Duplex", "BlockOfFlats_3Storey" };
 	public static bool Off = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noHouses") >= 0;   // (speed tests)
 
-	public float detailRadius = 650f;            // tiles whose middle is this close show houses instead of boxes
+	public float detailRadius = 650f;
+	float baseDetail = -1f;
+	public void ApplyGraphics() { if (baseDetail < 0f) baseDetail = detailRadius; detailRadius = baseDetail * (GameSettings.Level == 2 ? 1f : GameSettings.Level == 1 ? 0.8f : 0.62f); }            // tiles whose middle is this close show houses instead of boxes
 	static readonly float[] LodDist = { 45f, 130f, 340f };   // LOD0 up to 45 m, LOD1 to 130 m, LOD2 to 340 m, then LOD3
 
 	// local: each part's place in the house (the import turns the models -90 degrees: a bare mesh would lie on its side)

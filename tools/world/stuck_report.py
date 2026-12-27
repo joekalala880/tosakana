@@ -17,9 +17,12 @@ def cause(line):
     t = line.split("touching:", 1)[1].split("|", 1)[0] if "touching:" in line else ""
     low = t.lower()
     if re.search(r"traffic|gombe car|taxi|bus|car \d|wewa|person|people|pedestrian|crowd", low) and "your car" not in low: return "traffic"
-    if "tree" in low or "pole" in low or "lamp" in low or "trunk" in low: return "tree"   # (before curb: trees stand on sidewalks)
+    # (word match: "OpenStreetMap" and "street" contain the letters "tree", which counted plain ground as trees)
+    if re.search(r"\btrees?\b|palm|mango|\bpoles?\b|lamp|trunk", low): return "tree"   # (before curb: trees stand on sidewalks)
     if "sidewalk" in low or "curb" in low or "kerb" in low: return "curb"
     if "building" in low or "house" in low: return "building"
+    parts = [p.strip() for p in t.split(";") if p.strip()]
+    if parts and all(p.lower().startswith("ground") for p in parts): return "only ground"   # (nothing in the way: stopped on open road)
     if ("road" in low or "ground" in low) and t.strip(): return "road seam"
     return "other"
 
@@ -43,7 +46,7 @@ def read(path):
 def main(paths):
     data = [read(p) for p in paths]
     names = ["before", "after"][:len(paths)]
-    kinds = ["traffic", "curb", "tree", "building", "road seam", "other", "no cause"]
+    kinds = ["traffic", "curb", "tree", "building", "road seam", "only ground", "other", "no cause"]
     print("cause".ljust(12) + "".join(n.rjust(10) for n in names))
     for k in kinds:
         print(k.ljust(12) + "".join(str(sum(1 for c, _, _ in rows if c == k)).rjust(10) for rows, _ in data))

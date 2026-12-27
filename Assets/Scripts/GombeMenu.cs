@@ -11,7 +11,7 @@ public class GombeMenu : MonoBehaviour
 	public static bool IsOpenNow { get { return Instance != null && Instance.IsOpen; } }
 	public bool IsOpen { get; private set; }
 
-	public static readonly string[] Rows = { "Subtitles", "Music (radio)", "Effects", "Voices", "Mouse speed", "Invert mouse Y" };
+	public static readonly string[] Rows = { "Subtitles", "Music (radio)", "Effects", "Voices", "Mouse speed", "Invert mouse Y", "Graphics" };
 	public const int SubtitleRow = 0;
 	Text[] values;
 	Image[] rowBacks;
@@ -25,7 +25,7 @@ public class GombeMenu : MonoBehaviour
 	void Awake()
 	{
 		Instance = this;
-		GameSettings.Load(false);   // (not the graphics level: this scene sets its own)
+		GameSettings.Load();   // V20: with the graphics level (chosen for this computer on the first start)
 	}
 
 	void OnDestroy()
@@ -91,6 +91,7 @@ public class GombeMenu : MonoBehaviour
 			case 3: GameSettings.Voices = Step(GameSettings.Voices, dir * 0.1f, 0f, 1f); break;
 			case 4: GameSettings.Mouse = Step(GameSettings.Mouse, dir * 0.1f, 0.3f, 2.5f); break;
 			case 5: GameSettings.InvertY = !GameSettings.InvertY; break;
+			case 6: GameSettings.Quality = Mathf.Clamp((GameSettings.Quality < 0 ? 2 : GameSettings.Quality) + dir, 0, GameSettings.QualityNames.Length - 1); GameSettings.ApplyQuality(); break;   // V20
 		}
 		if (GombeStory.Instance != null) GombeStory.Instance.ApplySubtitleSetting();   // a line on the screen changes at once
 		Refresh();
@@ -105,6 +106,7 @@ public class GombeMenu : MonoBehaviour
 		values[3].text = Mathf.RoundToInt(GameSettings.Voices * 100) + "%";
 		values[4].text = GameSettings.Mouse.ToString("0.0") + "x";
 		values[5].text = GameSettings.InvertY ? "On" : "Off";
+		values[6].text = GameSettings.Quality < 0 ? "High" : GameSettings.QualityNames[GameSettings.Quality];
 	}
 
 	void Select(int i)
@@ -134,7 +136,7 @@ public class GombeMenu : MonoBehaviour
 		for (int i = 0; i < Rows.Length; i++)
 		{
 			int row = i;
-			rowBacks[i] = Box(page, "Row " + Rows[i], new Vector2(0, 220 - i * 80), new Vector2(800, 68), RowColor);
+			rowBacks[i] = Box(page, "Row " + Rows[i], new Vector2(0, 230 - i * 70), new Vector2(800, 60), RowColor);
 			Transform r = rowBacks[i].transform;
 			Label(r, Rows[i], new Vector2(-180, 0), new Vector2(400, 60), 30, TextAnchor.MiddleLeft, Color.white);
 			values[i] = Label(r, "", new Vector2(220, 0), new Vector2(210, 60), 30, TextAnchor.MiddleCenter, Gold);

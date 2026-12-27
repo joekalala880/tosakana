@@ -46,6 +46,7 @@ public class GombeLife : MonoBehaviour
 		public float dodge, gawk;
 		public Vector3 off, dodgeDir, gawkAt;
 		public float stuck, backing;   // V20p: no gridlock
+		public float lat, latWant, latHold; public bool giving;   // V20: pulled to the side of the lane (to let someone pass, or a wewa through a gap)
 	}
 	public int Dodged { get; private set; }
 	// for the checks: traffic vehicles closer than their own size (their bodies inside each other), worst case now
@@ -57,7 +58,14 @@ public class GombeLife : MonoBehaviour
 			{
 				Mover a = cars[i], b = cars[j];
 				if (a.t == null || b.t == null || (a.t.position - b.t.position).sqrMagnitude > 200f) continue;
-				if (Gap(a, a.t.position, a.t.forward, b) < -0.3f) n++;   // bodies inside each other by more than 30 cm
+				float g = Gap(a, a.t.position, a.t.forward, b);
+				if (g < -0.3f)   // bodies inside each other by more than 30 cm
+				{
+					n++;
+					if (n == 1) Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+						"TOSAKANA-OVERLAP {0} and {1}: {2:0.0} m inside; speeds {3:0.0}/{4:0.0}, side {5:0.0}/{6:0.0}, backing {7:0.0}/{8:0.0}, stuck {9:0}/{10:0} s, lanes {11}/{12}, angle {13:0}",
+						a.t.name, b.t.name, -g, a.speed, b.speed, a.lat, b.lat, a.backing, b.backing, a.stuck, b.stuck, a.path, b.path, Vector3.Angle(a.t.forward, b.t.forward)));
+				}
 			}
 		return n;
 	}
@@ -97,7 +105,62 @@ public class GombeLife : MonoBehaviour
 		}
 		return false;
 	}
+	int baseCars = -1, basePeople = -1;
+	// V20: Low / Medium / High changed in the pause menu: fewer or more cars and people, at once
+	public void ApplyGraphics()
+	{
+		if (baseCars < 0) return;   // (not started yet: Start reads the level)
+		int wantCars = Mathf.RoundToInt(baseCars * GameSettings.Share), wantPeople = Mathf.RoundToInt(basePeople * GameSettings.Share);
+		while (cars.Count > wantCars) { Mover m = cars[cars.Count - 1]; cars.RemoveAt(cars.Count - 1); if (m.t != null) Destroy(m.t.gameObject); }
+		while (cars.Count < wantCars) cars.Add(NewCar(Random.Range(0, 100)));
+		for (int i = people.Count - 1; i >= 0 && people.Count > wantPeople; i--)
+		{
+			Mover m = people[i];
+			if (m.down || m.mood != 0) continue;   // (not someone in the middle of something)
+			people.RemoveAt(i); if (m.t != null) Destroy(m.t.gameObject);
+		}
+		while (people.Count < wantPeople) people.Add(NewPerson());
+		carCount = wantCars; peopleCount = wantPeople;
+	}
 	public int Unjammed { get; private set; }
+	public int PulledAside { get; private set; }   // V20: moved to the side of the lane to let someone pass / slip through
+	public int GaveWay { get; private set; }       // V20: gave way at a crossroads (priorité à droite)
+	public int Rerouted { get; private set; }      // V20: took another street because the next one was jammed
+	static float HalfWidth(Mover m) { return m.half < 1.3f ? 0.4f : m.half > 2.6f ? 1.25f : 0.9f; }   // wewa, car, bus
+	static Vector3 Side(Vector3 dir, float lat) { if (lat == 0f || dir.sqrMagnitude < 0.01f) return Vector3.zero; Vector3 r = Vector3.Cross(Vector3.up, dir.normalized); return r * lat; }
+	// no vehicle body (and not you) within 0.3 m of m's body if it stood at p
+	bool Clear(Mover m, Vector3 p, Vector3 dir)
+	{
+		foreach (Mover o in cars)
+		{
+			if (o == m || o.t == null) continue;
+			Vector3 d = o.t.position - p;
+			float lim = m.half + o.half + 1f;
+			if (d.x * d.x + d.z * d.z > lim * lim) continue;
+			if (Gap(m, p, dir, o) < 0.3f) return false;
+		}
+		Transform f = Focus();
+		if (f != null && (f.position - p).sqrMagnitude < (m.half + 2.5f) * (m.half + 2.5f)) return false;
+		return true;
+	}
+	// at a crossroads: drivers avoid the street where cars are standing still (another way round), otherwise any way
+	int Choose(List<int> next)
+	{
+		if (next.Count == 1) return next[0];
+		int pick = next[Random.Range(0, next.Count)];
+		if (Jam(pick) < 2) return pick;
+		int best = pick, bestJam = int.MaxValue;
+		foreach (int b in next) { int j = Jam(b); if (j < bestJam) { bestJam = j; best = b; } }
+		if (best != pick) Rerouted++;
+		return best;
+	}
+	int Jam(int lane)
+	{
+		Vector3 s0 = lanePoints[laneStart[lane]];
+		int n = 0;
+		foreach (Mover o in cars) if (o.t != null && o.speed < 0.5f && (o.t.position - s0).sqrMagnitude < 25f * 25f) n++;
+		return n;
+	}
 	public int BackedUp { get; private set; }
 	public int Horns { get; private set; }
 	float hornNext;
@@ -191,6 +254,8 @@ public class GombeLife : MonoBehaviour
 		started = true;
 		foreach (System.Action a in pendingStreets) a();
 		pendingStreets.Clear();
+		baseCars = carCount; basePeople = peopleCount;   // V20: the graphics level sets the share (High = all)
+		carCount = Mathf.RoundToInt(baseCars * GameSettings.Share); peopleCount = Mathf.RoundToInt(basePeople * GameSettings.Share);
 		for (int i = 0; i < carCount; i++) cars.Add(NewCar(i));
 		for (int i = 0; i < peopleCount; i++) people.Add(NewPerson());
 		UpdateVendors();
@@ -653,6 +718,7 @@ public class GombeLife : MonoBehaviour
 			if (crowded) continue;
 			m.path = lane;
 			m.dist = d;
+			m.lat = m.latWant = m.latHold = 0f; m.stuck = m.backing = 0f; m.giving = false;   // (a fresh start in the new place)
 			m.wanted = laneSpeed[lane] * Random.Range(0.85f, 1.1f);
 			m.speed = m.wanted * 0.5f;
 			m.t.SetPositionAndRotation(p, Quaternion.LookRotation(dir));
@@ -695,7 +761,7 @@ public class GombeLife : MonoBehaviour
 		//    (so two, three or four cars at a crossroads never all wait for each other); oncoming = only nearly head-on;
 		//  - still stuck after 8 s (no red light): out of your sight the car leaves (it is placed elsewhere near you, like
 		//    any car that drives away); in your sight the driver backs up 2 s along the lane if the road behind is free.
-		bool blocked = false;
+		bool blocked = false, givingNow = false, forYou = false;
 		foreach (Mover o in cars)
 		{
 			if (o == m) continue;
@@ -703,20 +769,34 @@ public class GombeLife : MonoBehaviour
 			float ahead = Vector3.Dot(d, fwd);
 			if (ahead <= 0f || ahead > m.half + o.half + 9f) continue;
 			float side = Mathf.Abs(Vector3.Dot(d, m.t.right));
-			if (ahead < m.half + o.half + 1f && side < 1.9f) { blocked = true; target = 0f; continue; }
+			float wide = HalfWidth(m) + HalfWidth(o);   // V20: real widths (a wewa beside a car fits where a car does not)
+			if (ahead < m.half + o.half + 1f && side < wide + 0.2f) { blocked = true; target = 0f; continue; }
 			float same = Vector3.Dot(o.t.forward, fwd);
-			if (same > 0.5f) { if (side > 2.2f) continue; }
+			if (same > 0.5f) { if (side > wide + 0.3f) continue; }
 			else if (same < -0.5f) { if (side > 1.2f) continue; }
-			else { if (side > 2.2f || m.t.GetInstanceID() > o.t.GetInstanceID()) continue; }
+			else
+			{
+				// V20: a crossroads without lights: give way to the car coming from your right (priorité à droite, as in
+				// Kinshasa); after 4 s of waiting a driver loses patience and goes if the other one is not moving (the lower
+				// number first when both are impatient). The body check above still stops anyone from driving into anyone.
+				if (side > 2.2f) continue;
+				bool fromRight = Vector3.Dot(d, m.t.right) > 0f;
+				bool give = fromRight;
+				if (m.stuck > 4f && o.speed < 0.3f) give = o.stuck > 4f && o.t.GetInstanceID() < m.t.GetInstanceID();
+				if (!give) continue;
+				givingNow = true;
+			}
 			float room = ahead - m.half - o.half - 2f;   // free road minus 2 m
 			if (room < 7f) target = Mathf.Min(target, room * 1.2f);
 		}
+		if (givingNow && !m.giving) GaveWay++;   // (counted once each time a driver starts to give way, not every frame)
+		m.giving = givingNow;
 		if (f != null)   // (you: always respected, even when squeezing through)
 		{
 			Vector3 d = f.position - pos;
 			float ahead = Vector3.Dot(d, fwd);
 			float room = ahead - m.half - 4f;
-			if (ahead > 0f && room < 8f && Mathf.Abs(Vector3.Dot(d, m.t.right)) < 2.5f) target = Mathf.Min(target, room * 1.2f);
+			if (ahead > 0f && room < 8f && Mathf.Abs(Vector3.Dot(d, m.t.right)) < 2.5f) { target = Mathf.Min(target, room * 1.2f); forYou = room < 2f; }
 		}
 		// Red light ahead: stop at the line
 		if (TrafficSignals.Instance != null)
@@ -735,18 +815,39 @@ public class GombeLife : MonoBehaviour
 			if (gs != null) gs.HornAt(pos);
 			if (Random.value < 0.3f) Voice.Say(m.t.gameObject, Lingala.Pick(Lingala.Honk), false);
 		}
+		// V20: getting out of a jam the way drivers do. Wewas slip through a gap at once; a car that waits pulls to the
+		// side to let the other one pass (narrow streets, head-on) or edges round what blocks it, then backs up; it is
+		// only taken away as a last resort, after 15 s, and never where you can see it.
+		bool wewa = m.half < 1.3f;
+		if ((blocked || (forYou && m.stuck > 2f)) && m.latHold <= 0f && (wewa || m.stuck > 3f || forYou))   // (V20: for your car too, in a narrow street)
+		{
+			float reach = wewa ? 1.7f : 0.9f;
+			float[] tries = { reach, -reach, reach * 0.5f, -reach * 0.5f };   // (the right side first: you pull over to the right)
+			foreach (float t in tries)
+			{
+				if (Mathf.Abs(t - m.lat) < 0.2f) continue;
+				Vector3 at = pos + m.t.right * (t - m.lat) + fwd * (blocked ? m.half + 0.8f : 0f);   // (for your car: just to the side, where it stands)
+				if (Clear(m, at, fwd)) { m.latWant = t; m.latHold = 3f; PulledAside++; break; }
+			}
+		}
 		if (m.stuck > 8f)
 		{
-			if (!InYourSight(pos)) { m.stuck = 0f; PlaceCar(m, false); Recycled++; Unjammed++; return; }
-			if (!blocked || BehindFree(m)) { m.backing = 2f; m.stuck = 4f; BackedUp++; }
+			if (!blocked || BehindFree(m)) { if (m.backing <= 0f) { m.backing = 2f; m.stuck = 4f; BackedUp++; } }
+			if (m.stuck > 15f && !InYourSight(pos)) { m.stuck = 0f; m.lat = m.latWant = 0f; PlaceCar(m, false); Recycled++; Unjammed++; return; }
 		}
+		// back to the middle of the lane once the way is clear
+		if (m.latHold > 0f) m.latHold -= dt;
+		else if (m.latWant != 0f && !blocked && m.speed > 1f) m.latWant = 0f;
 		if (m.backing > 0f)
 		{
 			m.backing -= dt;
-			if (BehindFree(m)) m.dist = Mathf.Max(0f, m.dist - 1.3f * dt);
 			m.speed = 0f;
+			if (!BehindFree(m)) return;
+			float back = Mathf.Max(0f, m.dist - 1.3f * dt);
 			Vector3 bd;
-			m.t.position = Sample(lanePoints, laneStart[m.path], laneLen[m.path], m.dist, out bd);
+			Vector3 bp = Sample(lanePoints, laneStart[m.path], laneLen[m.path], back, out bd) + Side(bd, m.lat);
+			if (WouldTouch(m, bp, m.t.forward)) { m.backing = 0f; Refused++; return; }   // (backing never goes into anyone either)
+			m.dist = back; m.t.position = bp;
 			return;
 		}
 		m.speed = Mathf.MoveTowards(m.speed, target, (target < m.speed ? 9f : 3f) * dt);
@@ -758,22 +859,28 @@ public class GombeLife : MonoBehaviour
 			List<int> next = laneNext[m.path];
 			if (next.Count == 0) { PlaceCar(m, false); Recycled++; return; }
 			m.dist -= len[len.Length - 1];
-			m.path = next[Random.Range(0, next.Count)];
+			m.path = Choose(next);
 			len = laneLen[m.path];
 		}
 		Vector3 dir;
 		Vector3 p = Sample(lanePoints, laneStart[m.path], len, m.dist, out dir);
+		float latBefore = m.lat;
+		m.lat = Mathf.MoveTowards(m.lat, m.latWant, (wewa ? 1.6f : 0.8f) * dt);
+		p += Side(dir, m.lat);
+		// V20: the turn the body makes this frame, checked together with the move (a bus swinging round a corner
+		// could put its back end into the car beside it)
+		Quaternion rot = dir.sqrMagnitude > 0.01f ? Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f)) : m.t.rotation;
 		// V20p: the last guard, whatever the rules above decided: never move into another vehicle's body
-		if (m.speed > 0f && WouldTouch(m, p, dir))
+		if ((m.speed > 0f || m.lat != latBefore) && WouldTouch(m, p, rot * Vector3.forward))   // (V20: sliding sideways too; a stopped car may still finish its turn, or corners would jam)
 		{
-			m.path = pathBefore; m.dist = distBefore; m.speed = 0f; Refused++;
+			m.path = pathBefore; m.dist = distBefore; m.lat = latBefore; m.speed = 0f; Refused++;
 			return;
 		}
 		m.t.position = p;
 		if (dir.sqrMagnitude > 0.01f)
 		{
 			float yaw = m.t.eulerAngles.y;
-			m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f));
+			m.t.rotation = rot;
 			if (m.moto != null) m.moto.Npc(m.speed, dt > 0f ? Mathf.DeltaAngle(yaw, m.t.eulerAngles.y) / dt : 0f);   // wewas lean into bends
 		}
 	}

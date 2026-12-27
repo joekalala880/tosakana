@@ -37,6 +37,31 @@ public class WorldDriveTaker : MonoBehaviour
 			good ? "OK" : "FAILED", opened, hasContext, shot, personal, !fp.IsOpen, path));
 	}
 
+	// V20 step 9: Low / Medium / High really change the game: shadows, textures, anti-aliasing, distances, crowd, traffic, trees
+	IEnumerator GraphicsProbe()
+	{
+		int before = GameSettings.Quality;
+		string[] got = new string[3];
+		for (int q = 0; q < 3; q++)
+		{
+			GameSettings.Quality = q; GameSettings.ApplyQuality();
+			float fpsAt = 0f; int n = 0; float until = Time.realtimeSinceStartup + 8f;
+			while (Time.realtimeSinceStartup < until) { n++; yield return null; }
+			fpsAt = n / 8f;
+			var urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
+			GombeLife life = GombeLife.Instance; KinshasaWorld w = KinshasaWorld.Instance;
+			got[q] = string.Format("{0}: shadows {1:0} m x{2}, textures 1/{3}, AA {4}x, world {5:0}/{6:0} m, houses {7:0} m, MetaHumans {8:0} m, cars {9}, people {10}, {11:0} fps",
+				GameSettings.QualityNames[q], QualitySettings.shadowDistance, urp != null ? urp.shadowCascadeCount : 0, 1 << QualitySettings.globalTextureMipmapLimit,
+				urp != null ? urp.msaaSampleCount : 0, w != null ? w.nearRadius : 0f, w != null ? w.farRadius : 0f, HouseKit.Instance != null ? HouseKit.Instance.detailRadius : 0f,
+				MetaHumanCast.Instance != null ? MetaHumanCast.Instance.range : 0f, life != null ? life.carCount : 0, life != null ? life.peopleCount : 0, fpsAt);
+			Log("graphics level " + got[q]);
+		}
+		bool differ = got[0] != got[2] && got[1] != got[2];
+		GameSettings.Quality = before < 0 ? 2 : before; GameSettings.ApplyQuality();
+		Log("graphics levels check " + (differ ? "OK" : "FAILED") + ": back to " + GameSettings.QualityNames[GameSettings.Level]);
+	}
+
+	int narrowFrames;
 	int costBeats;
 	// V20p: what the visible triangles are, by kind of object (camera view only, shadows counted separately)
 	static string TriangleBreakdown()
@@ -139,6 +164,17 @@ public class WorldDriveTaker : MonoBehaviour
 		if (HasArg("-handlingTest")) { yield return HandlingTest(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
 		yield return SubtitleProbe();
 		if (HasArg("-feedbackTest")) yield return FeedbackProbe();
+		if (HasArg("-graphicsTest")) yield return GraphicsProbe();
+		if (HasArg("-feedbackTest"))
+		{
+			// V20 step 9: the graphics level picked on the first start, for four typical computers
+			int a = GameSettings.ChooseFor("Apple M5", 18186, 24576, 10), b = GameSettings.ChooseFor("Intel(R) Iris(R) Xe Graphics", 4096, 8192, 8),
+				c = GameSettings.ChooseFor("NVIDIA GeForce GTX 1650", 4096, 16384, 8), d = GameSettings.ChooseFor("NVIDIA GeForce RTX 3060", 12288, 16384, 12);
+			bool ok = a == 2 && b == 0 && c == 1 && d == 2;
+			Log(string.Format("graphics first-start check {0}: MacBook Air M5 -> {1}, Iris Xe laptop 8 GB -> {2}, GTX 1650 -> {3}, RTX 3060 -> {4}; this computer: {5}",
+				ok ? "OK" : "FAILED", GameSettings.QualityNames[a], GameSettings.QualityNames[b], GameSettings.QualityNames[c], GameSettings.QualityNames[d],
+				GameSettings.Quality < 0 ? "default" : GameSettings.QualityNames[GameSettings.Quality]));
+		}
 		CarController car = bp.car;
 		MotoLean lean = car.GetComponent<MotoLean>(); float maxLean = 0, leanSum = 0; int leanN = 0;
 		car.Teleport(Ground(world, start) - FloatingOrigin.WorldOffset + Vector3.up * 1.0f, Quaternion.LookRotation(dir0).eulerAngles.y);
@@ -212,11 +248,22 @@ public class WorldDriveTaker : MonoBehaviour
 					obstacleSteers++;
 				}
 			}
+			// V20: a narrow street between real houses (Ngaliema, Lemba: 3.5-4.5 m wide): keep to the middle and go slowly,
+			// as a driver does there (the autopilot drove them like a boulevard and scraped the walls: 26 of 78 stops)
+			float narrowWant = 99f;
+			{
+				Vector3 cp1 = car.transform.position + Vector3.up * 1.0f, cf1 = Flat(car.transform.forward).normalized;
+				float sideL = Feel(car, cp1, Quaternion.Euler(0, -70f, 0) * cf1, 3.2f), sideR = Feel(car, cp1, Quaternion.Euler(0, 70f, 0) * cf1, 3.2f);
+				if (sideL < 3.2f && sideR < 3.2f) { angle += Mathf.Clamp((sideL - sideR) * -9f, -12f, 12f); narrowWant = 5f; narrowFrames++; }
+				else if (sideL < 1.6f) angle += 10f;    // a wall close on one side: ease away
+				else if (sideR < 1.6f) angle -= 10f;
+			}
 			// slow down for bends: how much the road turns over the next 60 m
 			float bend = 0f;
 			for (int k = target; k < Mathf.Min(pts.Count - 1, target + 10); k++)
 				bend = Mathf.Max(bend, Vector3.Angle(Flat(pts[k] - pts[k - 1]), Flat(pts[k + 1] - pts[k])));
 			float want = Mathf.Lerp(showcase ? 13f : 30f, 9f, Mathf.Clamp01(Mathf.Max(bend, Mathf.Abs(angle)) / 70f));
+			want = Mathf.Min(want, narrowWant);
 			car.testSteer = Mathf.Clamp(angle / 25f, -1f, 1f);
 			car.testThrottle = car.Speed < want ? 1f : 0f;
 			car.testBrake = car.Speed > want + 4f;
@@ -233,6 +280,7 @@ public class WorldDriveTaker : MonoBehaviour
 					d += sb.magnitude;
 				}
 				if (Mathf.Abs(angle) > 35f) want = Mathf.Min(want, 3f);
+				want = Mathf.Min(want, narrowWant);
 				if (vb.Surface == WorldTile.Surface.Dirt) want = Mathf.Min(want, 11f);   // about 40 km/h on dirt
 				car.testThrottle = car.Speed < want ? 1f : 0f;
 				car.testBrake = car.Speed > want + 1.5f;
@@ -384,7 +432,7 @@ public class WorldDriveTaker : MonoBehaviour
 				Log(string.Format(CultureInfo.InvariantCulture, "heartbeat {0:0.0} km, {1:0} km/h, {2:0} fps (last 30 s), {3} / {4}; car at ({5:0}, {6:0.0}, {7:0}) ground {8:0.0} tile {9}; in car {10}, player {11:0} m from the car; route point {12}/{13}",
 					driven / 1000f, car.Speed * 3.6f, (frames - beatFrames) / (now - beat), labels != null ? labels.Street : "", labels != null ? labels.Commune : "",
 					cur.x, cur.y, cur.z, ground, t != null ? "yes" : InsideGombe(cur) ? "Gombe" : "NONE", bp.InCar, Flat(pr - cur).magnitude, target, pts.Count)
-					+ (HouseKit.Instance != null ? "; houses: " + HouseKit.Instance.Report() + "; streets " + (GombeLife.Instance != null ? GombeLife.Instance.StreetTiles + " tiles, " + GombeLife.Instance.Lanes + " lanes, " + GombeLife.Instance.MovingCars + " cars moving, " + GombeLife.Instance.WalkingPeople + " walking, " + GombeLife.Instance.Unjammed + " jams cleared out of sight, " + GombeLife.Instance.BackedUp + " backed up, " + GombeLife.Instance.Horns + " horns, " + GombeLife.Instance.Overlapping() + " overlapping now, " + GombeLife.Instance.Refused + " moves refused" : "-") + "; streamed buildings skipped in Gombe " + WorldMesher.SkippedInGombe + "; lane aims " + laneAims + "; backed up " + backupsTotal + ", steered round " + obstacleSteers : ""));
+					+ (HouseKit.Instance != null ? "; houses: " + HouseKit.Instance.Report() + "; streets " + (GombeLife.Instance != null ? GombeLife.Instance.StreetTiles + " tiles, " + GombeLife.Instance.Lanes + " lanes, " + GombeLife.Instance.MovingCars + " cars moving, " + GombeLife.Instance.WalkingPeople + " walking, " + GombeLife.Instance.Unjammed + " cars taken away out of sight, " + GombeLife.Instance.PulledAside + " pulled aside, " + GombeLife.Instance.GaveWay + " gave way, " + GombeLife.Instance.Rerouted + " took another street, " + GombeLife.Instance.BackedUp + " backed up, " + GombeLife.Instance.Horns + " horns, " + GombeLife.Instance.Overlapping() + " overlapping now, " + GombeLife.Instance.Refused + " moves refused" : "-") + "; streamed buildings skipped in Gombe " + WorldMesher.SkippedInGombe + "; lane aims " + laneAims + "; backed up " + backupsTotal + ", steered round " + obstacleSteers : ""));
 				beat = now; beatFrames = frames;
 			}
 		}
@@ -395,6 +443,7 @@ public class WorldDriveTaker : MonoBehaviour
 		Log(string.Format(CultureInfo.InvariantCulture, "traffic waits: {0} ({1:0} s in all, longest {2:0} s), deadlocks {3}; autopilot {4}", waits, waitTotal, waitLongest, deadlocks, follow ? "keeps its distance" : "old"));
 		Log(string.Format(CultureInfo.InvariantCulture, "DRIVEN {0:0.0} km in {1:0} min ({2:0} km/h average): {3:0} fps average, 1% low {4:0}, longest frame {5:0} ms; stuck {6}, fell through {7}, holes {8}, origin moves {9}; peak memory {10} MB",
 			driven / 1000f, secs / 60f, driven / secs * 3.6f, frames / secs, k1 / s1, worst * 1000f, stuck, falls, holes, FloatingOrigin.Instance != null ? FloatingOrigin.Instance.Shifts : 0, peak >> 20));
+		Log("narrow streets driven slowly in the middle: " + narrowFrames + " frames");
 		Log("player found out of the car (and put back): " + outOfCar);
 		Log("game stopped by a menu during the drive (and resumed): " + paused);
 		Log("crowd check " + (crowdBad == 0 ? "OK" : "FAILED") + " (" + crowdChecks + " checks, " + crowdBad + " bad): " + crowdLast);
