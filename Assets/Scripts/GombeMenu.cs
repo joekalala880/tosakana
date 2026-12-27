@@ -36,6 +36,7 @@ public class GombeMenu : MonoBehaviour
 
 	void Update()
 	{
+		if (FeedbackPanel.Instance != null && FeedbackPanel.Instance.IsOpen) return;   // (its own Esc closes it)
 		if (Input.GetKeyDown(KeyCode.Escape) && !BigMap.AppSwitchKeys()) { if (IsOpen) Close(); else Open(); return; }
 		if (!IsOpen) return;
 		if (Input.GetKeyDown(KeyCode.DownArrow)) Select(selected + 1);
@@ -140,7 +141,8 @@ public class GombeMenu : MonoBehaviour
 			Press(r, "<", new Vector2(80, 0), new Vector2(60, 54), () => { Select(row); Change(row, -1); });
 			Press(r, ">", new Vector2(360, 0), new Vector2(60, 54), () => { Select(row); Change(row, +1); });
 		}
-		rowBacks[Rows.Length] = Press(page, "Resume", new Vector2(0, -290), new Vector2(360, 72), Close);
+		rowBacks[Rows.Length] = Press(page, "Resume", new Vector2(-200, -290), new Vector2(360, 72), Close);
+		Press(page, "Feedback (F1)", new Vector2(200, -290), new Vector2(360, 72), () => { Close(); if (FeedbackPanel.Instance != null) FeedbackPanel.Instance.OpenFromMenu(); });
 		Label(page, "Esc = back to the game   ·   arrow keys also work", new Vector2(0, -360), new Vector2(800, 40), 20, TextAnchor.MiddleCenter, new Color(1, 1, 1, 0.6f));
 	}
 

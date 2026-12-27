@@ -92,6 +92,7 @@ public class KinshasaWorld : MonoBehaviour
 
 	void Awake()
 	{
+		FeedbackPanel.Ensure();   // V20: F1 = report a bug, suggest, rate
 		Instance = this;
 		// V20p: where the hand-built Gombe's flat ground is: the streamed world puts no buildings or streets of its own there.
 		// The same corners GombeBuilder used (-4.335 / 15.255 to -4.288 / 15.340, 60 m in), so it never depends on finding the scene

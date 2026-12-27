@@ -11,7 +11,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 - [ ] 6. Taxi pickups, minibus stops, markets built from real props
 - [ ] 7. Licensed or consented voices (or subtitles only); street conversations; mission dialogue stays clear
 - [ ] 8. The 3 story missions completable start to finish (automatic test) and fun (rated 4/5 or more)
-- [ ] 9. In-game feedback (bug report, suggestion, rating); first-start graphics choice
+- [ ] 9. In-game feedback (bug report, suggestion, rating) (done 26 Dec: F1 and pause menu, automatic test passes); still to do: first-start graphics choice
 - [ ] 10. Windows build, tested on at least 2 PCs
 - [ ] 11. Licensing audit of everything shipped (MetaHuman terms, CC-BY credits, fonts, music, voices)
 - [ ] 12. Private test: 20–50 players, 2 weeks, then fixes

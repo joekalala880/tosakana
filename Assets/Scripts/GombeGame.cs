@@ -48,6 +48,7 @@ public class GombeGame : MonoBehaviour
 
 	void Start()
 	{
+		FeedbackPanel.Ensure();   // V20: F1 = report a bug, suggest, rate
 		play = FindObjectOfType<BenchmarkPlay>();
 		streetCells = new Dictionary<Vector2Int, List<int>>();
 		for (int i = 0; i < streetPoints.Length; i++)

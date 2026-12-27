@@ -15,7 +15,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 | Language | 20% | 74 Lingala lines (Joel's own voice, not the permanent default); no licensed voice yet |
 | Gameplay | 50% | 219 of 219 checks pass on the V20 build (26 Dec); all 3 story missions played start to finish by the test |
 | Advertising | 55% | billboards, vehicle panels, placeholder brands |
-| Interface | 55% | title, character creator, minimap, GPS, mission cards, pause menu, settings |
+| Interface | 60% | title, character creator, minimap, GPS, mission cards, pause menu, settings, in-game feedback (F1) |
 | Performance | 50% | quiet Mac, 2 × 2 km drive (26 Dec): 54 fps average, 1% low 32–33, longest frame 35 ms (target 60 / 30) |
 | Storage | 85% | 1.4 GB installed, 589 MB download; dev storage 45 GB with automatic cleanup |
 | Publishing | 10% | no Windows build, trailer, itch.io page or private test yet |
@@ -23,6 +23,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 ## Known bugs
 - The average is 54 fps, not yet 60; short dips to 40–47 fps on Avenue Colonel Mondjiba.
 - Two unexplained startup stalls (not seen again since).
+- A 1-second freeze on the main thread, seen once in three drives (26 Dec), right after the test autopilot was put back on the road.
 - The test autopilot gets stuck 2–3 times per km (test driver only).
 - The city bus lifts and slides in heavy traffic (V19c test).
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.

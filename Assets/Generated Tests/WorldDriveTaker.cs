@@ -16,6 +16,27 @@ using UnityEngine.Profiling;
 public class WorldDriveTaker : MonoBehaviour
 {
 	static readonly string[] costNames = { "Batches Count", "SetPass Calls Count", "Triangles Count", "Shadow Casters Count", "Visible Skinned Meshes Count" };
+	// V20 step 9: the feedback panel opens, saves a report with the game's context, and closes again
+	IEnumerator FeedbackProbe()
+	{
+		FeedbackPanel fp = FeedbackPanel.Instance;
+		if (fp == null) { Log("feedback check FAILED: no feedback panel in the game"); yield break; }
+		fp.OpenFromMenu();
+		float until = Time.realtimeSinceStartup + 3f;
+		while (!fp.IsOpen && Time.realtimeSinceStartup < until) yield return null;
+		bool opened = fp.IsOpen;
+		string path = fp.Save("Bug", 0, "Automatic test report: the taxi got stuck on a kerb.", true);
+		fp.Close();
+		yield return null;
+		string text = path != null && File.Exists(path) ? File.ReadAllText(path) : "";
+		bool hasContext = text.Contains("game_version:") && text.Contains("commune:") && text.Contains("fps:") && text.Contains("stuck on a kerb");
+		bool shot = path != null && File.Exists(Path.ChangeExtension(path, ".jpg"));
+		bool personal = text.Contains(System.Environment.UserName) || text.Contains("@");
+		bool good = opened && hasContext && shot && !personal && !fp.IsOpen;
+		Log(string.Format("feedback check {0}: opened {1}, report saved with context {2}, screenshot {3}, personal data {4}, closed {5} ({6})",
+			good ? "OK" : "FAILED", opened, hasContext, shot, personal, !fp.IsOpen, path));
+	}
+
 	int costBeats;
 	// V20p: what the visible triangles are, by kind of object (camera view only, shadows counted separately)
 	static string TriangleBreakdown()
@@ -117,6 +138,7 @@ public class WorldDriveTaker : MonoBehaviour
 		}
 		if (HasArg("-handlingTest")) { yield return HandlingTest(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
 		yield return SubtitleProbe();
+		if (HasArg("-feedbackTest")) yield return FeedbackProbe();
 		CarController car = bp.car;
 		MotoLean lean = car.GetComponent<MotoLean>(); float maxLean = 0, leanSum = 0; int leanN = 0;
 		car.Teleport(Ground(world, start) - FloatingOrigin.WorldOffset + Vector3.up * 1.0f, Quaternion.LookRotation(dir0).eulerAngles.y);
