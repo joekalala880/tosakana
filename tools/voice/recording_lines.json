@@ -1,0 +1,1109 @@
+[
+ {
+  "n": 1,
+  "key": "mbote",
+  "section": "Game lines",
+  "text": "Mbote!",
+  "english": "Hello!",
+  "who": "player",
+  "note": "PlayerSays"
+ },
+ {
+  "n": 2,
+  "key": "sango_nini",
+  "section": "Game lines",
+  "text": "Sango nini?",
+  "english": "What's new?",
+  "who": "player",
+  "note": "PlayerSays"
+ },
+ {
+  "n": 3,
+  "key": "okei_wapi",
+  "section": "Game lines",
+  "text": "Okei wapi?",
+  "english": "Where are you going?",
+  "who": "player",
+  "note": "PlayerSays"
+ },
+ {
+  "n": 4,
+  "key": "matondo_kende_malamu",
+  "section": "Game lines",
+  "text": "Matondo, kende malamu!",
+  "english": "Thank you, go well!",
+  "who": "player",
+  "note": "PlayerSays"
+ },
+ {
+  "n": 5,
+  "key": "mbote_na_yo_ndeko",
+  "section": "Game lines",
+  "text": "Mbote na yo, ndeko!",
+  "english": "Hello to you, my friend!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 6,
+  "key": "mbote_ozali_malamu",
+  "section": "Game lines",
+  "text": "Mbote! Ozali malamu?",
+  "english": "Hello! Are you well?",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 7,
+  "key": "mbote_mingi",
+  "section": "Game lines",
+  "text": "Mbote mingi!",
+  "english": "A big hello!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 8,
+  "key": "sango_te_nazali_malamu",
+  "section": "Game lines",
+  "text": "Sango te, nazali malamu.",
+  "english": "No news, I'm fine.",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 9,
+  "key": "makambo_ezali_malamu",
+  "section": "Game lines",
+  "text": "Makambo ezali malamu!",
+  "english": "Things are good!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 10,
+  "key": "mokolo_ya_lelo_ezali_molunge",
+  "section": "Game lines",
+  "text": "Mokolo ya lelo ezali molunge!",
+  "english": "Today is hot!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 11,
+  "key": "nakei_na_zando",
+  "section": "Game lines",
+  "text": "Nakei na zando.",
+  "english": "I'm going to the market.",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 12,
+  "key": "nakei_na_ndako",
+  "section": "Game lines",
+  "text": "Nakei na ndako.",
+  "english": "I'm going home.",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 13,
+  "key": "nakei_na_mosala",
+  "section": "Game lines",
+  "text": "Nakei na mosala.",
+  "english": "I'm going to work.",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 14,
+  "key": "nakei_kotala_baninga",
+  "section": "Game lines",
+  "text": "Nakei kotala baninga.",
+  "english": "I'm going to see friends.",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 15,
+  "key": "tikala_malamu",
+  "section": "Game lines",
+  "text": "Tikala malamu!",
+  "english": "Stay well!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 16,
+  "key": "kende_malamu_ndeko",
+  "section": "Game lines",
+  "text": "Kende malamu, ndeko!",
+  "english": "Go well, my friend!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 17,
+  "key": "nzambe_apambola_yo",
+  "section": "Game lines",
+  "text": "Nzambe apambola yo!",
+  "english": "God bless you!",
+  "who": "man,woman,elder,young",
+  "note": "Answers"
+ },
+ {
+  "n": 18,
+  "key": "somba_mbuma_na_ngai",
+  "section": "Game lines",
+  "text": "Somba mbuma na ngai!",
+  "english": "Buy my fruit!",
+  "who": "vendor_woman,vendor_man",
+  "note": "SellerSays"
+ },
+ {
+  "n": 19,
+  "key": "mbuma_ya_sika_somba",
+  "section": "Game lines",
+  "text": "Mbuma ya sika, somba!",
+  "english": "Fresh fruit, buy!",
+  "who": "vendor_woman,vendor_man",
+  "note": "SellerSays"
+ },
+ {
+  "n": 20,
+  "key": "sango_nini_ndeko",
+  "section": "Game lines",
+  "text": "Sango nini, ndeko?",
+  "english": "What's new, friend?",
+  "who": "man,woman,elder,young",
+  "note": "Greetings"
+ },
+ {
+  "n": 21,
+  "key": "boni",
+  "section": "Game lines",
+  "text": "Boni?",
+  "english": "How are you?",
+  "who": "man,woman,elder,young",
+  "note": "Greetings"
+ },
+ {
+  "n": 22,
+  "key": "keba",
+  "section": "Game lines",
+  "text": "Keba!",
+  "english": "Watch out!",
+  "who": "man,woman,young",
+  "note": "WatchOut"
+ },
+ {
+  "n": 23,
+  "key": "keba_na_motuka",
+  "section": "Game lines",
+  "text": "Keba na motuka!",
+  "english": "Watch out for the car!",
+  "who": "man,woman,young",
+  "note": "WatchOut"
+ },
+ {
+  "n": 24,
+  "key": "tala",
+  "section": "Game lines",
+  "text": "Tala!",
+  "english": "Look!",
+  "who": "man,woman,young",
+  "note": "WatchOut"
+ },
+ {
+  "n": 25,
+  "key": "mama_na_ngai",
+  "section": "Game lines",
+  "text": "Mama na ngai!",
+  "english": "Oh my mother!",
+  "who": "man,woman,young",
+  "note": "Hit"
+ },
+ {
+  "n": 26,
+  "key": "ozali_liboma",
+  "section": "Game lines",
+  "text": "Ozali liboma?",
+  "english": "Are you crazy?",
+  "who": "man,woman,young",
+  "note": "Hit"
+ },
+ {
+  "n": 27,
+  "key": "aie_keba",
+  "section": "Game lines",
+  "text": "Aïe! Keba!",
+  "english": "Ouch! Be careful!",
+  "who": "man,woman,young",
+  "note": "Hit"
+ },
+ {
+  "n": 28,
+  "key": "moyibi_moyibi",
+  "section": "Game lines",
+  "text": "Moyibi! Moyibi!",
+  "english": "Thief! Thief!",
+  "who": "man,woman,vendor_woman",
+  "note": "Thief"
+ },
+ {
+  "n": 29,
+  "key": "motuka_na_ngai",
+  "section": "Game lines",
+  "text": "Motuka na ngai!",
+  "english": "My car!",
+  "who": "man,woman,vendor_woman",
+  "note": "Thief"
+ },
+ {
+  "n": 30,
+  "key": "longwa_na_nzela",
+  "section": "Game lines",
+  "text": "Longwa na nzela!",
+  "english": "Get out of the road!",
+  "who": "driver,taxi_driver",
+  "note": "Honk"
+ },
+ {
+  "n": 31,
+  "key": "pesa_nzela",
+  "section": "Game lines",
+  "text": "Pesa nzela!",
+  "english": "Make way!",
+  "who": "driver,taxi_driver",
+  "note": "Honk"
+ },
+ {
+  "n": 32,
+  "key": "telema",
+  "section": "Game lines",
+  "text": "Telema!",
+  "english": "Stop!",
+  "who": "police",
+  "note": "Police"
+ },
+ {
+  "n": 33,
+  "key": "kanga_ye",
+  "section": "Game lines",
+  "text": "Kanga ye!",
+  "english": "Catch him!",
+  "who": "police",
+  "note": "Police"
+ },
+ {
+  "n": 34,
+  "key": "polisi_telema",
+  "section": "Game lines",
+  "text": "Polisi! Telema!",
+  "english": "Police! Stop!",
+  "who": "police",
+  "note": "Police"
+ },
+ {
+  "n": 35,
+  "key": "bosalisa_ngai",
+  "section": "Game lines",
+  "text": "Bosalisa ngai!",
+  "english": "Help me!",
+  "who": "man,woman,elder",
+  "note": "Help"
+ },
+ {
+  "n": 36,
+  "key": "mama_bosalisa",
+  "section": "Game lines",
+  "text": "Mama! Bosalisa!",
+  "english": "Mama! Help!",
+  "who": "man,woman,elder",
+  "note": "Help"
+ },
+ {
+  "n": 37,
+  "key": "yaka_tobunda",
+  "section": "Game lines",
+  "text": "Yaka! Tobunda!",
+  "english": "Come! Let's fight!",
+  "who": "man,young",
+  "note": "FightBack"
+ },
+ {
+  "n": 38,
+  "key": "ozali_kobeta_ngai",
+  "section": "Game lines",
+  "text": "Ozali kobeta ngai?",
+  "english": "You're hitting me?",
+  "who": "man,young",
+  "note": "FightBack"
+ },
+ {
+  "n": 39,
+  "key": "maboko_likolo",
+  "section": "Game lines",
+  "text": "Maboko likolo!",
+  "english": "Hands up!",
+  "who": "police",
+  "note": "PoliceOnFoot"
+ },
+ {
+  "n": 40,
+  "key": "tika_kobunda",
+  "section": "Game lines",
+  "text": "Tika kobunda!",
+  "english": "Stop fighting!",
+  "who": "police",
+  "note": "PoliceOnFoot"
+ },
+ {
+  "n": 41,
+  "key": "leka_leka",
+  "section": "Game lines",
+  "text": "Leka! Leka!",
+  "english": "Go! Go!",
+  "who": "police_roulage",
+  "note": "Roulage"
+ },
+ {
+  "n": 42,
+  "key": "telema_kuna",
+  "section": "Game lines",
+  "text": "Telema kuna!",
+  "english": "Stop there!",
+  "who": "police_roulage",
+  "note": "Roulage"
+ },
+ {
+  "n": 43,
+  "key": "kende_malembe",
+  "section": "Game lines",
+  "text": "Kende malembe!",
+  "english": "Go slowly!",
+  "who": "police_roulage",
+  "note": "Roulage"
+ },
+ {
+  "n": 44,
+  "key": "zela",
+  "section": "Game lines",
+  "text": "Zela!",
+  "english": "Wait!",
+  "who": "police_roulage",
+  "note": "Roulage"
+ },
+ {
+  "n": 45,
+  "key": "pesa_ngai_permis",
+  "section": "Game lines",
+  "text": "Pesa ngai permis!",
+  "english": "Give me your license!",
+  "who": "police_roulage",
+  "note": "Roulage"
+ },
+ {
+  "n": 46,
+  "key": "mema_yango_noki",
+  "section": "Game lines",
+  "text": "Mema yango noki!",
+  "english": "Carry it quickly!",
+  "who": "taxi_driver,receveur,wewa",
+  "note": "Pickup"
+ },
+ {
+  "n": 47,
+  "key": "keba_na_paquet_na_ngai",
+  "section": "Game lines",
+  "text": "Keba na paquet na ngai!",
+  "english": "Be careful with my package!",
+  "who": "taxi_driver,receveur,wewa",
+  "note": "Pickup"
+ },
+ {
+  "n": 48,
+  "key": "matondo_mingi_nzambe_apambola_yo",
+  "section": "Game lines",
+  "text": "Matondo mingi! Nzambe apambola yo!",
+  "english": "Thank you very much! God bless you!",
+  "who": "elder,woman,pastor",
+  "note": "Blessings"
+ },
+ {
+  "n": 49,
+  "key": "nzambe_apambola_yo_ndeko",
+  "section": "Game lines",
+  "text": "Nzambe apambola yo, ndeko!",
+  "english": "God bless you, my friend!",
+  "who": "elder,woman,pastor",
+  "note": "Blessings"
+ },
+ {
+  "n": 50,
+  "key": "matondo_nzambe_azala_na_yo",
+  "section": "Game lines",
+  "text": "Matondo! Nzambe azala na yo!",
+  "english": "Thank you! God be with you!",
+  "who": "elder,woman,pastor",
+  "note": "Blessings"
+ },
+ {
+  "n": 51,
+  "key": "bokomi_malamu_na_aeroport_de_n_djili",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Aeroport de N'djili",
+  "english": "Welcome to Aeroport de N'djili",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 52,
+  "key": "bokomi_malamu_na_bandal",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Bandal",
+  "english": "Welcome to Bandal",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 53,
+  "key": "bokomi_malamu_na_bumbu",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Bumbu",
+  "english": "Welcome to Bumbu",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 54,
+  "key": "bokomi_malamu_na_gombe",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Gombe",
+  "english": "Welcome to Gombe",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 55,
+  "key": "bokomi_malamu_na_kalamu",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Kalamu",
+  "english": "Welcome to Kalamu",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 56,
+  "key": "bokomi_malamu_na_kimbanseke",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Kimbanseke",
+  "english": "Welcome to Kimbanseke",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 57,
+  "key": "bokomi_malamu_na_kingasani",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Kingasani",
+  "english": "Welcome to Kingasani",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 58,
+  "key": "bokomi_malamu_na_kintambo",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Kintambo",
+  "english": "Welcome to Kintambo",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 59,
+  "key": "bokomi_malamu_na_lemba",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Lemba",
+  "english": "Welcome to Lemba",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 60,
+  "key": "bokomi_malamu_na_limete",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Limete",
+  "english": "Welcome to Limete",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 61,
+  "key": "bokomi_malamu_na_lingwala",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Lingwala",
+  "english": "Welcome to Lingwala",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 62,
+  "key": "bokomi_malamu_na_masina",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Masina",
+  "english": "Welcome to Masina",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 63,
+  "key": "bokomi_malamu_na_matete",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Matete",
+  "english": "Welcome to Matete",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 64,
+  "key": "bokomi_malamu_na_matonge",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Matonge",
+  "english": "Welcome to Matonge",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 65,
+  "key": "bokomi_malamu_na_mont_ngafula",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Mont Ngafula",
+  "english": "Welcome to Mont Ngafula",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 66,
+  "key": "bokomi_malamu_na_n_djili",
+  "section": "Game lines",
+  "text": "Bokomi malamu na N'djili",
+  "english": "Welcome to N'djili",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 67,
+  "key": "bokomi_malamu_na_ngiri_ngiri",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Ngiri Ngiri",
+  "english": "Welcome to Ngiri Ngiri",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 68,
+  "key": "bokomi_malamu_na_selembao",
+  "section": "Game lines",
+  "text": "Bokomi malamu na Selembao",
+  "english": "Welcome to Selembao",
+  "who": "man,woman",
+  "note": "airport / taxi arrival"
+ },
+ {
+  "n": 69,
+  "key": "matondo",
+  "section": "Game lines",
+  "text": "Matondo!",
+  "english": "Thank you!",
+  "who": "man,woman",
+  "note": "Passed"
+ },
+ {
+  "n": 70,
+  "key": "malembe_mingi",
+  "section": "Game lines",
+  "text": "Malembe mingi!",
+  "english": "Too slow!",
+  "who": "man,woman",
+  "note": "TooSlow"
+ },
+ {
+  "n": 71,
+  "key": "bakangi_yo",
+  "section": "Game lines",
+  "text": "Bakangi yo!",
+  "english": "They caught you!",
+  "who": "man,woman",
+  "note": "Busted"
+ },
+ {
+  "n": 72,
+  "key": "okimi_bapolisi",
+  "section": "Game lines",
+  "text": "Okimi bapolisi!",
+  "english": "You escaped the police!",
+  "who": "man,woman",
+  "note": "Escaped"
+ },
+ {
+  "n": 73,
+  "key": "babeti_yo",
+  "section": "Game lines",
+  "text": "Babeti yo!",
+  "english": "They beat you!",
+  "who": "man,woman",
+  "note": "KnockedOut"
+ },
+ {
+  "n": 74,
+  "key": "avion_ekwei",
+  "section": "Game lines",
+  "text": "Avion ekwei!",
+  "english": "The plane fell!",
+  "who": "man,woman",
+  "note": "PlaneCrash"
+ },
+ {
+  "n": 75,
+  "key": "ozali_mokonzi_ya_kinshasa",
+  "section": "Game lines",
+  "text": "Ozali mokonzi ya Kinshasa!",
+  "english": "You are the king of Kinshasa!",
+  "who": "man,woman",
+  "note": "King"
+ },
+ {
+  "n": 76,
+  "key": "kota_na_avion",
+  "section": "Game lines",
+  "text": "Kota na avion",
+  "english": "Get in the plane",
+  "who": "man,woman",
+  "note": "GetInPlane"
+ },
+ {
+  "n": 77,
+  "key": "kota_na_motuka",
+  "section": "Game lines",
+  "text": "Kota na motuka",
+  "english": "Get in the car",
+  "who": "man,woman",
+  "note": "GetInCar"
+ },
+ {
+  "n": 78,
+  "key": "loba",
+  "section": "Game lines",
+  "text": "Loba",
+  "english": "Talk",
+  "who": "man,woman",
+  "note": "Talk"
+ },
+ {
+  "n": 79,
+  "key": "place_ntalo_boni",
+  "section": "Game lines",
+  "text": "{place}, ntalo boni?",
+  "english": "{place}, how much?",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 80,
+  "key": "mille_cinq_cents",
+  "section": "Game lines",
+  "text": "Mille cinq cents.",
+  "english": "1,500.",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 81,
+  "key": "eh_mille_tokende",
+  "section": "Game lines",
+  "text": "Eh! Mille, tokende.",
+  "english": "Eh! 1,000, let's go.",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 82,
+  "key": "chauffeur_okokende_place",
+  "section": "Game lines",
+  "text": "Chauffeur, okokende {place}?",
+  "english": "Driver, are you going to {place}?",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 83,
+  "key": "eh_kota_deux_mille",
+  "section": "Game lines",
+  "text": "Eh, kota. Deux mille.",
+  "english": "Yes, get in. 2,000.",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 84,
+  "key": "kitisa_moke_mille_cinq_cents",
+  "section": "Game lines",
+  "text": "Kitisa moke... mille cinq cents.",
+  "english": "Bring it down a bit... 1,500.",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 85,
+  "key": "tokende_place_nazali_presse",
+  "section": "Game lines",
+  "text": "Tokende {place}, nazali pressé!",
+  "english": "Let's go to {place}, I'm in a hurry!",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 86,
+  "key": "mille_cinq_cents_pas_moins",
+  "section": "Game lines",
+  "text": "Mille cinq cents, pas moins.",
+  "english": "1,500, not less.",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 87,
+  "key": "bon_tokende",
+  "section": "Game lines",
+  "text": "Bon, tokende!",
+  "english": "OK, let's go!",
+  "who": "passenger / driver",
+  "note": "fare"
+ },
+ {
+  "n": 88,
+  "key": "mbote_ndeko_sango_nini",
+  "section": "Street conversations",
+  "text": "Mbote ndeko! Sango nini?",
+  "english": "Hello brother! What's new?",
+  "who": "man A",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 89,
+  "key": "sango_te_eloko_te_bino",
+  "section": "Street conversations",
+  "text": "Sango te, eloko te. Bino?",
+  "english": "Nothing new, all fine. You?",
+  "who": "man B",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 90,
+  "key": "tozali_malamu_nzambe_azali",
+  "section": "Street conversations",
+  "text": "Tozali malamu, Nzambe azali.",
+  "english": "We're fine, God is there.",
+  "who": "man A",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 91,
+  "key": "mama_yaka_ba_tomate_ya_sika_tala",
+  "section": "Street conversations",
+  "text": "Mama, yaka! Ba tomate ya sika, tala!",
+  "english": "Mama, come! Fresh tomatoes, look!",
+  "who": "vendor woman",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 92,
+  "key": "ntalo_boni",
+  "section": "Street conversations",
+  "text": "Ntalo boni?",
+  "english": "How much?",
+  "who": "customer woman",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 93,
+  "key": "eh_ezali_ntalo_makasi_mille",
+  "section": "Street conversations",
+  "text": "Eh! Ezali ntalo makasi. Mille.",
+  "english": "Eh! That's too expensive. One thousand.",
+  "who": "customer woman",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 94,
+  "key": "mama_okoboma_ngai_mille_deux_cents_final",
+  "section": "Street conversations",
+  "text": "Mama, okoboma ngai! Mille deux cents, final.",
+  "english": "Mama, you're killing me! Twelve hundred, final.",
+  "who": "vendor woman",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 95,
+  "key": "pesa_pesa_tika_nazwa",
+  "section": "Street conversations",
+  "text": "Pesa, pesa. Tika nazwa.",
+  "english": "Give it, give it. Let me take it.",
+  "who": "customer woman",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 96,
+  "key": "victoire_victoire_matonge_bato_misato_tokende",
+  "section": "Street conversations",
+  "text": "Victoire! Victoire! Matonge! Bato misato, tokende!",
+  "english": "Victoire! Victoire! Matonge! Three people and we go!",
+  "who": "chargeur",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 97,
+  "key": "ezali_boni_tii_victoire",
+  "section": "Street conversations",
+  "text": "Ezali boni tii Victoire?",
+  "english": "How much to Victoire?",
+  "who": "passenger woman",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 98,
+  "key": "lobi_ezalaki_mille",
+  "section": "Street conversations",
+  "text": "Lobi ezalaki mille!",
+  "english": "Yesterday it was a thousand!",
+  "who": "passenger woman",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 99,
+  "key": "essence_emati_ndeko_kota_kota",
+  "section": "Street conversations",
+  "text": "Essence emati, ndeko. Kota, kota!",
+  "english": "Fuel went up, sister. Get in, get in!",
+  "who": "driver",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 100,
+  "key": "mbongo_mbongo_bato_ya_matete_bobongisa_mbongo",
+  "section": "Street conversations",
+  "text": "Mbongo, mbongo! Bato ya Matete, bobongisa mbongo!",
+  "english": "Money, money! Matete people, get your money ready!",
+  "who": "receveur",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 101,
+  "key": "receveur_arr_t_awa_nakita_awa",
+  "section": "Street conversations",
+  "text": "Receveur, arrêt awa! Nakita awa!",
+  "english": "Conductor, stop here! I'm getting off here!",
+  "who": "passenger man",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 102,
+  "key": "malembe_malembe_chauffeur_arr_t",
+  "section": "Street conversations",
+  "text": "Malembe, malembe... Chauffeur, arrêt!",
+  "english": "Easy, easy... Driver, stop!",
+  "who": "receveur",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 103,
+  "key": "wewa_ozali_kokende_wapi",
+  "section": "Street conversations",
+  "text": "Wewa! Ozali kokende wapi?",
+  "english": "Wewa! Where are you going?",
+  "who": "rider",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 104,
+  "key": "rond_point_victoire_ezali_boni",
+  "section": "Street conversations",
+  "text": "Rond-point Victoire. Ezali boni?",
+  "english": "Rond-point Victoire. How much?",
+  "who": "customer man",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 105,
+  "key": "mille_mata_tokende",
+  "section": "Street conversations",
+  "text": "Mille. Mata, tokende!",
+  "english": "A thousand. Climb on, let's go!",
+  "who": "rider",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 106,
+  "key": "olandi_match_ya_lobi",
+  "section": "Street conversations",
+  "text": "Olandi match ya lobi?",
+  "english": "Did you follow yesterday's match?",
+  "who": "young man A",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 107,
+  "key": "ba_leopards_balongi_deux_zero_ndeko",
+  "section": "Street conversations",
+  "text": "Ba Léopards balongi! Deux zéro, ndeko!",
+  "english": "The Leopards won! Two nil, man!",
+  "who": "young man B",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 108,
+  "key": "kapiteni_abetaki_but_ya_mibale_lokola_mosali_ya_nzambe",
+  "section": "Street conversations",
+  "text": "Kapiteni abetaki but ya mibale lokola mosali ya Nzambe!",
+  "english": "The captain hit the second goal like a man of God!",
+  "who": "young man A",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 109,
+  "key": "tala_elamba_oyo_ezali_griffe_ya_solo",
+  "section": "Street conversations",
+  "text": "Tala elamba oyo! Ezali griffe ya solo.",
+  "english": "Look at this outfit! It's a real designer label.",
+  "who": "sapeur",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 110,
+  "key": "olati_costume_na_molunge_boye_okokufa",
+  "section": "Street conversations",
+  "text": "Olati costume na molunge boye? Okokufa!",
+  "english": "A suit in this heat? You'll die!",
+  "who": "friend",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 111,
+  "key": "la_sape_ezali_bomoi_ndeko_molunge_ezali_eloko_te",
+  "section": "Street conversations",
+  "text": "La sape ezali bomoi, ndeko. Molunge ezali eloko te.",
+  "english": "The sape is life, brother. The heat is nothing.",
+  "who": "sapeur",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 112,
+  "key": "mbula_ekoya_bokanga_biloko_mbangu",
+  "section": "Street conversations",
+  "text": "Mbula ekoya! Bokanga biloko, mbangu!",
+  "english": "Rain is coming! Cover the goods, quickly!",
+  "who": "vendor woman",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 113,
+  "key": "nazali_koya_pesa_ngai_plastique_wana",
+  "section": "Street conversations",
+  "text": "Nazali koya! Pesa ngai plastique wana!",
+  "english": "I'm coming! Give me that plastic!",
+  "who": "vendor man",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 114,
+  "key": "all_eh_nazali_na_nzela_nakoya_mbangu",
+  "section": "Street conversations",
+  "text": "Allô? Eh, nazali na nzela, nakoya mbangu.",
+  "english": "Hello? Eh, I'm on the way, I'm coming fast.",
+  "who": "man on phone",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 115,
+  "key": "embouteillage_ezali_makasi_lelo_boulevard_ekangami_nyonso",
+  "section": "Street conversations",
+  "text": "Embouteillage ezali makasi lelo, Boulevard ekangami nyonso!",
+  "english": "The traffic is terrible today, the whole Boulevard is blocked!",
+  "who": "man on phone",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 116,
+  "key": "patron_ba_biere_mibale_ya_malili",
+  "section": "Street conversations",
+  "text": "Patron! Ba bière mibale, ya malili!",
+  "english": "Boss! Two beers, cold ones!",
+  "who": "customer",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 117,
+  "key": "nayei_nayei_bozela_moke",
+  "section": "Street conversations",
+  "text": "Nayei, nayei! Bozela moke.",
+  "english": "Coming, coming! Wait a little.",
+  "who": "waiter",
+  "note": "calm; draft, check the words first"
+ },
+ {
+  "n": 118,
+  "key": "mama_ebina_oyo_ezali_nzembo_ya_bolingo",
+  "section": "Street conversations",
+  "text": "Mama, ebina! Oyo ezali nzembo ya bolingo!",
+  "english": "Mama, dance! This is a love song!",
+  "who": "customer",
+  "note": "happy; draft, check the words first"
+ },
+ {
+  "n": 119,
+  "key": "eh_ozali_kotambwisa_lokola_nani_tala_nzela",
+  "section": "Street conversations",
+  "text": "Eh! Ozali kotambwisa lokola nani? Tala nzela!",
+  "english": "Eh! Who taught you to drive? Watch the road!",
+  "who": "driver A",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 120,
+  "key": "yo_moko_okangi_nzela_nyonso",
+  "section": "Street conversations",
+  "text": "Yo moko! Okangi nzela nyonso!",
+  "english": "You! You blocked the whole road!",
+  "who": "driver B",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 121,
+  "key": "bino_mibale_botika_makelele_botambola",
+  "section": "Street conversations",
+  "text": "Bino mibale! Botika makelele, botambola!",
+  "english": "You two! Stop the noise, move along!",
+  "who": "policeman",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 122,
+  "key": "bana_bozonga_na_ndako_butu_ekomi",
+  "section": "Street conversations",
+  "text": "Bana! Bozonga na ndako, butu ekomi!",
+  "english": "Children! Come back home, it's getting dark!",
+  "who": "mother",
+  "note": "angry; draft, check the words first"
+ },
+ {
+  "n": 123,
+  "key": "mama_miniti_moko_tozali_kosakana",
+  "section": "Street conversations",
+  "text": "Mama, miniti moko! Tozali kosakana!",
+  "english": "Mama, one minute! We're playing!",
+  "who": "child",
+  "note": "happy; draft, check the words first"
+ }
+]
