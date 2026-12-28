@@ -7,7 +7,7 @@
   "Taxi":      {"gender": "male",   "age": "50",       "who": "tired old taxi driver, hoarse voice",                 "ref": "025_taxi_driver_old"},
   "Vendor":    {"gender": "female", "age": "50",       "who": "market mama: loud, funny, stubborn",                  "ref": "043_fruit_seller_grandma"},
   "Customer":  {"gender": "female", "age": "35",       "who": "sharp customer who loves to bargain",                 "ref": "002_market_customer"},
-  "Chargeur":  {"gender": "male",   "age": "18",       "who": "taxi-bus caller, shouts all day",                     "ref": "033_chargeur_kid"},
+  "Chargeur":  {"gender": "male",   "age": "early 20s", "who": "energetic taxi-bus caller with a bright, slightly hoarse voice",                     "ref": "033_chargeur_kid"},
   "Passenger": {"gender": "female", "age": "30",       "who": "passenger on her way home, annoyed",                  "ref": "024_taxi_driver_woman"},
   "Youth A":   {"gender": "male",   "age": "20",       "who": "football fan, very excited",                          "ref": "001_wewa_driver"},
   "Youth B":   {"gender": "male",   "age": "22",       "who": "his calm, ironic friend",                             "ref": "076_rapper"},
