@@ -162,6 +162,7 @@ public class WorldDriveTaker : MonoBehaviour
 			yield return null;
 		}
 		if (HasArg("-handlingTest")) { yield return HandlingTest(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
+		if (HasArg("-communeShots")) { yield return CommuneShots(world, bp, folder); Finished = true; Application.Quit(); yield break; }
 		if (HasArg("-archShots")) { yield return ArchShots(world, bp, pts, folder); Finished = true; Application.Quit(); yield break; }
 		if (HasArg("-vehicleShots")) { yield return VehicleShots(world, pts, folder); Finished = true; Application.Quit(); yield break; }
 		yield return SubtitleProbe();
@@ -489,6 +490,84 @@ public class WorldDriveTaker : MonoBehaviour
 	// The limits are what is normal for the class of vehicle (dry asphalt), wide enough for old Kinshasa vehicles.
 	// V20 step 4: pictures of the buildings along the route (Gombe first), the same cameras every run, so the old wall
 	// shader and the facade shader can be compared: a street view ahead, a view up at the buildings beside, and one from above.
+	// V20 step 4: one place in several communes (near the middle of each), from above and from a roof, to compare their looks
+	IEnumerator CommuneShots(KinshasaWorld world, BenchmarkPlay bp, string folder)
+	{
+		string tag = Arg("-shotTag", "now");
+		var cam = new GameObject("Shot Camera").AddComponent<Camera>(); cam.fieldOfView = 60f; cam.nearClipPlane = 0.2f; cam.farClipPlane = 1500f;
+		cam.enabled = false;
+		var data = cam.gameObject.AddComponent<UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(); data.renderPostProcessing = true;
+		Camera main = Camera.main;
+		if (main != null) { cam.clearFlags = main.clearFlags; cam.backgroundColor = main.backgroundColor; }
+		var places = new (string name, float x, float z)[] {
+			("Kalamu", 1792, -5888), ("Bandalungwa", -2816, -5888), ("Ngaliema", -3328, -6400), ("Mont Ngafula", -4864, -16640),
+			("Limete", 5888, -5376), ("Matete", 3840, -9984), ("Masina", 7424, -7936), ("Kimbanseke", 10496, -12544) };
+		HouseKit.ViewOverride = cam;
+		for (int k = 0; k < places.Length; k++)
+		{
+			Vector3 p = new Vector3(places[k].x, 0, places[k].z);
+			bp.player.Teleport(Ground(world, p) - FloatingOrigin.WorldOffset + Vector3.up * 2f, 0f);
+			float wait = Time.realtimeSinceStartup + 50f;
+			yield return new WaitForSeconds(2f);
+			while (!world.Settled && Time.realtimeSinceStartup < wait) yield return null;
+			yield return new WaitForSeconds(4f);
+			Vector3 g = Ground(world, p) - FloatingOrigin.WorldOffset;
+			Log("commune picture " + k + ": " + places[k].name + ", look '" + CommuneLooks.StyleNameAt(new Vector2(p.x, p.z)) + "', ground " + g.y.ToString("0") + " m");
+			// street level: stand on the nearest real road (not a highway) and look along it
+			Vector3 sEye = g + Vector3.up * 1.7f, sDir = Vector3.forward;
+			WorldTile wt = world.TileAt(p);
+			if (wt != null)
+			{
+				float best = float.MaxValue; Vector3 org = new Vector3(wt.ix * wt.size, 0, wt.iz * wt.size);
+				foreach (WorldTile.Road rd in wt.roads)
+				{
+					if (rd.cls <= 1 || rd.cls >= 9 || rd.pts.Length < 2) continue;
+					for (int q = 0; q + 1 < rd.pts.Length; q++)
+					{
+						Vector3 a = org + new Vector3(rd.pts[q].x, 0, rd.pts[q].y), b2 = org + new Vector3(rd.pts[q + 1].x, 0, rd.pts[q + 1].y);
+						if ((b2 - a).magnitude < 12f) continue;
+						Vector3 mid = (a + b2) * 0.5f; float dd = Flat(mid - p).sqrMagnitude;
+						if (dd < best) { best = dd; sEye = Ground(world, mid) - FloatingOrigin.WorldOffset + Vector3.up * 1.7f - (b2 - a).normalized * 6f; sDir = (b2 - a).normalized; }
+					}
+				}
+			}
+			var views = new (string name, Vector3 eye, Vector3 look)[] {
+				("above", g + new Vector3(-60f, 70f, -60f), g + new Vector3(40f, 0f, 40f)),
+				("low", g + new Vector3(-25f, 14f, 0f), g + new Vector3(60f, 4f, 20f)),
+				("street", sEye, sEye + sDir * 60f + Vector3.up * 2.5f) };
+			foreach (var v in views)
+			{
+				cam.transform.SetPositionAndRotation(v.eye, Quaternion.LookRotation(v.look - v.eye));
+				yield return null; yield return null; yield return new WaitForEndOfFrame();   // (the house kit picks and queues its houses for this camera)
+				var rt = new RenderTexture(1920, 1080, 24); cam.targetTexture = rt; cam.Render();
+				RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
+				RenderTexture.active = null; cam.targetTexture = null;
+				File.WriteAllBytes(Path.Combine(folder, "commune_" + k + "_" + v.name + "_" + tag + ".png"), tex.EncodeToPNG()); Destroy(tex); rt.Release();
+				if (v.name == "street")
+				{
+					// what the walls in view are painted with (sampled across the picture), to check the commune's mix
+					var seen = new Dictionary<string, int>();
+					for (int sx = 1; sx < 12; sx++) for (int sy = 2; sy < 8; sy++)
+					{
+						RaycastHit hit;
+						if (!Physics.Raycast(cam.ViewportPointToRay(new Vector3(sx / 12f, sy / 10f, 0)), out hit, 400f)) continue;
+						var mc = hit.collider as MeshCollider; var mr = hit.collider.GetComponent<MeshRenderer>();
+						string nm = hit.collider.name;
+						if (mc != null && mc.sharedMesh != null && mr != null && hit.triangleIndex >= 0)
+							for (int sm = 0; sm < mc.sharedMesh.subMeshCount; sm++)
+							{
+								var d = mc.sharedMesh.GetSubMesh(sm);
+								if (hit.triangleIndex * 3 >= d.indexStart && hit.triangleIndex * 3 < d.indexStart + d.indexCount) { nm += "/" + (sm < mr.sharedMaterials.Length ? mr.sharedMaterials[sm].name : "?"); break; }
+							}
+						int nn; seen.TryGetValue(nm, out nn); seen[nm] = nn + 1;
+					}
+					var parts = new List<string>(); foreach (var kv in seen) parts.Add(kv.Key + " " + kv.Value);
+					Log("  walls seen: " + string.Join(", ", parts));
+				}
+			}
+		}
+	}
+
 	IEnumerator ArchShots(KinshasaWorld world, BenchmarkPlay bp, List<Vector3> pts, string folder)
 	{
 		string tag = Arg("-shotTag", "now");
@@ -519,16 +598,6 @@ public class WorldDriveTaker : MonoBehaviour
 				RenderTexture.active = rt; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false); tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply();
 				RenderTexture.active = null; cam.targetTexture = null;
 				string file = Path.Combine(folder, "arch_" + k + "_" + v.name + "_" + tag + ".png");
-				foreach (float fx in new[] { 0.2f, 0.5f, 0.8f })
-				{
-					RaycastHit hit;
-					if (Physics.Raycast(cam.ViewportPointToRay(new Vector3(fx, 0.55f, 0)), out hit, 600f))
-					{
-						Renderer hr = hit.collider.GetComponent<Renderer>();
-						Log("  view " + v.name + " at " + fx + ": " + hit.collider.name + " (" + hit.collider.GetType().Name + ", scene " + hit.collider.gameObject.scene.name + ", parent " + (hit.collider.transform.parent != null ? hit.collider.transform.parent.name : "-") +
-							", material " + (hr != null && hr.sharedMaterial != null ? hr.sharedMaterial.name : "-") + ") " + hit.distance.ToString("0") + " m");
-					}
-				}
 				File.WriteAllBytes(file, tex.EncodeToPNG()); Destroy(tex); rt.Release();
 				yield return null;
 			}

@@ -32,7 +32,7 @@ public class WorldMesher
 	// HouseKit fills HouseSizes (footprint of each house model: x along the model's X, y along its Z) before tiles are built;
 	// while it is null nothing changes. A building gets a house when its OpenStreetMap outline is a rectangle the model
 	// fits with at most -30 % / +45 % stretch: its position, size and direction stay the real ones.
-	public struct HousePlace { public Vector3 pos; public float yaw; public Vector3 scale; public byte type; }
+	public struct HousePlace { public Vector3 pos; public float yaw; public Vector3 scale; public byte type, look; }
 	public static Vector2[] HouseSizes;
 	public static bool[] GlassWalls;   // V20 step 4: which wall materials are glass towers (no balconies); set by KinshasaWorld
 
@@ -229,31 +229,37 @@ public class WorldMesher
 			foreach (Vector2 q in pts) { float h = t.Height(q.x, q.y, yOff); lowY = Mathf.Min(lowY, h); highY = Mathf.Max(highY, h); }
 			float baseY = lowY - 0.3f;
 			float top = highY + Mathf.Max(2.8f, b.height);
-			uint hash = (uint)(pts[0].x * 73856093) ^ (uint)(pts[0].y * 19349663);
+			// (V20 step 4: from whole decimetres; the float-to-uint cast it used overflowed past ~58 m and clamped on ARM, so most
+			// buildings of a tile had the same number: the same paint, roof and house type side by side)
+			uint hash = (uint)Mathf.RoundToInt(pts[0].x * 10f) * 73856093u ^ (uint)Mathf.RoundToInt(pts[0].y * 10f) * 19349663u;
+			hash ^= hash >> 13; hash *= 0x5bd1e995u; hash ^= hash >> 15;
+			// V20 step 4: the commune's look (wall paint, sloped roofs, house colours)
+			int wm; float gableChance; byte houseLook; Color32 shopPaint;
+			CommuneLooks.Pick(new Vector2(t.ix * t.size + pts[0].x, t.iz * t.size + pts[0].y), hash, wallMaterials, out wm, out gableChance, out houseLook, out shopPaint);
 			Part p = all;
 			HousePlace hp;
 			if (houses != null && FitHouse(b.pts.Length == 4 ? b.pts : pts, Mathf.Abs(area), b.levels, highY - 0.3f, hash, out hp))
 			{
+				hp.look = houseLook;
 				p = houses; res.housePlaces.Add(hp);
 				// the detailed house stands on its floor at the uphill level: a plinth under it down to the lowest ground
 				if (highY - lowY > 0.35f)
 				{
-					List<int> plinth = all.sub[(int)((hash >> 3) % (uint)wallMaterials)];
+					List<int> plinth = all.sub[wm];
 					Walls(all, plinth, pts, baseY, highY + 0.02f);
 					FlatRoof(all, plinth, pts, highY + 0.02f);
 				}
 			}
-			List<int> tri = p.sub[(int)(hash % (uint)wallMaterials)];
-			Walls(p, tri, pts, baseY, top);
-			// roof
-			if (n == 4 && b.levels <= 1 && Mathf.Abs(area) < 260f) GableRoof(p, tri, pts, top);
+			List<int> tri = p.sub[wm];
+			Walls(p, tri, pts, baseY, top, shopPaint, Mathf.Min(highY + 3.1f, top - 0.9f));   // (the shop front band: the ground floor at the uphill side, under a plain top)
+			// roof (how many small houses get a sloped one depends on the commune)
+			if (n == 4 && b.levels <= 1 && Mathf.Abs(area) < 260f && ((hash >> 24) & 255) / 256f < gableChance) GableRoof(p, tri, pts, top);
 			else FlatRoof(p, tri, pts, top);
 			// V20 step 4: the tall ones get balconies, a shop canopy and roof clutter (near tiles only)
 			if (lod == 0 && !TowerDress.Off && top - highY >= 15f && n >= 4)
 			{
 				if (res.dress == null) res.dress = new Part(wallMaterials + 3);
 				if (others == null) others = Outlines(t);
-				int wm = (int)(hash % (uint)wallMaterials);
 				var outline = new List<Vector3>(n); foreach (Vector2 q in pts) outline.Add(new Vector3(q.x, baseY + 0.3f, q.y));
 				Vector2[] self = pts;
 				TowerDress.BuildInto(res.dress, wm, wallMaterials, outline, highY, top, GlassWalls != null && wm < GlassWalls.Length && GlassWalls[wm],
@@ -289,8 +295,17 @@ public class WorldMesher
 		return false;
 	}
 
-	static void Walls(Part p, List<int> tri, Vector2[] pts, float baseY, float top)
+	// V20 step 4: paint (alpha 102) marks a painted shop front: the walls get a band of that colour up to bandTop (the Facade
+	// shader reads it; any other alpha is plain wall)
+	static void Walls(Part p, List<int> tri, Vector2[] pts, float baseY, float top, Color32 paint = default, float bandTop = 0f)
 	{
+		if (paint.a == 102 && bandTop > baseY + 0.5f && bandTop < top - 0.3f)
+		{
+			Walls(p, tri, pts, baseY, bandTop, paint, top + 1f);
+			Walls(p, tri, pts, bandTop, top);
+			return;
+		}
+		Color32 col = paint.a == 102 ? paint : new Color32(255, 255, 255, 255);
 		int n = pts.Length;
 		for (int i = 0; i < n; i++)
 		{
@@ -301,7 +316,7 @@ public class WorldMesher
 			int s = p.v.Count;
 			p.v.Add(new Vector3(a.x, baseY, a.y)); p.v.Add(new Vector3(c.x, baseY, c.y));
 			p.v.Add(new Vector3(a.x, top, a.y)); p.v.Add(new Vector3(c.x, top, c.y));
-			for (int k = 0; k < 4; k++) { p.n.Add(normal); p.c.Add(new Color32(255, 255, 255, 255)); }
+			for (int k = 0; k < 4; k++) { p.n.Add(normal); p.c.Add(col); }
 			tri.Add(s); tri.Add(s + 2); tri.Add(s + 1);
 			tri.Add(s + 1); tri.Add(s + 2); tri.Add(s + 3);
 		}

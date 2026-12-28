@@ -38,6 +38,9 @@ public class WorldLabels : MonoBehaviour
 			c.box = Rect.MinMaxRect(x0, z0, x1, z1);
 			communes.Add(c);
 		}
+		var shapes = new List<(string, Vector2[][], Rect)>();
+		foreach (Commune_ c in communes) shapes.Add((c.name, c.rings.ToArray(), c.box));
+		CommuneLooks.SetShapes(shapes);   // V20 step 4: the look of each commune's buildings
 		Debug.Log("TOSAKANA-WORLD labels: " + communes.Count + " communes");
 	}
 

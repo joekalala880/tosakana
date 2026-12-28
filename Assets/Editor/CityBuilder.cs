@@ -274,7 +274,7 @@ public static partial class CityBuilder
 			Building("House Cream", new Color(0.86f, 0.8f, 0.67f), windows, "plastered_wall_02", "roof_tiles_14"),
 			Building("House Sand", new Color(0.8f, 0.67f, 0.5f), windows, "painted_plaster_wall", "rusty_corrugated_iron"),
 			Building("House White", new Color(0.88f, 0.87f, 0.83f), windows, "white_plaster_rough_02", "roof_tiles_14"),
-			Building("House Terracotta", new Color(0.7f, 0.45f, 0.34f), windows, "plastered_wall_02", "rusty_corrugated_iron"),
+			Building("House Terracotta", new Color(0.68f, 0.47f, 0.38f), windows, "plastered_wall_02", "rusty_corrugated_iron"),
 			Building("House Pale Blue", new Color(0.6f, 0.7f, 0.76f), windows, "painted_plaster_wall", "roof_tiles_14"),
 			Building("House Gray", new Color(0.64f, 0.63f, 0.6f), windows, "white_plaster_rough_02", "rusty_corrugated_iron"),
 		};

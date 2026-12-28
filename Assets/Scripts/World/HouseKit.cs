@@ -20,7 +20,7 @@ public class HouseKit : MonoBehaviour
 	static readonly float[] LodDist = { 45f, 130f, 340f };   // LOD0 up to 45 m, LOD1 to 130 m, LOD2 to 340 m, then LOD3
 
 	// local: each part's place in the house (the import turns the models -90 degrees: a bare mesh would lie on its side)
-	class Kind { public Mesh[] mesh = new Mesh[4]; public Material[][] mats = new Material[4][]; public Matrix4x4[] local = new Matrix4x4[4]; public Mesh cards; public Material[] cardMats; public Matrix4x4 cardLocal = Matrix4x4.identity; }
+	class Kind { public Mesh[] mesh = new Mesh[4]; public Material[][] mats = new Material[4][]; public Material[][] tintMats = new Material[4][]; public Matrix4x4[] local = new Matrix4x4[4]; public Mesh cards; public Material[] cardMats; public Matrix4x4 cardLocal = Matrix4x4.identity; }
 	readonly List<Kind> kinds = new List<Kind>();
 
 	class Tile { public Transform t; public MeshRenderer boxes; public List<WorldMesher.HousePlace> places; public bool detailed; }
@@ -29,6 +29,15 @@ public class HouseKit : MonoBehaviour
 
 	// matrices per type and level (+ cards for the near levels), rebuilt a few times a second
 	List<Matrix4x4>[,] draw;
+	// V20 step 4: each house's commune colours (CommuneLooks), in the same order as draw: the plaster tint and the roof colour,
+	// read per instance by Tosakana/HouseTint, so all the colours of a house type and level still draw in one call
+	List<Vector4>[,] wallTint, roofTint;
+	readonly Dictionary<Material, Material> tinted = new Dictionary<Material, Material>();
+	Material tintBase;
+	readonly Matrix4x4[] chunkM = new Matrix4x4[1023];
+	readonly Vector4[] chunkT = new Vector4[1023];
+	MaterialPropertyBlock mpb;
+	static readonly int TintId = Shader.PropertyToID("_Tint");
 	float shadowFar = 245f;
 	List<Matrix4x4>[] cardDraw;
 	readonly Plane[] planes = new Plane[6];
@@ -68,6 +77,7 @@ public class HouseKit : MonoBehaviour
 			if (k.mesh[0] == null) continue;
 			for (int l = 1; l < 4; l++) if (k.mesh[l] == null) { k.mesh[l] = k.mesh[l - 1]; k.mats[l] = k.mats[l - 1]; k.local[l] = k.local[l - 1]; }
 			foreach (Material[] ms in k.mats) foreach (Material m in ms) if (m != null) m.enableInstancing = true;
+			for (int l = 0; l < 4; l++) k.tintMats[l] = Tinted(k.mats[l]);
 			if (k.cardMats != null) foreach (Material m in k.cardMats) if (m != null) m.enableInstancing = true;
 			Bounds b = HouseSpace(k.local[0], k.mesh[0].bounds);
 			sizes[i] = new Vector2(b.size.x, b.size.z);
@@ -80,12 +90,42 @@ public class HouseKit : MonoBehaviour
 		if (found == 0) return false;
 		WorldMesher.HouseSizes = sizes;
 		draw = new List<Matrix4x4>[Types.Length, 5];   // (slot 4: LOD2 houses beyond the shadow distance, drawn without shadows)
+		int looks = CommuneLooks.HouseLooks;
+		wallTint = new List<Vector4>[Types.Length, 5]; roofTint = new List<Vector4>[Types.Length, 5];
+		for (int i = 0; i < Types.Length; i++) for (int l = 0; l < 5; l++) { wallTint[i, l] = new List<Vector4>(); roofTint[i, l] = new List<Vector4>(); }
 		cardDraw = new List<Matrix4x4>[Types.Length];
 		for (int i = 0; i < Types.Length; i++) { cardDraw[i] = new List<Matrix4x4>(); for (int l = 0; l < 5; l++) draw[i, l] = new List<Matrix4x4>(); }
 		string s = "";
 		for (int i = 0; i < Types.Length; i++) s += Types[i] + " " + sizes[i].x.ToString("0.0") + " x " + sizes[i].y.ToString("0.0") + " m; ";
 		Debug.Log("TOSAKANA-HOUSES " + found + " house types: " + s);
 		return true;
+	}
+
+	// V20 step 4: for the plaster shell and the roof sheets, a Tosakana/HouseTint copy that takes each house's colour
+	// (null: the part keeps its material; all null if the tint shader is missing from the build)
+	Material[] Tinted(Material[] mats)
+	{
+		if (tintBase == null) tintBase = Resources.Load<Material>("World/HouseTint");
+		var r = new Material[mats.Length];
+		if (tintBase == null || CommuneLooks.Off) return r;
+		for (int s = 0; s < mats.Length; s++)
+		{
+			Material m = mats[s];
+			if (m == null) continue;
+			bool shell = m.name.Contains("_Shell"), roof = m.name.Contains("Roof");
+			if (!shell && !roof) continue;
+			Material v;
+			if (!tinted.TryGetValue(m, out v))
+			{
+				v = new Material(tintBase) { name = m.name + " (commune tint)", enableInstancing = true };
+				if (m.HasProperty("_BaseMap")) v.SetTexture("_BaseMap", m.GetTexture("_BaseMap"));
+				if (m.HasProperty("_BaseColor")) v.SetColor("_BaseColor", m.GetColor("_BaseColor"));
+				v.SetFloat("_Replace", roof ? 1f : 0f);
+				tinted[m] = v;
+			}
+			r[s] = v;
+		}
+		return r;
 	}
 
 	static Bounds HouseSpace(Matrix4x4 to, Bounds mb)
@@ -113,9 +153,10 @@ public class HouseKit : MonoBehaviour
 		nextRebuild = 0f;
 	}
 
+	public static Camera ViewOverride;   // (the picture tests: cull and pick detail levels for their own camera)
 	void LateUpdate()
 	{
-		Camera cam = Camera.main;
+		Camera cam = ViewOverride != null ? ViewOverride : Camera.main;
 		if (cam == null || draw == null) return;
 		Vector3 cp = cam.transform.position;
 		if (Time.unscaledTime >= nextRebuild || (cp - lastCam).sqrMagnitude > 16f) Rebuild(cam);
@@ -123,9 +164,39 @@ public class HouseKit : MonoBehaviour
 		{
 			Kind k = kinds[i];
 			if (k.mesh[0] == null) continue;
-			for (int l = 0; l < 4; l++) Draw(k.mesh[l], k.mats[l], draw[i, l], l <= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, cam);
-			Draw(k.mesh[2], k.mats[2], draw[i, 4], ShadowCastingMode.Off, cam);   // V20p: past the shadow distance their shadows were never seen
+			for (int l = 0; l < 4; l++) Draw(i, l, k.mesh[l], k.mats[l], k.tintMats[l], l, l <= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, cam);
+			Draw(i, 4, k.mesh[2], k.mats[2], k.tintMats[2], 2, ShadowCastingMode.Off, cam);   // V20p: past the shadow distance their shadows were never seen
 			if (k.cards != null) Draw(k.cards, k.cardMats, cardDraw[i], ShadowCastingMode.Off, cam);
+		}
+	}
+
+	// a house level: one instanced call per part; the painted parts (shell, roof) with each house's colour, and their
+	// shadow drawn once with the plain material (the colour does not change the shadow)
+	void Draw(int type, int slot, Mesh mesh, Material[] mats, Material[] tints, int level, ShadowCastingMode shadows, Camera cam)
+	{
+		List<Matrix4x4> all = draw[type, slot];
+		if (all.Count == 0 || mesh == null) return;
+		Bounds wb = new Bounds(cam.transform.position, Vector3.one * 2500f);
+		for (int s = 0; s < mesh.subMeshCount && s < mats.Length; s++)
+		{
+			if (mats[s] == null) continue;
+			Material t = tints != null && s < tints.Length ? tints[s] : null;
+			if (t == null)
+			{
+				Graphics.RenderMeshInstanced(new RenderParams(mats[s]) { shadowCastingMode = shadows, receiveShadows = true, layer = 0, worldBounds = wb }, mesh, s, all);
+				continue;
+			}
+			if (shadows != ShadowCastingMode.Off)
+				Graphics.RenderMeshInstanced(new RenderParams(mats[s]) { shadowCastingMode = ShadowCastingMode.ShadowsOnly, receiveShadows = false, layer = 0, worldBounds = wb }, mesh, s, all);
+			List<Vector4> colours = t.GetFloat("_Replace") > 0.5f ? roofTint[type, slot] : wallTint[type, slot];
+			if (mpb == null) mpb = new MaterialPropertyBlock();
+			for (int start = 0; start < all.Count; start += 1023)
+			{
+				int n = Mathf.Min(1023, all.Count - start);
+				all.CopyTo(start, chunkM, 0, n); colours.CopyTo(start, chunkT, 0, n);
+				mpb.Clear(); mpb.SetVectorArray(TintId, chunkT);
+				Graphics.DrawMeshInstanced(mesh, s, t, chunkM, n, mpb, ShadowCastingMode.Off, true, 0);
+			}
 		}
 	}
 
@@ -150,7 +221,7 @@ public class HouseKit : MonoBehaviour
 		Vector3 cp = cam.transform.position; lastCam = cp;
 		shadowFar = QualitySettings.shadowDistance + 25f;   // (+25 m: a tall house just past the line still throws its shadow inside it)
 		GeometryUtility.CalculateFrustumPlanes(cam, planes);
-		for (int i = 0; i < kinds.Count; i++) { cardDraw[i].Clear(); for (int l = 0; l < 5; l++) draw[i, l].Clear(); }
+		for (int i = 0; i < kinds.Count; i++) { cardDraw[i].Clear(); for (int l = 0; l < 5; l++) { draw[i, l].Clear(); wallTint[i, l].Clear(); roofTint[i, l].Clear(); } }
 		int shown = 0;
 		forgotten.Clear();
 		foreach (KeyValuePair<long, Tile> kv in tiles)
@@ -174,7 +245,11 @@ public class HouseKit : MonoBehaviour
 				int l = d < LodDist[0] ? 0 : d < LodDist[1] ? 1 : d < LodDist[2] ? 2 : 3;
 				Matrix4x4 m = Matrix4x4.TRS(p, Quaternion.Euler(0, h.yaw, 0), h.scale);
 				Kind kk = kinds[h.type];
-				draw[h.type, l == 2 && d > shadowFar ? 4 : l].Add(m * kk.local[l]);
+				int slot = l == 2 && d > shadowFar ? 4 : l;
+				Matrix4x4 w = m * kk.local[l];
+				draw[h.type, slot].Add(w);
+				int lk = Mathf.Min(h.look, CommuneLooks.HouseLooks - 1);
+				wallTint[h.type, slot].Add(CommuneLooks.HouseWall[lk]); roofTint[h.type, slot].Add(CommuneLooks.HouseRoof[lk]);
 				if (l <= 1) cardDraw[h.type].Add(m * kk.cardLocal);
 				shown++;
 			}

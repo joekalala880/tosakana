@@ -48,7 +48,8 @@ public static class WorldSetup
 		part.SetOverrideTag("RenderType", "Transparent"); part.renderQueue = 3000; part.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
 		EditorUtility.SetDirty(part);
 		System.Collections.Generic.List<Material> walls = new System.Collections.Generic.List<Material>();
-		foreach (string n in new[] { "House Cream", "House Sand", "House White", "House Pale Blue", "House Terracotta", "House Gray" })
+		foreach (string n in new[] { "House Cream", "House Sand", "House White", "House Pale Blue", "House Terracotta", "House Gray",
+			"Bright Yellow", "Bright Orange", "Bright Mint", "Bright Blue", "Bright Pink", "Bright Purple" })   // (V20 step 4: the bright ones are for the cité, see CommuneLooks)
 		{
 			Material m = Load(n);
 			if (m != null) walls.Add(m);

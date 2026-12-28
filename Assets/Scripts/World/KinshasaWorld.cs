@@ -131,6 +131,7 @@ public class KinshasaWorld : MonoBehaviour
 		WorldMesher.GlassWalls = new bool[look.walls.Length];
 		for (int i = 0; i < look.walls.Length; i++) WorldMesher.GlassWalls[i] = look.walls[i] != null && look.walls[i].name.Contains("Glass Blue");
 		gameObject.AddComponent<WorldLabels>().Load(dir);   // street and commune names
+		CommuneLooks.Setup(look.walls);   // V20 step 4: wall paints, roofs and house colours per commune
 		root = new GameObject("Kinshasa Tiles").transform;
 		root.SetParent(transform, false);
 		Debug.Log("TOSAKANA-WORLD " + region + ": " + tiles.Count + " tiles of " + tileSize + " m, ground offset " + yOffset.ToString("0.0") + " m");

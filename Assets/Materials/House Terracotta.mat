@@ -43,7 +43,7 @@ Material:
     - _WallScale: 0.33333334
     m_Colors:
     - _FrameColor: {r: 0.93, g: 0.92, b: 0.88, a: 1}
-    - _Color: {r: 0.74, g: 0.46, b: 0.34, a: 1}
+    - _Color: {r: 0.68, g: 0.47, b: 0.38, a: 1}
     - _RoofColor: {r: 0.85, g: 0.8, b: 0.75, a: 1}
     - _Tile: {r: 0.2857143, g: 0.3030303, b: 0, a: 0}
   m_BuildTextureStacks: []

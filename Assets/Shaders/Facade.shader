@@ -65,13 +65,14 @@ Shader "Tosakana/Facade"
 			float _TosakanaWet;      // Weather: 0 dry, 1 soaked
 			float _TosakanaGround;   // the street level near the camera (m); 0 if not set
 
-			struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; };
+			struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float4 color : COLOR; };
 			struct Varyings
 			{
 				float4 positionCS : SV_POSITION;
 				float3 positionWS : TEXCOORD0;
 				float3 normalWS : TEXCOORD1;
 				float fogFactor : TEXCOORD2;
+				float4 paint : TEXCOORD3;   // V20 step 4: a painted shop front (alpha 0.4) from the streamed world's mesher
 			};
 
 			Varyings vert(Attributes input)
@@ -82,6 +83,7 @@ Shader "Tosakana/Facade"
 				o.positionWS = p.positionWS;
 				o.normalWS = TransformObjectToWorldNormal(input.normalOS);
 				o.fogFactor = ComputeFogFactor(p.positionCS.z);
+				o.paint = input.color;
 				return o;
 			}
 
@@ -180,6 +182,9 @@ Shader "Tosakana/Facade"
 				half grain = dot(plaster, half3(0.3, 0.59, 0.11));
 				float fade = 0.88 + 0.12 * floorR;                         // repainted floors don't match
 				half3 wallColor = _Color.rgb * lerp(1.0, grain / 0.55, 0.75) * fade;
+				// V20 step 4: painted shop front band (any other vertex colour, or none, is plain wall); the paint is old and patchy
+				float shop = step(abs(i.paint.a - 0.4), 0.06);
+				wallColor = lerp(wallColor, i.paint.rgb * lerp(1.0, grain / 0.55, 0.5) * (0.85 + 0.3 * noise1(float2(u * 0.9, v * 1.7))), shop);
 				if (style == 2)   // concrete fins between bays, and the balcony band along each floor (light painted concrete)
 				{
 					float fin = 1 - box(c, float2(0.05, -1), float2(0.95, 2), 0.004);
