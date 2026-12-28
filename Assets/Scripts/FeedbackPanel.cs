@@ -172,14 +172,14 @@ public class FeedbackPanel : MonoBehaviour
 		panel.SetActive(false);
 	}
 
-	static Image Box(Transform parent, string name, Vector2 at, Vector2 size, Color color)
+	internal static Image Box(Transform parent, string name, Vector2 at, Vector2 size, Color color)
 	{
 		RectTransform rt = (RectTransform)new GameObject(name, typeof(RectTransform), typeof(Image)).transform;
 		rt.SetParent(parent, false); rt.anchoredPosition = at; rt.sizeDelta = size;
 		Image im = rt.GetComponent<Image>(); im.color = color; return im;
 	}
 
-	static Text Label(Transform parent, string text, Vector2 at, Vector2 size, int font, Color color)
+	internal static Text Label(Transform parent, string text, Vector2 at, Vector2 size, int font, Color color)
 	{
 		RectTransform rt = (RectTransform)new GameObject("Text", typeof(RectTransform), typeof(Text)).transform;
 		rt.SetParent(parent, false); rt.anchoredPosition = at; rt.sizeDelta = size;
@@ -189,7 +189,7 @@ public class FeedbackPanel : MonoBehaviour
 		return t;
 	}
 
-	static Image Press(Transform parent, string text, Vector2 at, Vector2 size, UnityEngine.Events.UnityAction action)
+	internal static Image Press(Transform parent, string text, Vector2 at, Vector2 size, UnityEngine.Events.UnityAction action)
 	{
 		Image im = Box(parent, "Button " + text, at, size, new Color(1, 1, 1, 0.16f));
 		im.gameObject.AddComponent<Button>().onClick.AddListener(action);

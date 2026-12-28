@@ -28,6 +28,22 @@ numpy (BSD), pyosmium (BSD-2), tifffile (BSD-3), imagecodecs (BSD-3), pyproj (MI
 |---|---|---|---|
 | MetaHuman Hoodie, Jeans, Casual Sneakers (Joel) and Techwear Outfit (Nzola), by Epic Games, free: `oa_hoodie.mhpkg` 288 MB, `oa_jeans.mhpkg` 275 MB, `oa_casualsneakers.mhpkg` 241 MB, `oa_techwearoutfit.mhpkg` 402 MB | Fab (fab.com); added to the user's library on 2026-12-01 | Fab Standard License (EULA of Oct 1, 2024): commercial use, any engine (not limited to Unreal), no credit required | No resale or redistribution of the raw assets; players must not be able to extract them. Files kept out of git (`~/Downloads`, then `Assets/ThirdParty`) |
 
+## Animations, vehicles, houses and textures
+All in the V20 build. The Fab files stay out of git (`Assets/ThirdParty`); the licence allows them inside a game, not as separate files.
+
+| Item | Source | License | Notes |
+|---|---|---|---|
+| Universal Animation Library 1 and 2, Standard (walking, running, fighting) | Quaternius | CC0 1.0 (`License.txt` in the pack) | credit not required, given anyway |
+| Vehicle Variety Pack (taxi, pickup, SUV and truck bodies) | Switchboard Studios, on Fab | Fab Standard License | **To check before release:** the order in the Fab library, and the licence tier it was taken under |
+| Naija Surulere Free Pack (commune houses) | Melange Studio, on Fab | Fab Standard License | same check; graffiti removed |
+| 12 textures and one sky | Poly Haven | CC0 | `Assets/Textures/PolyHaven/README.txt` |
+| Buses, minibus and wewa bodies, tower details | our own | ours | |
+
+**Read on 28 Dec 2026 (Fab's own summary page, fab.com/eula, which says it is not the binding text):** assets may be shipped inside a commercial project, use is not limited to Unreal Engine, the Personal and Professional tiers give the same rights, and no credit is required. They may not be passed on as separate files. The revenue limit of the Personal tier is not on that page.
+**Still open:** the MetaHuman license page (metahuman.com/en-US/license) sends visitors to an Epic sign-in, so it was not read that day. Joel should open it and check: use in a Unity game, the revenue limit, and any required notice.
+
+The game shows these credits under Esc > Credits (`Assets/Scripts/CreditsPanel.cs`). Add new outside assets in both places.
+
 ## Placeholder advertising
 | Item | Source | License | Notes |
 |---|---|---|---|
