@@ -1,6 +1,7 @@
 """TOSAKANA voices with Google Gemini 3.8 Flash TTS (lists Lingala; made once, offline: the game never goes online for speech).
 
   python3 gemini_voices.py samples <out folder> [sample_conversations.json | story_scenes.json]     one designed voice per character, one .m4a per conversation
+  python3 gemini_voices.py scenes  <out folder> [the same]     the same with a whole exchange per request: about a third of the requests
   python3 gemini_voices.py cost                     what the samples and the whole game would cost
 The key is read from the Mac's Keychain (service "tosakana-gemini") or $GEMINI_API_KEY. It is never printed or written to a file.
 Only the standard library is used. voices.json keeps the id of each designed voice, so a character sounds the same for ever.
@@ -101,6 +102,48 @@ def say(text, style, vid):
     return even(pcm(b))
 
 
+def parts(lines):
+    """cut a conversation where a third person would come in: one request can hold two speakers"""
+    out = [[]]
+    for l in lines:
+        if len({x[0] for x in out[-1]} | {l[0]}) > 2: out.append([])
+        out[-1].append(l)
+    return out
+
+
+def talk(lines, cast):
+    """one request for a whole exchange: sounds more like people answering each other, and uses the free daily limit well"""
+    who = list(dict.fromkeys(l[0] for l in lines)); turns = []
+    if len(who) == 1 and len(lines) == 1: return say(lines[0][2], lines[0][1], voice(who[0], cast[who[0]]))
+    for w, style, text, en in lines:
+        for a, b in TAGS.items(): text = text.replace(a, b)
+        turns.append({"type": "text", "text": text, "annotations": [{"type": "speech_metadata", "speaker": w, "style": style + "; natural street conversation in Kinshasa"}]})
+    sp = {"speakers": [{"speaker": w, "voice": voice(w, cast[w])} for w in who]} if len(who) == 2 else [{"voice": voice(who[0], cast[who[0]])}]
+    if len(who) == 1:
+        for t in turns: del t["annotations"][0]["speaker"]
+    r = call("/interactions", {"model": MODEL, "input": [{"type": "user_input", "content": turns}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": sp}})
+    b = find_audio(r)
+    if not b: raise RuntimeError("no audio in the answer: " + json.dumps(r)[:400])
+    return even(pcm(b))
+
+
+def scenes(out, script="sample_conversations.json"):
+    """like samples, but a whole exchange per request (for listening; the game itself needs one file per line)"""
+    d = json.load(open(os.path.join(HERE, script), encoding="utf-8")); os.makedirs(out + "/lines", exist_ok=True)
+    for c in d["conversations"]:
+        m = f"{out}/{c['id']}.m4a"
+        if os.path.exists(m): continue
+        track = array.array("h")
+        for i, ls in enumerate(parts(c["lines"])):
+            p = f"{out}/lines/{c['id']}__part{i + 1}.wav"
+            if os.path.exists(p):
+                with wave.open(p) as w: a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
+            else: a = talk(ls, d["cast"]); save(p, a)
+            track.extend(a); track.extend(array.array("h", bytes(int(RATE * 0.28) * 2)))
+        w = m[:-4] + ".wav"; save(w, track); subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", w, m], check=True); os.remove(w)
+        print(f"{c['id']}: {len(track) / RATE:.1f} s", flush=True)
+
+
 def samples(out, script="sample_conversations.json"):
     d = json.load(open(os.path.join(HERE, script), encoding="utf-8")); os.makedirs(out + "/lines", exist_ok=True); total = 0.0
     for c in d["conversations"]:
@@ -125,4 +168,5 @@ def cost():
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
+    elif sys.argv[1:2] == ["scenes"]: scenes(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     else: cost()
