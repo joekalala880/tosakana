@@ -12,6 +12,33 @@ This is research, not legal advice. Before release, a lawyer should read section
 
 ---
 
+## 0. Update, 27 Dec 2026: a usable commercial option appeared
+
+**Recommended to test first: Google Gemini 3.8 Flash TTS.** Read on Google's own pages on 27 Dec 2026 (aistudio.google.com/docs: speech-generation, voice-design, pricing, terms):
+
+| | Gemini 3.8 Flash TTS | ElevenLabs (Eleven v3) |
+|---|---|---|
+| Lingala | in the supported-languages table | in the v3 list (`ln`); **not** in the newer v4 list |
+| Status | generally available (not a preview) | "previous generation", still offered |
+| Distinct voices | 30 ready voices, a bigger library, and **new voices designed from a text description** (up to 200 kept per project) | designed voices and a voice library (a library voice can be withdrawn by its owner) |
+| Emotion | a style per line ("angry, out of breath") and tags such as `<laugh>`, `<sigh>` | audio tags |
+| Who owns the audio | "Google won't claim ownership over that content" | "you retain all rights in and to your Output"; paid plans only, and it stays usable after cancelling |
+| Price | free tier; paid about $0.0135 per minute until 31 Dec 2026, about $0.027 from 1 Jan 2027 | Starter $6 a month (30,000 credits), Creator $22 (121,000) |
+| 3,500 lines (233 min) | **about $3 to $6, once** | about one to two months of Creator (estimate: credits per character not confirmed) |
+
+**Still open:**
+- **The accent.** "Supports Lingala" does not mean "sounds Kinois". Only Joel and other Kinois can judge that, on the sample conversations.
+- **Free tier.** Google may use what is sent to improve its products, and its terms neither forbid nor clearly grant commercial use of free output. So: samples on the free tier, **game lines on the paid tier** (a few dollars, only with Joel's OK).
+- **Age rule.** Google's terms forbid using the API in apps for under-18s. The game never calls the API (only finished audio files ship), but this should be in the legal check before release.
+- **No competing models.** The audio may not be used to train another voice model.
+- The price rows came from a page summary; check the live page before paying.
+
+**Also confirmed:** the OmniVoice base weights are now stated as CC-BY-NC, so neither OmniVoice nor OmniVoice-Lingala can be used in the game. `aguashah/lingala-tts` is CC-BY-SA with one Bible-reading voice: not a fit.
+
+Tool: `tools/voice/gemini_voices.py` (one designed voice per character, sample conversations, cost). The key stays in the Mac's Keychain.
+
+---
+
 ## 1. The six options at a glance
 
 | | F5-TTS-OpenBible-Lingala | VITS-OpenBible-Lingala | Simba-TTS-lin | ElevenLabs | Giggy | Notevibes |

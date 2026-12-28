@@ -1,0 +1,124 @@
+"""TOSAKANA voices with Google Gemini 3.8 Flash TTS (lists Lingala; made once, offline: the game never goes online for speech).
+
+  python3 gemini_voices.py samples <out folder>     designs one voice per character and makes the sample conversations
+  python3 gemini_voices.py cost                     what the samples and the whole game would cost
+The key is read from the Mac's Keychain (service "tosakana-gemini") or $GEMINI_API_KEY. It is never printed or written to a file.
+Only the standard library is used. voices.json keeps the id of each designed voice, so a character sounds the same for ever.
+"""
+import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request, wave, array
+
+API = "https://generativelanguage.googleapis.com/v1beta"
+MODEL = "gemini-3.8-flash-tts"
+HERE = os.path.dirname(os.path.abspath(__file__))
+STORE = os.path.expanduser("~/Tosakana_Data/voice_gemini"); IDS = STORE + "/voices.json"
+TAGS = {"[laughter]": "<laugh>", "[sigh]": "<sigh>"}
+RATE = 24000
+
+
+def key():
+    k = os.environ.get("GEMINI_API_KEY")
+    if not k:
+        r = subprocess.run(["security", "find-generic-password", "-s", "tosakana-gemini", "-w"], capture_output=True, text=True)
+        k = r.stdout.strip()
+    if not k: sys.exit("No key yet. In Terminal:  security add-generic-password -U -a tosakana -s tosakana-gemini -w   (then paste the key; it stays hidden)")
+    return k
+
+
+def call(path, body, tries=6):
+    req = urllib.request.Request(API + path, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key()})
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r: return json.load(r)
+        except urllib.error.HTTPError as e:
+            msg = e.read().decode(errors="replace")[:500]
+            if e.code in (429, 500, 503) and n < tries - 1:
+                wait = re.search(r"retry in ([\d.]+)s", msg); s = min(65, float(wait.group(1)) + 1 if wait else 5 * 2 ** n)
+                print(f"  busy ({e.code}), waiting {s:.0f} s", flush=True); time.sleep(s); continue
+            raise RuntimeError(f"Gemini said {e.code}: {msg}")
+
+
+def find_audio(o):
+    """the base64 audio, wherever it sits in the answer"""
+    if isinstance(o, dict):
+        if isinstance(o.get("data"), str) and len(o["data"]) > 1000: return o["data"]
+        o = list(o.values())
+    if isinstance(o, list):
+        for x in o:
+            a = find_audio(x)
+            if a: return a
+    return None
+
+
+def pcm(b64):
+    raw = base64.b64decode(b64)
+    if raw[:4] == b"RIFF":
+        import io
+        with wave.open(io.BytesIO(raw)) as w: raw = w.readframes(w.getnframes())
+    a = array.array("h"); a.frombytes(raw[:len(raw) // 2 * 2]); return a
+
+
+def even(a, target=0.09):
+    """the same loudness for every voice, no clipping"""
+    if not a: return a
+    rms = (sum(x * x for x in a) / len(a)) ** 0.5 / 32768 or 1e-6; g = target / rms
+    return array.array("h", (max(-31800, min(31800, int(x * g))) for x in a))
+
+
+def save(path, a):
+    with wave.open(path, "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(a.tobytes())
+
+
+def voice(name, who):
+    os.makedirs(STORE, exist_ok=True); ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
+    if name in ids: return ids[name]
+    desc = (f"{who['gender']} voice, {who['age']} years old: {who['who']}. Born and raised in Kinshasa, Congo. Speaks everyday Kinshasa Lingala "
+            "mixed with French, with a natural Congolese (Kinois) accent, never a European French or American accent. Sounds like a real person in the street, not an announcer.")
+    err = None
+    for code in ("ln-CD", "ln", "fr-CD", None):      # (the page does not state Lingala's code)
+        v = {"model": MODEL, "type": "prompted", "display_name": "TOSAKANA " + name, "gender": who["gender"], "prompted": {"input": desc}}
+        if code: v["language_code"] = code
+        try: r = call("/voices", {"store": True, "voice": v})
+        except RuntimeError as e:
+            err = e
+            if " 400" in str(e): continue
+            raise
+        vid = r.get("id") or r.get("voice", {}).get("id")
+        ids[name] = vid; json.dump(ids, open(IDS, "w"), indent=1); print(f"designed {name}: {vid} (language {code})", flush=True); return vid
+    raise err
+
+
+def say(text, style, vid):
+    for a, b in TAGS.items(): text = text.replace(a, b)
+    r = call("/interactions", {"model": MODEL, "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
+             "annotations": [{"type": "speech_metadata", "style": style + "; natural street conversation in Kinshasa"}]}]}],
+             "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
+    b = find_audio(r)
+    if not b: raise RuntimeError("no audio in the answer: " + json.dumps(r)[:400])
+    return even(pcm(b))
+
+
+def samples(out):
+    d = json.load(open(HERE + "/sample_conversations.json", encoding="utf-8")); os.makedirs(out + "/lines", exist_ok=True); total = 0.0
+    for c in d["conversations"]:
+        track = array.array("h")
+        for i, (who, style, text, en) in enumerate(c["lines"]):
+            p = f"{out}/lines/{c['id']}__{i + 1}_{who.replace(' ', '_')}.wav"
+            if os.path.exists(p):                        # (already made: a stopped run goes on where it was, and nothing is paid twice)
+                with wave.open(p) as w: a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
+            else: a = say(text, style, voice(who, d["cast"][who])); save(p, a)
+            track.extend(a); track.extend(array.array("h", bytes(int(RATE * 0.28) * 2))); total += len(a) / RATE
+        w = f"{out}/{c['id']}.wav"; save(w, track)
+        subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", w, w[:-4] + ".m4a"], check=True); os.remove(w)
+        print(f"{c['id']}: {len(track) / RATE:.1f} s", flush=True)
+    print(f"done: {total:.0f} s of speech; at the paid price of 2027 that is ${total * 25 * 18 / 1e6:.3f}")
+
+
+def cost():
+    for name, lines in (("7 sample conversations", 33), ("3,500 lines (the V20 plan)", 3500), ("10,000 lines", 10000)):
+        s = lines * 4.0
+        print(f"{name}: {s / 60:.0f} min of speech, ${s * 25 * 9 / 1e6:.2f} until 31 Dec 2026, ${s * 25 * 18 / 1e6:.2f} from 1 Jan 2027, {s * 32000 / 8 / 1e6:.0f} MB in the game at 32 kbit/s")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]))
+    else: cost()

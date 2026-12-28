@@ -1,0 +1,58 @@
+{
+ "note": "Listening test for the AI voices: seven short street conversations, Lingala mixed with French as spoken in Kinshasa. Written by Claude, DRAFT until Joel / a Kinois corrects them. style = how it is said; ref = the evaluation voice used by the local test.",
+ "cast": {
+  "Joel":      {"gender": "male",   "age": "late 20s", "who": "the hero: warm, confident, a bit teasing",            "ref": "078_sapeur"},
+  "Nzola":     {"gender": "female", "age": "mid 20s",  "who": "lively, quick, laughs easily",                        "ref": "007_young_woman_friend"},
+  "Police":    {"gender": "male",   "age": "45",       "who": "traffic police officer: deep, slow, full of authority", "ref": "005_police_officer"},
+  "Taxi":      {"gender": "male",   "age": "50",       "who": "tired old taxi driver, hoarse voice",                 "ref": "025_taxi_driver_old"},
+  "Vendor":    {"gender": "female", "age": "50",       "who": "market mama: loud, funny, stubborn",                  "ref": "043_fruit_seller_grandma"},
+  "Customer":  {"gender": "female", "age": "35",       "who": "sharp customer who loves to bargain",                 "ref": "002_market_customer"},
+  "Chargeur":  {"gender": "male",   "age": "18",       "who": "taxi-bus caller, shouts all day",                     "ref": "033_chargeur_kid"},
+  "Passenger": {"gender": "female", "age": "30",       "who": "passenger on her way home, annoyed",                  "ref": "024_taxi_driver_woman"},
+  "Youth A":   {"gender": "male",   "age": "20",       "who": "football fan, very excited",                          "ref": "001_wewa_driver"},
+  "Youth B":   {"gender": "male",   "age": "22",       "who": "his calm, ironic friend",                             "ref": "076_rapper"},
+  "Woman":     {"gender": "female", "age": "28",       "who": "just had her phone stolen: panicked",                 "ref": "081_girlfriend_arguing"}
+ },
+ "conversations": [
+  {"id": "1_joel_and_nzola", "title": "Joel and Nzola meet again", "lines": [
+   ["Nzola", "surprised, delighted", "Eh, Joel! Okomi na Kin tango nini? Oyebisaki ngai te!", "Hey, Joel! When did you get to Kin? You didn't tell me!"],
+   ["Joel", "laughing, warm", "[laughter] Ya solo, pardon! Nakomaki lobi na butu. Ozali bien?", "True, sorry! I arrived last night. Are you well?"],
+   ["Nzola", "teasing", "Nazali bien. Kasi yo, okondi makasi! Bazalaki koleisa yo te?", "I'm fine. But you, you've got so thin! Weren't they feeding you?"],
+   ["Joel", "playful", "Tika wana! Tokende kolia pondu, nazali na nzala ya mabe.", "Stop that! Let's go eat pondu, I'm terribly hungry."],
+   ["Nzola", "laughing", "D'accord, tokende! Mais yo nde okofuta. [laughter]", "OK, let's go! But you're the one paying."]]},
+  {"id": "2_police_and_taxi", "title": "A traffic stop", "lines": [
+   ["Police", "firm, slow", "Chauffeur, telema wana! Pesa ngai permis na assurance.", "Driver, stop there! Give me your licence and insurance."],
+   ["Taxi", "polite, nervous", "Bonjour, chef. Nyonso ezali awa, tala.", "Good morning, chief. It's all here, look."],
+   ["Police", "suspicious", "Assurance oyo esili kala! Ezali likambo monene, papa.", "This insurance ran out long ago! That's a big problem, papa."],
+   ["Taxi", "begging, tired", "Ah, chef, yokela ngai mawa! Banda na tongo nazwi ata client moko te.", "Ah, chief, have pity on me! Since morning I haven't had a single customer."],
+   ["Police", "sighs, gives in", "[sigh] Bon... Bongisa yango lobi. Kende, kanga nzela te!", "Fine... Sort it out tomorrow. Go, don't block the road!"]]},
+  {"id": "3_market", "title": "Bargaining at Zando", "lines": [
+   ["Vendor", "calling out, cheerful", "Mama, yaka! Ba tomates ya sika, tala! Ntalo ya malamu!", "Mama, come! Fresh tomatoes, look! Good price!"],
+   ["Customer", "calm", "Ezali boni?", "How much is it?"],
+   ["Vendor", "confident", "Mille cinq cents kaka.", "Only fifteen hundred."],
+   ["Customer", "outraged", "Eh! Ezali ntalo makasi. Nakopesa yo mille.", "Eh! That's expensive. I'll give you a thousand."],
+   ["Vendor", "dramatic, funny", "Mama, olingi koboma ngai? Mille deux cents, dernier prix!", "Mama, do you want to kill me? Twelve hundred, final price!"],
+   ["Customer", "amused", "[laughter] Pesa, pesa. Yo oyebi koteka!", "Give, give. You know how to sell!"]]},
+  {"id": "4_taxi_stop", "title": "Taxi to Victoire", "lines": [
+   ["Chargeur", "shouting to the street", "Victoire, Victoire, Victoire! Esika moko etikali, kota noki!", "Victoire! One seat left, get in quick!"],
+   ["Passenger", "calm", "Boni tii na Victoire?", "How much to Victoire?"],
+   ["Chargeur", "quick", "Mille cinq cents, mama.", "Fifteen hundred, mama."],
+   ["Passenger", "annoyed", "Mille cinq cents? Lobi ezalaki mille!", "Fifteen hundred? Yesterday it was a thousand!"],
+   ["Taxi", "tired, hoarse", "Essence emati, ndeko. Kota, tokende.", "Fuel went up, sister. Get in, let's go."]]},
+  {"id": "5_football", "title": "After the Leopards' match", "lines": [
+   ["Youth A", "very excited", "Otali match ya lobi? Ba Léopards babeti bango deux zéro!", "Did you see yesterday's match? The Leopards beat them two nil!"],
+   ["Youth B", "dry, ironic", "Natali. Kasi gardien na bango azalaki kolala.", "I saw it. But their goalkeeper was asleep."],
+   ["Youth A", "protesting, laughing", "Tika zuwa! But ya mibale ezalaki kitoko mingi! [laughter]", "Stop being jealous! The second goal was beautiful!"],
+   ["Youth B", "gives in, smiling", "Ya solo, but wana ezalaki ya makasi.", "True, that goal was a strong one."]]},
+  {"id": "6_traffic_jam", "title": "Embouteillage: two drivers", "lines": [
+   ["Taxi", "angry", "Eh! Longola motuka na yo wana! Okangi nzela!", "Hey! Move your car! You're blocking the road!"],
+   ["Joel", "irritated", "Nakende wapi? Otali te? Embouteillage ezali bipai nyonso!", "Go where? Can't you see? There's traffic everywhere!"],
+   ["Taxi", "furious", "Ozali liboma? Nazali pressé, bato bazali kozela ngai!", "Are you crazy? I'm in a hurry, people are waiting for me!"],
+   ["Joel", "calming down, joking", "Malembe, papa. Biso nyonso tozali pressé.", "Easy, papa. We're all in a hurry."]]},
+  {"id": "7_thief", "title": "A phone thief", "lines": [
+   ["Woman", "screaming, panicked", "Moyibi! Moyibi! Akimi na téléphone na ngai!", "Thief! Thief! He's run off with my phone!"],
+   ["Police", "urgent, loud", "Akei na wapi, mama?", "Which way did he go, mama?"],
+   ["Woman", "out of breath, crying", "Na avenue wana! Noki, noki! Bokanga ye!", "Down that street! Quick, quick! Catch him!"],
+   ["Police", "shouting", "Yo wana, telema! Polisi! Telema!", "You there, stop! Police! Stop!"]]}
+ ]
+}
