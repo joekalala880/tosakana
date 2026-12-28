@@ -310,6 +310,34 @@ public class MetaHumanCast : MonoBehaviour
 		foreach (Renderer r in i.simple) if (r != null) r.enabled = !hide;
 	}
 
+	// V20: soft light on people. Dark skin and dark clothes got so little sky light that anybody with the sun behind them was a
+	// black shape (measured: faces 0-2 of 255). People get the sky's light a few times stronger than the walls do, by day and
+	// by night; the sun and the shadows stay as they are.
+	public static float PeopleFill = 3.5f;
+	MaterialPropertyBlock fill;
+	readonly SphericalHarmonicsL2[] fillSH = new SphericalHarmonicsL2[1];
+	Color fillFrom = Color.clear; GameObject fillPlayer;
+	void SoftLight()
+	{
+		Color sky = RenderSettings.ambientSkyColor.linear, side = RenderSettings.ambientEquatorColor.linear, ground = RenderSettings.ambientGroundColor.linear;
+		GameObject you = player != null ? player.go : null;
+		if (you == fillPlayer && Mathf.Abs(side.r - fillFrom.r) + Mathf.Abs(side.b - fillFrom.b) < 0.004f) return;
+		fillFrom = side; fillPlayer = you;
+		SphericalHarmonicsL2 sh = new SphericalHarmonicsL2();
+		sh.AddAmbientLight((side * 0.5f + sky * 0.25f + ground * 0.25f) * PeopleFill);
+		sh.AddDirectionalLight(Vector3.up, (sky - ground) * PeopleFill, 0.4f);
+		fillSH[0] = sh;
+		if (fill == null) fill = new MaterialPropertyBlock();
+		fill.CopySHCoefficientArraysFrom(fillSH);
+		foreach (Slot s in slots) Fill(s.go);
+		Fill(you);
+	}
+	void Fill(GameObject g)
+	{
+		if (g == null) return;
+		foreach (Renderer r in g.GetComponentsInChildren<Renderer>(true)) { r.lightProbeUsage = LightProbeUsage.CustomProvided; r.SetPropertyBlock(fill); }
+	}
+
 	// ---------- every frame: who wears a MetaHuman, and follow them ----------
 	void LateUpdate()
 	{
@@ -329,6 +357,7 @@ public class MetaHumanCast : MonoBehaviour
 			Hide(playerInfo, true);
 		}
 		FollowPlayer(eye);
+		SoftLight();
 
 		if (Time.time >= nextAssign) { nextAssign = Time.time + 0.2f; Assign(eye); }
 		int active = 0;

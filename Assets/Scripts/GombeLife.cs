@@ -1215,6 +1215,7 @@ public class GombeLife : MonoBehaviour
 
 	// ---------- For the story ----------
 	// People who come to fight you (Bozi's boys): they wear red bandanas
+	static readonly Color[] BoysShirts = { new Color(0.45f, 0.08f, 0.07f), new Color(0.12f, 0.12f, 0.13f), new Color(0.3f, 0.32f, 0.16f), new Color(0.1f, 0.16f, 0.38f) };   // (so you can tell them, and yourself, apart)
 	public List<Transform> SpawnEnemies(Vector3 at, int n)
 	{
 		List<Transform> list = new List<Transform>();
@@ -1230,9 +1231,9 @@ public class GombeLife : MonoBehaviour
 			foreach (Renderer r in m.t.GetComponentsInChildren<Renderer>(true))
 			{
 				if (r.name == "Bandana") r.gameObject.SetActive(true);
-				if (r.name == "Shirt") { r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", new Color(0.12f, 0.12f, 0.12f)); r.SetPropertyBlock(mpb); }
+				if (r.name == "Shirt") { r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", BoysShirts[i % BoysShirts.Length]); r.SetPropertyBlock(mpb); }
 			}
-			CrowdBaker.BakePerson(m.t.gameObject);   // again: the bandana and the black shirt
+			CrowdBaker.BakePerson(m.t.gameObject);   // again: the bandana and the shirt
 			m.t.name = "Bozi's Boy";
 			people.Add(m);
 			list.Add(m.t);
