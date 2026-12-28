@@ -29,6 +29,7 @@ This is research, not legal advice. Before release, a lawyer should read section
 **Still open:**
 - **The accent.** "Supports Lingala" does not mean "sounds Kinois". Only Joel and other Kinois can judge that, on the sample conversations.
 - **Free tier.** Google may use what is sent to improve its products, and its terms neither forbid nor clearly grant commercial use of free output. So: samples on the free tier, **game lines on the paid tier** (a few dollars, only with Joel's OK).
+- **Terms read again on 27 Dec 2026 (still not legal advice).** The ownership text is the same for the free and the paid tier. Nothing found forbids shipping the audio in a game that is sold, and no sentence clearly grants it either. On the free tier people at Google may review what is sent. The free daily limit for this model is shown only inside AI Studio, and no page gives Lingala's language code.
 - **Age rule.** Google's terms forbid using the API in apps for under-18s. The game never calls the API (only finished audio files ship), but this should be in the legal check before release.
 - **No competing models.** The audio may not be used to train another voice model.
 - The price rows came from a page summary; check the live page before paying.

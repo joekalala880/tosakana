@@ -1,11 +1,11 @@
 """TOSAKANA voices with Google Gemini 3.8 Flash TTS (lists Lingala; made once, offline: the game never goes online for speech).
 
-  python3 gemini_voices.py samples <out folder>     designs one voice per character and makes the sample conversations
+  python3 gemini_voices.py samples <out folder> [sample_conversations.json | story_scenes.json]     one designed voice per character, one .m4a per conversation
   python3 gemini_voices.py cost                     what the samples and the whole game would cost
 The key is read from the Mac's Keychain (service "tosakana-gemini") or $GEMINI_API_KEY. It is never printed or written to a file.
 Only the standard library is used. voices.json keeps the id of each designed voice, so a character sounds the same for ever.
 """
-import base64, json, os, re, subprocess, sys, time, urllib.error, urllib.request, wave, array
+import base64, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.request, wave, array
 
 API = "https://generativelanguage.googleapis.com/v1beta"
 MODEL = "gemini-3.8-flash-tts"
@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.expanduser("~/Tosakana_Data/voice_gemini"); IDS = STORE + "/voices.json"
 TAGS = {"[laughter]": "<laugh>", "[sigh]": "<sigh>"}
 RATE = 24000
+CERTS = ssl.create_default_context(cafile="/etc/ssl/cert.pem" if os.path.exists("/etc/ssl/cert.pem") else None)   # (python.org's Python does not find the Mac's certificates by itself)
 
 
 def key():
@@ -21,6 +22,8 @@ def key():
         r = subprocess.run(["security", "find-generic-password", "-s", "tosakana-gemini", "-w"], capture_output=True, text=True)
         k = r.stdout.strip()
     if not k: sys.exit("No key yet. In Terminal:  security add-generic-password -U -a tosakana -s tosakana-gemini -w   (then paste the key; it stays hidden)")
+    if len(k) < 30 or not re.fullmatch(r"[A-Za-z0-9._\-]+", k):     # (a password typed by mistake must never be sent anywhere)
+        sys.exit(f"What is saved is not a Google key ({len(k)} characters; a key has 39 or more). Nothing was sent. Please save the key again.")
     return k
 
 
@@ -28,9 +31,10 @@ def call(path, body, tries=6):
     req = urllib.request.Request(API + path, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key()})
     for n in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=120) as r: return json.load(r)
+            with urllib.request.urlopen(req, timeout=120, context=CERTS) as r: return json.load(r)
         except urllib.error.HTTPError as e:
-            msg = e.read().decode(errors="replace")[:500]
+            msg = e.read().decode(errors="replace").replace(req.get_header("X-goog-api-key"), "[key]")[:900]
+            if e.code == 429 and re.search("per ?day", msg, re.I): sys.exit("Today's free quota is used up; everything made so far is kept. Run the same command again tomorrow (Google resets it at midnight Pacific time).")
             if e.code in (429, 500, 503) and n < tries - 1:
                 wait = re.search(r"retry in ([\d.]+)s", msg); s = min(65, float(wait.group(1)) + 1 if wait else 5 * 2 ** n)
                 print(f"  busy ({e.code}), waiting {s:.0f} s", flush=True); time.sleep(s); continue
@@ -97,8 +101,8 @@ def say(text, style, vid):
     return even(pcm(b))
 
 
-def samples(out):
-    d = json.load(open(HERE + "/sample_conversations.json", encoding="utf-8")); os.makedirs(out + "/lines", exist_ok=True); total = 0.0
+def samples(out, script="sample_conversations.json"):
+    d = json.load(open(os.path.join(HERE, script), encoding="utf-8")); os.makedirs(out + "/lines", exist_ok=True); total = 0.0
     for c in d["conversations"]:
         track = array.array("h")
         for i, (who, style, text, en) in enumerate(c["lines"]):
@@ -120,5 +124,5 @@ def cost():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]))
+    if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     else: cost()

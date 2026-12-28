@@ -1,0 +1,194 @@
+{
+ "note": "The 23 story lines of missions 1-3, word for word from GombeStory.cs (they have no voice in the game yet). style = how it is said.",
+ "cast": {
+  "Joel": {
+   "gender": "male",
+   "age": "late 20s",
+   "who": "the hero: warm, confident, a bit teasing",
+   "ref": "078_sapeur"
+  },
+  "Ya Kasongo": {
+   "gender": "male",
+   "age": "55",
+   "who": "elegant old sapeur, an uncle to everyone: rich, theatrical, warm voice"
+  },
+  "Mama Nzola": {
+   "gender": "female",
+   "age": "48",
+   "who": "strong market woman who sells cloth: full, commanding, warm voice"
+  },
+  "Bozi": {
+   "gender": "male",
+   "age": "32",
+   "who": "street gang leader: rough, low, threatening voice"
+  },
+  "Papa Mpiana": {
+   "gender": "male",
+   "age": "68",
+   "who": "old tailor: thin, soft, slightly shaky voice"
+  },
+  "Moyibi": {
+   "gender": "male",
+   "age": "21",
+   "who": "young thief: high, nervous, fast voice"
+  }
+ },
+ "conversations": [
+  {
+   "id": "S1_the_beginning",
+   "title": "Mission 1: Ebandeli",
+   "lines": [
+    [
+     "Ya Kasongo",
+     "warm, happily surprised",
+     "Ah, mwana! Okomi na Kin, boyei malamu.",
+     "Ah, kid! You made it to Kin, welcome."
+    ],
+    [
+     "Joel",
+     "shy, a little worried",
+     "Mbote Ya Kasongo. Nazali na mosala te...",
+     "Hello Ya Kasongo. I have no job..."
+    ],
+    [
+     "Ya Kasongo",
+     "serious, then encouraging",
+     "Mosala ezali! Mama Nzola na zando azali na mobulu. Kende na ngai.",
+     "There is work! Mama Nzola at the market is in trouble. Take me there."
+    ],
+    [
+     "Mama Nzola",
+     "angry and upset, loud",
+     "Kasongo! Bana ya Bozi bazali kozwa mbongo na ngai mokolo nyonso.",
+     "Kasongo! Bozi's boys take my money every day."
+    ],
+    [
+     "Ya Kasongo",
+     "confident, then pointing, urgent",
+     "Mwana oyo akosunga yo. Tala, bango wana!",
+     "This kid will help you. Look, there they are!"
+    ],
+    [
+     "Ya Kasongo",
+     "proud, laughing",
+     "Malamu mingi! Okomi mwana ya Kin solo.",
+     "Very good! You are a real child of Kin."
+    ],
+    [
+     "Mama Nzola",
+     "relieved, thankful",
+     "Matondo mingi, mwana. Zwa oyo.",
+     "Thank you so much, kid. Take this."
+    ]
+   ]
+  },
+  {
+   "id": "S2_bozi_comes_back",
+   "title": "Mission 2: Bozi azongi",
+   "lines": [
+    [
+     "Ya Kasongo",
+     "alarmed, out of breath",
+     "Mwana, Bozi azongi! Ayibi kamio ya bilamba ya Mama Nzola.",
+     "Kid, Bozi is back! He stole Mama Nzola's truck of pagnes."
+    ],
+    [
+     "Ya Kasongo",
+     "shouting, urgent",
+     "Tala, motuka wana ezali kokima! Landa ye!",
+     "Look, that car is getting away! Follow it!"
+    ],
+    [
+     "Bozi",
+     "rough, threatening",
+     "Ozali nani yo? Kende!",
+     "Who are you? Get lost!"
+    ],
+    [
+     "Joel",
+     "firm, calm",
+     "Zongisa biloko ya Mama Nzola.",
+     "Give back Mama Nzola's things."
+    ],
+    [
+     "Bozi",
+     "shouting an order, aggressive",
+     "Bana! Bobeta ye!",
+     "Boys! Beat him!"
+    ],
+    [
+     "Ya Kasongo",
+     "satisfied, proud",
+     "Bozi akozonga lisusu te. Ozali mobali ya solo!",
+     "Bozi won't come back again. You are a real man!"
+    ],
+    [
+     "Ya Kasongo",
+     "warm, quieter",
+     "Mama Nzola apesi yo mbongo. Kin ebandi koyeba yo.",
+     "Mama Nzola gives you money. Kin is starting to know you."
+    ]
+   ]
+  },
+  {
+   "id": "S3_the_sapeurs_suit",
+   "title": "Mission 3: Sape na Kin",
+   "lines": [
+    [
+     "Ya Kasongo",
+     "excited, proud, showy",
+     "Lelo ezali concours ya ba sapeurs! Costume na ngai ezali epai ya Papa Mpiana, tailleur.",
+     "Today is the sapeurs' contest! My suit is at Papa Mpiana's, the tailor."
+    ],
+    [
+     "Joel",
+     "cheerful, ready to go",
+     "Tokende, Ya Kasongo!",
+     "Let's go, Ya Kasongo!"
+    ],
+    [
+     "Papa Mpiana",
+     "ashamed, sad",
+     "Kasongo... moyibi ayibi costume na yo! Akimi na motuka ya motane.",
+     "Kasongo... a thief took your suit! He ran off in a red car."
+    ],
+    [
+     "Ya Kasongo",
+     "urgent, shouting",
+     "Mwana, landa ye noki!",
+     "Kid, follow him, fast!"
+    ],
+    [
+     "Moyibi",
+     "scared, begging",
+     "Bolimbisa! Bozi nde atindaki ngai!",
+     "Sorry! It was Bozi who sent me!"
+    ],
+    [
+     "Joel",
+     "firm, cold",
+     "Pesa costume ya Ya Kasongo.",
+     "Give back Ya Kasongo's suit."
+    ],
+    [
+     "Moyibi",
+     "desperate, shouting",
+     "Baninga! Bobeta ye!",
+     "Friends! Beat him!"
+    ],
+    [
+     "Ya Kasongo",
+     "triumphant, showing off",
+     "Tala ngai! Sapeur ya solo azongi!",
+     "Look at me! The real sapeur is back!"
+    ],
+    [
+     "Ya Kasongo",
+     "moved, sincere",
+     "Matondo mwana. Kin mobimba eyebi kombo na yo sikoyo.",
+     "Thank you, kid. All of Kin knows your name now."
+    ]
+   ]
+  }
+ ]
+}
