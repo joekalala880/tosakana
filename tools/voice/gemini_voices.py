@@ -3,6 +3,9 @@
   python3 gemini_voices.py samples <out folder> [sample_conversations.json | story_scenes.json]     one designed voice per character, one .m4a per conversation
   python3 gemini_voices.py scenes  <out folder> [the same]     the same with a whole exchange per request: about a third of the requests
   python3 gemini_voices.py game    <out folder> [--make]       one file per line and voice, named as the game wants them (without --make: only the plan)
+  python3 gemini_voices.py batch   <out folder> [requests]     the same files, about 12 lines per request, cut apart here (fits the free tier)
+  python3 gemini_voices.py check   <out folder>                a second model listens and writes down what it hears (free tier)
+  python3 gemini_voices.py story   <out folder> <listen folder>  the three missions as recordings to judge, from the finished files
   python3 gemini_voices.py cost                     what the samples and the whole game would cost
 The key is read from the Mac's Keychain (service "tosakana-gemini") or $GEMINI_API_KEY. It is never printed or written to a file.
 Only the standard library is used. voices.json keeps the id of each designed voice, so a character sounds the same for ever.
@@ -10,7 +13,7 @@ Only the standard library is used. voices.json keeps the id of each designed voi
 import base64, json, os, re, ssl, subprocess, sys, time, urllib.error, urllib.request, wave, array
 
 API = "https://generativelanguage.googleapis.com/v1beta"
-MODEL = "gemini-3.8-flash-tts"
+MODEL = os.environ.get("GEMINI_TTS", "gemini-3.8-flash-tts")
 HERE = os.path.dirname(os.path.abspath(__file__))
 STORE = os.path.expanduser("~/Tosakana_Data/voice_gemini"); IDS = STORE + "/voices.json"
 TAGS = {"[laughter]": "<laugh>", "[sigh]": "<sigh>"}
@@ -202,6 +205,144 @@ def game(out, make=False):
     print("all made")
 
 
+def loudness(a, hop=480):
+    """how loud each 20 ms is"""
+    return [(sum(x * x for x in a[i:i + hop]) / hop) ** 0.5 / 32768 for i in range(0, len(a) - hop, hop)]
+
+
+def shorter(a, quiet, most=30, keep=22):
+    """no silence longer than 0.6 s inside a line (0.44 s is left): the pause tags sometimes stretch a line's own pauses"""
+    e = loudness(a); out = array.array("h"); i = 0; n = len(e)
+    while i < n:
+        j = i
+        while j < n and e[j] < quiet: j += 1
+        if j - i > most: out.extend(a[i * 480:(i + keep // 2) * 480]); out.extend(a[(j - keep // 2) * 480:j * 480]); i = j
+        else: j = max(j, i + 1); out.extend(a[i * 480:j * 480]); i = j
+    out.extend(a[n * 480:]); return out
+
+
+def story(out, to):
+    """the three missions as three recordings to listen to, from the finished files"""
+    ids = {v["designed"]: v["id"] for v in json.load(open(HERE + "/game_voices.json", encoding="utf-8"))["voices"]}; os.makedirs(to, exist_ok=True)
+    for c in json.load(open(HERE + "/story_scenes.json", encoding="utf-8"))["conversations"]:
+        t = array.array("h"); missing = 0
+        for who, style, text, en in c["lines"]:
+            p = f"{out}/{ids[who]}/{line_key(text)}.wav"
+            if not os.path.exists(p): missing += 1; continue
+            with wave.open(p) as w: t.frombytes(w.readframes(w.getnframes()))
+            t.extend(array.array("h", bytes(int(RATE * 0.45) * 2)))
+        if missing: print(f"{c['id']}: {missing} lines still missing"); continue
+        w = f"{to}/{c['id']}.wav"; save(w, t); subprocess.run(["afconvert", "-f", "m4af", "-d", "aac", "-b", "64000", w, w[:-4] + ".m4a"], check=True); os.remove(w); print(f"{c['id']}: {len(t) / RATE:.0f} s")
+
+
+def recut(out):
+    """cut the kept recordings again (after a change to cut), without asking Google for anything"""
+    import glob
+    todo = game_lines()
+    for f in sorted(glob.glob(out + "/_raw/*.wav")):
+        with wave.open(f) as w: a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
+        ks = [tuple(k) for k in json.load(open(f[:-4] + ".json"))]; done, doubt = cut(a, [todo[k][2] for k in ks]); print(os.path.basename(f)[:-4], doubt or "cut cleanly")
+        for k, piece in zip(ks, done or []):
+            if not doubt: os.makedirs(f"{out}/{k[0]}", exist_ok=True); save(f"{out}/{k[0]}/{k[1]}.wav", piece)
+
+
+def cut(a, texts):
+    """One recording with several lines in it -> one piece per line. The pauses Google makes between lines vary, so each cut goes
+    where the speaking time (silence not counted) fits the length of the texts, and rather through a long pause. Returns
+    (pieces, doubt). The listening check then decides whether every piece has the right words."""
+    import math
+    e = loudness(a); top = sorted(e)[int(len(e) * 0.95)]; quiet = max(0.004, top * 0.07); n = len(texts)
+    loud = [k for k, x in enumerate(e) if x >= quiet]
+    if not loud: return None, "silence"
+    gaps = [(x, y) for x, y in zip(loud, loud[1:]) if y - x > 12]; G = len(gaps)
+    if G < n - 1: return None, f"only {G} pauses for {n} lines"
+    size = [len(plain(t)) + 3.0 for t in texts]; said = [0]
+    for x in e: said.append(said[-1] + (x >= quiet))
+    per = said[-1] / sum(size); start = [loud[0]] + [y for _, y in gaps]; end = [x for x, _ in gaps] + [loud[-1]]; INF = 1e9
+    price = lambda k, i, j: 6 * math.log(max(1, said[end[j] + 1] - said[start[i]]) / (size[k] * per)) ** 2
+    reward = lambda j: 1.2 * math.log((gaps[j][1] - gaps[j][0]) / 25) if j < G else 0      # (0.5 s: nothing; longer: better)
+    best = [[INF] * (G + 1) for _ in range(n)]; frm = [[0] * (G + 1) for _ in range(n)]
+    for j in range(G + 1): best[0][j] = price(0, 0, j) - reward(j)
+    for k in range(1, n):
+        for j in range(k, G + 1):
+            for q in range(k - 1, j):
+                c = best[k - 1][q] + price(k, q + 1, j) - reward(j)
+                if c < best[k][j]: best[k][j], frm[k][j] = c, q
+    j, ends = G, []
+    for k in range(n - 1, -1, -1): ends.append(j); j = frm[k][j]
+    ends.reverse(); out, doubt, i = [], [], 0
+    for k, j in enumerate(ends):
+        x, y = start[i], end[j]; ratio = (said[y + 1] - said[x]) / (size[k] * per); i = j + 1
+        if not 0.5 < ratio < 1.9: doubt.append(f"line {k + 1} is {ratio:.1f} times the usual length")
+        piece = a[max(0, (x - 3) * 480):min(len(a), (y + 6) * 480)]; f = min(240, len(piece) // 4)
+        for z in range(f): piece[z] = piece[z] * z // f; piece[-1 - z] = piece[-1 - z] * z // f
+        out.append(even(shorter(piece, quiet)))
+    return out, "; ".join(doubt)
+
+
+def batch(out, limit=99, size=12, only=None):
+    """All the game's lines, many per request: the free tier counts requests, not lines. Story voices first. Stops cleanly at the
+    daily limit and goes on where it was. Doubtful cuts go to <out>/_doubt with the whole recording, never into the finished folder."""
+    todo = game_lines(); cast = {}; made = 0
+    for f in ("sample_conversations.json", "story_scenes.json"): cast.update(json.load(open(os.path.join(HERE, f), encoding="utf-8"))["cast"])
+    story = {line_key(l[2]) for c in json.load(open(HERE + "/story_scenes.json", encoding="utf-8"))["conversations"] for l in c["lines"]}
+    os.makedirs(out + "/_raw", exist_ok=True); os.makedirs(out + "/_doubt", exist_ok=True); log = out + "/made.tsv"
+    left = [k for k in todo if not os.path.exists(f"{out}/{k[0]}/{k[1]}.wav") and (only is None or k[0] == only)]
+    left.sort(key=lambda k: (k[1] not in story, k[0]))
+    groups = []
+    for part in (True, False):
+        by = {}
+        for k in left:
+            if (k[1] in story) == part: by.setdefault(k[0], []).append(k)
+        for v in by.values(): n = max(1, -(-len(v) // size)); groups += [v[i::n] for i in range(n)]
+    print(f"{len(left)} files to make in {len(groups)} requests", flush=True)
+    for ks in groups[:limit]:
+        who = todo[ks[0]][0]; vid = voice(who, cast[who]); texts = [todo[k][2] for k in ks]
+        turns = [{"type": "text", "text": t + " <long pause>" * 3, "annotations": [{"type": "speech_metadata", "style": todo[k][1] + "; one separate line, natural Kinshasa street speech"}]} for k, t in zip(ks, texts)]
+        r = call("/interactions", {"model": MODEL, "input": [{"type": "user_input", "content": turns}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
+        b = find_audio(r)
+        if not b: raise RuntimeError("no audio in the answer: " + json.dumps(r)[:400])
+        a = pcm(b); made += 1; name = f"{ks[0][0]}__{ks[0][1]}__{len(ks)}"; save(f"{out}/_raw/{name}.wav", a); json.dump(ks, open(f"{out}/_raw/{name}.json", "w"))
+        done, doubt = cut(a, texts)
+        place = f"{out}/_doubt/{name}" if doubt else None
+        for k, piece in zip(ks, done or []):
+            d = place or f"{out}/{k[0]}"; os.makedirs(d, exist_ok=True); save(f"{d}/{k[1]}.wav", piece)
+        with open(log, "a") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{MODEL}\tfree tier\t{vid}\t{name}\t{len(ks)} lines\t{doubt or 'ok'}\n")
+        print(f"{name}: {len(a) / RATE:.0f} s, {doubt or 'cut cleanly'}", flush=True)
+    print(f"{made} requests made")
+
+
+def plain(t):
+    import unicodedata
+    t = unicodedata.normalize("NFD", re.sub(r"<[^>]*>|\[[^]]*\]", "", t.lower())); return re.sub(r"[^a-z0-9]", "", t)
+
+
+def check(out, per=24, ears="gemini-3.8-flash"):
+    """Another model listens to every finished file without being told the text, and writes what it hears. heard.tsv has the
+    likeness (1 = the same letters). A low number means: listen to it yourself. It says nothing about the accent."""
+    import difflib
+    todo = game_lines(); log = out + "/heard.tsv"; old = {}
+    if os.path.exists(log):
+        for l in open(log, encoding="utf-8"): c = l.rstrip("\n").split("\t"); old[c[0]] = c
+    have = [k for k in todo if os.path.exists(f"{out}/{k[0]}/{k[1]}.wav")]
+    stamp = lambda k: str(int(os.path.getmtime(f"{out}/{k[0]}/{k[1]}.wav")))
+    new = [k for k in have if old.get("/".join(k), [""] * 5)[4] != stamp(k)]
+    for at in range(0, len(new), per):
+        ks = new[at:at + per]; parts = [{"text": f"{len(ks)} short recordings follow, each after its number. People from Kinshasa speak Lingala mixed with French. Write down exactly what you hear in each one, word for word, even if it makes no sense; do not correct or translate. Answer with a JSON list of {len(ks)} strings."}]
+        for i, k in enumerate(ks):
+            parts += [{"text": f"{i + 1}:"}, {"inlineData": {"mimeType": "audio/wav", "data": base64.b64encode(open(f"{out}/{k[0]}/{k[1]}.wav", "rb").read()).decode()}}]
+        r = call(f"/models/{ears}:generateContent", {"contents": [{"parts": parts}], "generationConfig": {"responseMimeType": "application/json", "temperature": 0}})
+        heard = json.loads("".join(p.get("text", "") for p in r["candidates"][0]["content"]["parts"]))
+        if len(heard) != len(ks): print(f"  answered {len(heard)} for {len(ks)}: skipped"); continue
+        for k, h in zip(ks, heard):
+            like = difflib.SequenceMatcher(None, plain(todo[k][2]), plain(str(h))).ratio()
+            old["/".join(k)] = ["/".join(k), f"{like:.2f}", todo[k][2], " ".join(str(h).split()), stamp(k)]
+            if like < 0.6: os.makedirs(out + "/_doubt", exist_ok=True); os.replace(f"{out}/{k[0]}/{k[1]}.wav", f"{out}/_doubt/{k[0]}__{k[1]}.wav")   # (wrong words: made again next time)
+        with open(log, "w", encoding="utf-8") as f: f.writelines("\t".join(c) + "\n" for c in sorted(old.values(), key=lambda c: c[1]))
+    low = [c for c in old.values() if float(c[1]) < 0.75]
+    print(f"{len(have)} of {len(todo)} files made, {len(old)} listened to, {len(low)} to look at" + "".join(f"\n  {c[1]} {c[0]}: {c[2]}  ->  {c[3]}" for c in sorted(low, key=lambda c: c[1])[:40]))
+
+
 def cost():
     for name, lines in (("7 sample conversations", 33), ("3,500 lines (the V20 plan)", 3500), ("10,000 lines", 10000)):
         s = lines * 4.0
@@ -212,4 +353,8 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     elif sys.argv[1:2] == ["scenes"]: scenes(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     elif sys.argv[1:2] == ["game"]: game(os.path.expanduser(sys.argv[2]), "--make" in sys.argv)
+    elif sys.argv[1:2] == ["batch"]: batch(os.path.expanduser(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 99)
+    elif sys.argv[1:2] == ["story"]: story(os.path.expanduser(sys.argv[2]), os.path.expanduser(sys.argv[3]))
+    elif sys.argv[1:2] == ["recut"]: recut(os.path.expanduser(sys.argv[2]))
+    elif sys.argv[1:2] == ["check"]: check(os.path.expanduser(sys.argv[2]))
     else: cost()
