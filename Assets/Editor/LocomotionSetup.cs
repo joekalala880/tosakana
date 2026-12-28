@@ -17,6 +17,9 @@ public static class LocomotionSetup
 	public static readonly string[] Acts = { null, "Sitting_Idle_Loop", "Sitting_Talking_Loop", "Consume", "PickUp_Table", "Crouch_Idle_Loop",
 		"Idle_Rail_Loop", "Dance_Loop", "Fixing_Kneeling", "Yes", "Idle_No_Loop", "Interact", "Push_Loop", "Driving_Loop" };
 	static readonly string[] LoopedActs = { "Consume", "PickUp_Table", "Fixing_Kneeling", "Yes", "Interact" };
+	// step 5: the fight states (MetaHumanMotion starts them itself): state name, clip, plays at the "FightSpeed" parameter (or stands still)
+	public static readonly string[,] Fights = { { "F_Guard", "Punch_Jab", "still" }, { "F_Jab", "Punch_Jab", "" }, { "F_Cross", "Punch_Cross", "" }, { "F_Hook", "Melee_Hook", "" }, { "F_HookRec", "Melee_Hook_Rec", "" },
+		{ "F_HitHead", "Hit_Head", "" }, { "F_HitChest", "Hit_Chest", "" }, { "F_Fall", "Death01", "" }, { "F_Knock", "Hit_Knockback", "" } };
 	static readonly string[] Files = { Dir + "/UAL1_Standard_RM.fbx", Dir + "/UAL2_Standard_RM.fbx" };
 
 	[MenuItem("Tools/Tosakana/Build crowd locomotion (mocap)")]
@@ -36,6 +39,7 @@ public static class LocomotionSetup
 				bool loop = c.name.Contains("_Loop") || c.name.EndsWith("Idle") || System.Array.IndexOf(LoopedActs, c.name.Substring(c.name.LastIndexOf('|') + 1)) >= 0;
 				c.loopTime = loop; c.loopPose = loop;
 				c.lockRootRotation = true; c.keepOriginalOrientation = true;    // turning is done by the game
+				c.rotationOffset = 180f;                                        // the library's people look the other way (-Z): without this everyone walked backwards
 				c.lockRootHeightY = true; c.keepOriginalPositionY = true;        // the height comes from the ground
 				c.lockRootPositionXZ = false;                                    // forward motion = root motion (measured, not applied)
 			}
@@ -62,6 +66,7 @@ public static class LocomotionSetup
 		ac.AddParameter("Carry", AnimatorControllerParameterType.Float);
 		ac.AddParameter("Act", AnimatorControllerParameterType.Int);
 		ac.AddParameter("Style", AnimatorControllerParameterType.Float);
+		ac.AddParameter(new AnimatorControllerParameter { name = "FightSpeed", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
 
 		BlendTree root;
 		AnimatorState st = ac.CreateBlendTreeInController("Move", out root, 0);
@@ -106,6 +111,23 @@ public static class LocomotionSetup
 		AnimatorStateTransition back = sm.AddAnyStateTransition(st);
 		back.AddCondition(AnimatorConditionMode.Equals, 0, "Act"); back.duration = 0.35f; back.canTransitionToSelf = false; back.hasExitTime = false;
 		Debug.Log("TOSAKANA-LOCO activities " + acts + " of " + (Acts.Length - 1) + ", formal walk " + (wf != null ? Speed(wf).ToString("0.00") : "missing"));
+		// the fight moves: no transitions in, the script fades to them; "Act" = 50 while one plays, so "back" (Act = 0) ends it
+		int fights = 0;
+		for (int i = 0; i < Fights.GetLength(0); i++)
+		{
+			AnimationClip c = Get(Fights[i, 1]); if (c == null) continue;
+			AnimatorState a = sm.AddState(Fights[i, 0]); a.motion = c; fights++;
+			if (Fights[i, 2] == "still") a.speed = 0f; else { a.speedParameterActive = true; a.speedParameter = "FightSpeed"; }
+		}
+		// fists up while walking at someone: the guard on the arms only, over the walk (its weight is set by the script)
+		AvatarMask arms = new AvatarMask { name = "Arms" };
+		for (AvatarMaskBodyPart b = 0; b < AvatarMaskBodyPart.LastBodyPart; b++)
+			arms.SetHumanoidBodyPartActive(b, b == AvatarMaskBodyPart.LeftArm || b == AvatarMaskBodyPart.RightArm || b == AvatarMaskBodyPart.LeftFingers || b == AvatarMaskBodyPart.RightFingers);
+		AssetDatabase.AddObjectToAsset(arms, ac);
+		AnimatorStateMachine am = new AnimatorStateMachine { name = "Arms", hideFlags = HideFlags.HideInHierarchy }; AssetDatabase.AddObjectToAsset(am, ac);
+		AnimatorState ag = am.AddState("Arms Guard"); ag.motion = Get("Punch_Jab"); ag.speed = 0f;
+		ac.AddLayer(new AnimatorControllerLayer { name = "Arms", stateMachine = am, avatarMask = arms, defaultWeight = 0f, blendingMode = AnimatorLayerBlendingMode.Override });
+		Debug.Log("TOSAKANA-LOCO fight states " + fights + " of " + Fights.GetLength(0));
 		AnimatorControllerLayer[] layers = ac.layers; layers[0].iKPass = false; ac.layers = layers;   // (foot IK is done after the animation, in MetaHumanMotion)
 		EditorUtility.SetDirty(ac); AssetDatabase.SaveAssets();
 		Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture, "TOSAKANA-LOCO controller: {0} clips found; speeds walk {1:0.00}, jog {2:0.00}, sprint {3:0.00}, carry {4:0.00} m/s; avatars {5}",

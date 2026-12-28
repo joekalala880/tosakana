@@ -110,28 +110,34 @@ public class MetaHumanPlayTaker : MonoBehaviour
 
 		// 5. a street fight
 		GombeFight gf = FindObjectOfType<GombeFight>();
-		GameObject target = Nearest("Gombe Person");
-		if (target != null && gf != null)
+		GombeLife lf = FindObjectOfType<GombeLife>();
+		if (gf != null && lf != null)
 		{
-			Vector3 tp = target.transform.position;
-			Vector3 face = tp - you.position; face.y = 0;
-			bp.player.Teleport(tp - face.normalized * 1.25f + Vector3.up * 0.1f, Quaternion.LookRotation(face).eulerAngles.y);
-			int hits = gf.Hits; bool shot = false;
-			for (float t = 0; t < 6f && target != null; t += Time.deltaTime)
+			// two attackers on the open road next to the car: jab, cross, hook, a kick, until both are down
+			Transform road = bp.car.transform;
+			bp.player.Teleport(road.position - road.right * 5f + road.forward * 4f + Vector3.up * 0.1f, road.eulerAngles.y);
+			yield return null;
+			List<Transform> foes = lf.SpawnEnemies(you.position + you.forward * 4f, 2);
+			int hits = gf.Hits, shots = 0, downAt = 0; float next = 0.9f; int k = 0;
+			for (float t = 0; t < 11f; t += Time.deltaTime)
 			{
-				Vector3 mid = (you.position + target.transform.position) * 0.5f;
-				Vector3 ax = target.transform.position - you.position; ax.y = 0; ax.Normalize();
-				Vector3 side = Vector3.Cross(Vector3.up, ax);
-				Look(mid + side * 3.2f - ax * 0.6f + Vector3.up * 1.4f, mid + Vector3.up * 1.0f);
-				int k = Mathf.FloorToInt(t / 0.45f);
-				if (t - Time.deltaTime < k * 0.45f || t < Time.deltaTime) { if (k % 4 == 3) gf.testKick = true; else gf.testPunch = true; }
-				if (!shot && gf.Hits - hits >= 2) { shot = true; Still("88_mh_street_fight"); }
+				Transform foe = null; float fd = 99f;
+				foreach (Transform f in foes) if (f != null && lf.IsUp(f) && (f.position - you.position).sqrMagnitude < fd * fd) { foe = f; fd = (f.position - you.position).magnitude; }
+				if (foe != null)
+				{
+					Vector3 ax = foe.position - you.position; ax.y = 0;
+					if (ax.sqrMagnitude > 0.01f) you.rotation = Quaternion.Slerp(you.rotation, Quaternion.LookRotation(ax), Time.deltaTime * 10f);
+					if (t > next && fd < 2f) { k++; next = t + (k % 4 == 3 ? 0.9f : k % 4 == 0 ? 0.6f : 0.34f); if (k % 4 == 0) gf.testKick = true; else gf.testPunch = true; }
+				}
+				Look(you.position + you.right * 3.4f + you.forward * 0.4f + Vector3.up * 1.45f, you.position + you.forward * 0.75f + Vector3.up * 0.95f);
+				if (shots < 6 && gf.Hits - hits > shots) { shots++; if (shots <= 4) Still("88_mh_street_fight" + (shots == 1 ? "" : "_" + shots)); }
+				if (foe == null && downAt == 0) downAt = Mathf.RoundToInt(t * 10f);
+				if (downAt > 0 && t * 10f - downAt > 16f) { Still("88_mh_street_fight_down"); break; }
 				yield return null;
 			}
-			if (!shot) Still("88_mh_street_fight");
-			Debug.Log("TOSAKANA-MH-PLAY fight hits " + (gf.Hits - hits));
+			Debug.Log("TOSAKANA-MH-PLAY fight hits " + (gf.Hits - hits) + ", both down after " + (downAt / 10f).ToString("0.0") + " s, your health " + gf.Health);
 			GombePolice gp = FindObjectOfType<GombePolice>(); if (gp != null) gp.ResetWanted();
-			GombeLife lf = FindObjectOfType<GombeLife>(); if (lf != null) lf.CalmEveryone();
+			lf.CalmEveryone();
 		}
 
 		// 6. into the car, drive, out again
@@ -327,6 +333,7 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		Time.captureFramerate = 0;
 		bp.cameraOverride = false;
 		yield return null;
+		Debug.Log("TOSAKANA-MH-PLAY facing: " + faceBack + " of " + faceSeen + " looks at people had them facing backwards -> " + (faceSeen > 50 && faceBack * 50 < faceSeen ? "PASS" : "FAIL"));
 		Debug.Log("TOSAKANA-MH-PLAY film frames " + frame + " in " + framesDir);
 
 		// ---- speed and memory: with MetaHumans, then with the simple people ----
@@ -417,9 +424,11 @@ public class MetaHumanPlayTaker : MonoBehaviour
 
 	// ---- capture ----
 	// after everything has moved this frame (this script runs last)
+	int faceSeen, faceBack;
 	void LateUpdate()
 	{
 		if (!recording) return;
+		if (Time.frameCount % 15 == 0 && MetaHumanCast.Instance != null) { int n, b; MetaHumanCast.Instance.Facing(out n, out b); faceSeen += n; faceBack += b; }
 		Grab(rt, tex, FW, FH);
 		File.WriteAllBytes(Path.Combine(framesDir, string.Format("f{0:00000}.jpg", frame++)), tex.EncodeToJPG(88));
 	}

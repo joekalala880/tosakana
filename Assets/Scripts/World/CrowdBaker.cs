@@ -93,6 +93,32 @@ public static class CrowdBaker
 	}
 
 	// ---------- a person ----------
+	// Step 5: a light human body (about 2,000 triangles, made from the MetaHumans by MetaHumanCrowdBody) instead of capsules and
+	// spheres, on the same joints. Its five pieces take the colors of the simple person's parts. Not in the public repository:
+	// without it the simple shapes are used as before.
+	static readonly string[] HumanParts = { "Skin", "Shirt", "Pants", "Shoes", "Hair" };
+	static readonly HashSet<string> Replaced = new HashSet<string> { "Skin", "Shirt", "Pants", "Shoes", "Hair", "Eye White", "Eye", "Brow", "Lips", "Beard" };
+	static Mesh man, woman; static bool humansTried;
+	public static int Humans { get; private set; }
+	static Mesh Human(bool w)
+	{
+		if (!humansTried) { humansTried = true; if (PerfFlags.On("crowdhumans")) { man = Resources.Load<Mesh>("CrowdMan"); woman = Resources.Load<Mesh>("CrowdWoman"); } }
+		return w ? woman : man;
+	}
+	static readonly List<BoneWeight> mw = new List<BoneWeight>();
+	static void AppendHuman(Mesh m, int sub, Color col)
+	{
+		if (sub >= m.subMeshCount) return;
+		mv.Clear(); mn.Clear(); mt.Clear(); mw.Clear();
+		m.GetVertices(mv); m.GetNormals(mn); m.GetTriangles(mt, sub); m.GetBoneWeights(mw);
+		map.Clear(); Color32 cc = QualitySettings.activeColorSpace == ColorSpace.Linear ? col.linear : col;
+		foreach (int i in mt)
+		{
+			if (!map.TryGetValue(i, out int k)) { k = v.Count; map[i] = k; v.Add(mv[i]); n.Add(mn[i]); c.Add(cc); w.Add(mw[i]); }
+			t.Add(k);
+		}
+	}
+
 	public static void BakePerson(GameObject root)
 	{
 		if (!PerfFlags.On("crowdbake") || SharedMaterial == null) return;
@@ -107,9 +133,24 @@ public static class CrowdBaker
 		foreach (Transform j in new[] { body.spine, body.head, body.leftShoulder, body.rightShoulder, body.leftElbow, body.rightElbow, body.leftHip, body.rightHip, body.leftKnee, body.rightKnee })
 			if (j != null && !bones.Contains(j)) bones.Add(j);
 		v.Clear(); n.Clear(); c.Clear(); t.Clear(); w.Clear();
+		// the light body is made standing straight: put the joints straight while the mesh is made, then back
+		Mesh human = bones.Count == 11 ? Human(MetaHumanCast.IsWoman(body)) : null;
+		Quaternion[] pose = new Quaternion[bones.Count];
+		if (human != null) for (int i = 1; i < bones.Count; i++) { pose[i] = bones[i].localRotation; bones[i].localRotation = Quaternion.identity; }
 		Matrix4x4 toRoot = root.transform.worldToLocalMatrix;
+		if (human != null)
+		{
+			Humans++;
+			for (int h = 0; h < HumanParts.Length; h++)
+			{
+				MeshRenderer like = parts.Find(x => x.name == HumanParts[h]);
+				if (like == null && h == 4) like = parts.Find(x => x.name == "Skin");   // (no hair: a bald head)
+				AppendHuman(human, h, like != null ? ColorOf(like, 0) : Color.gray);
+			}
+		}
 		foreach (MeshRenderer r in parts)
 		{
+			if (human != null && Replaced.Contains(r.name)) continue;   // (what they carry and wear on top stays: basin, wrap, scarf, bandana)
 			// the closest joint above this part moves it
 			int bone = 0;
 			for (Transform p = r.transform; p != null && p != root.transform; p = p.parent) { int k = bones.IndexOf(p); if (k > 0) { bone = k; break; } }
@@ -122,6 +163,7 @@ public static class CrowdBaker
 		Matrix4x4[] bind = new Matrix4x4[bones.Count];
 		for (int i = 0; i < bones.Count; i++) bind[i] = bones[i].worldToLocalMatrix * root.transform.localToWorldMatrix;
 		mesh.bindposes = bind;
+		if (human != null) for (int i = 1; i < bones.Count; i++) bones[i].localRotation = pose[i];
 		mesh.RecalculateBounds();
 		SkinnedMeshRenderer smr = b.fused as SkinnedMeshRenderer;
 		if (smr == null)
@@ -136,7 +178,7 @@ public static class CrowdBaker
 		smr.bones = bones.ToArray();
 		smr.rootBone = root.transform;
 		smr.sharedMaterial = SharedMaterial;
-		smr.quality = SkinQuality.Bone1;
+		smr.quality = human != null ? SkinQuality.Bone2 : SkinQuality.Bone1;
 		smr.updateWhenOffscreen = false;
 		smr.localBounds = new Bounds(new Vector3(0, 1f, 0), new Vector3(2.5f, 3f, 2.5f));   // (stays valid when the person bends or lies down)
 		smr.shadowCastingMode = ShadowCastingMode.On;

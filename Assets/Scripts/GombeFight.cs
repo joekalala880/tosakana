@@ -104,6 +104,7 @@ public class GombeFight : MonoBehaviour
 		if (Blocking) damage /= 4;
 		Health = Mathf.Max(0, Health - damage);
 		lastHurt = Time.time;
+		if (!Blocking && body != null) body.Do(Body.Move.Hit, 0.5f);   // the head snaps back (before, you did not react at all)
 		GameSound gs = FindObjectOfType<GameSound>();
 		if (gs != null) gs.PunchAt(play.player.transform.position);
 		if (Health > 0) return;

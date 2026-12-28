@@ -230,6 +230,17 @@ public class MetaHumanCast : MonoBehaviour
 		return new Color(f, f * 0.98f, f * 0.96f);
 	}
 
+	// Man or woman? The same answer for the MetaHuman up close and for the light body far away (CrowdBaker).
+	public static bool IsWoman(Body b)
+	{
+		string n = b.name;
+		if (n.Contains("Nzola")) return true;
+		foreach (string s in StoryNames) if (n.Contains(s)) return false;
+		foreach (Renderer r in b.GetComponentsInChildren<Renderer>(false))
+			if (r.name.Contains("Wrap") || r.name.Contains("Dress") || r.name.Contains("Basin") || r.name.Contains("Earring") || r.name.Contains("Pagne") || r.name == "Scarf") return true;
+		return new System.Random(b.GetInstanceID() * 7919 + 17).NextDouble() < 0.42;
+	}
+
 	Look LookFor(Body b, List<Renderer> rs)
 	{
 		System.Random rng = new System.Random(b.GetInstanceID() * 7919 + 17);
@@ -244,7 +255,7 @@ public class MetaHumanCast : MonoBehaviour
 			else if (n == "Pants" || n == "Skirt") l.legs = ColorOf(r, mpb);
 			if (n.Contains("Wrap") || n.Contains("Dress") || n.Contains("Basin") || n.Contains("Earring") || n.Contains("Pagne")) womanHint = true;
 		}
-		l.woman = womanHint || rng.NextDouble() < 0.42;
+		l.woman = IsWoman(b); if (!womanHint) rng.NextDouble();
 		if (!gotSkin) l.skin = SkinTint(Appearance.SkinColors[rng.Next(Appearance.SkinColors.Length)]);
 		l.hair = l.woman ? (rng.NextDouble() < 0.75 ? 0 : 1) : new[] { 0, 2, 2, 1 }[rng.Next(4)];
 		float h = R(0.93f, 1.07f), g = R(0.92f, 1.1f);
@@ -356,6 +367,17 @@ public class MetaHumanCast : MonoBehaviour
 
 	void Follow(Slot s, Transform t, float foot)
 	{
+		// knocked down: the game lays the simple person flat at once; the MetaHuman stays upright here and its fall clip lays it down
+		if (s.mo != null && s.mo.Falling)
+		{
+			Vector3 f = -t.up; f.y = 0f;   // (lying on the back: the person's "up" points to where the head is)
+			Vector3 p = t.position; float gy;
+			if (t.up.y > 0.7f || f.sqrMagnitude < 0.1f) { f = t.forward; f.y = 0f; }
+			p.y = GroundOf(p, out gy) ? gy : p.y - 0.25f;
+			s.grounded = false;
+			s.go.transform.SetPositionAndRotation(p, Quaternion.LookRotation(f.sqrMagnitude > 0.01f ? f : Vector3.forward));
+			return;
+		}
 		Vector3 at = t.TransformPoint(new Vector3(0, -foot, 0));
 		bool standing = s.mo != null && (s.mo.pose == MetaHumanMotion.Pose.Walk || s.mo.pose == MetaHumanMotion.Pose.Idle || s.mo.pose == MetaHumanMotion.Pose.Cheer
 			|| s.mo.pose == MetaHumanMotion.Pose.Guard || s.mo.pose == MetaHumanMotion.Pose.Block);
@@ -371,6 +393,7 @@ public class MetaHumanCast : MonoBehaviour
 			}
 		}
 		else s.grounded = false;
+		if (s.mo != null && s.mo.Lunge > 0f) at += t.forward * (0.3f * Mathf.SmoothStep(0f, 1f, s.mo.Lunge));   // a step into the punch (the picture only)
 		s.go.transform.SetPositionAndRotation(at, t.rotation);
 	}
 
@@ -422,6 +445,7 @@ public class MetaHumanCast : MonoBehaviour
 		b.mh = s.mo;
 		s.mo.SetPerson(b.GetInstanceID(), b.name.Contains("Vendor") ? MetaHumanMotion.Role.Vendor : MetaHumanMotion.Role.Walker);
 		s.mo.speaker = b.transform;   // their Lingala recordings move this MetaHuman's mouth
+		if (b.transform.up.y < 0.5f) s.mo.LieAlready();   // (already knocked down when you came close)
 		Hide(i, true);
 	}
 
@@ -538,8 +562,17 @@ public class MetaHumanCast : MonoBehaviour
 			if (Mathf.Abs(at.y - ground) > Mathf.Abs(worst)) worst = at.y - ground;
 			tops.Add(s.info.look.top);
 		}
-		ok = n == 0 || (Mathf.Abs(worst) < 0.2f && (n < 4 || tops.Count > 1));
-		return n + " people near you, feet at most " + Mathf.RoundToInt(worst * 100f) + " cm from the ground, " + tops.Count + " clothes colors";
+		int back, seen; Facing(out seen, out back);
+		ok = back == 0 && (n == 0 || (Mathf.Abs(worst) < 0.2f && (n < 4 || tops.Count > 1)));
+		return n + " people near you, feet at most " + Mathf.RoundToInt(worst * 100f) + " cm from the ground, " + tops.Count + " clothes colors, " + back + " of " + seen + " facing backwards";
+	}
+
+	// How many of the MetaHumans (you too) have their feet pointing backwards
+	public void Facing(out int seen, out int back)
+	{
+		seen = back = 0;
+		foreach (Slot s in slots) if (s.owner != null && s.mo.pose == MetaHumanMotion.Pose.Walk) { seen++; if (s.mo.FeetForward() < 0f) back++; }
+		if (player != null && player.go.activeInHierarchy && player.mo.pose == MetaHumanMotion.Pose.Walk) { seen++; if (player.mo.FeetForward() < 0f) back++; }
 	}
 
 	public string Report()

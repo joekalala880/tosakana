@@ -55,6 +55,134 @@ public class MetaHumanMotion : MonoBehaviour
 			return u < 0.30 ? (int)Act.Sell : u < 0.55 ? (int)Act.Squat : u < 0.70 ? (int)Act.Show : u < 0.82 ? (int)Act.Nod : 0;
 		return u < 0.62 ? 0 : u < 0.76 ? (int)Act.Eat : u < 0.86 ? (int)Act.Nod : u < 0.94 ? (int)Act.ShakeHead : (int)Act.Show;
 	}
+	// ---------- step 5: fighting from motion capture (Quaternius UAL, CC0) ----------
+	// The game says what happens (a punch, a hit, a fall), often for a single frame; here the move then plays to its end.
+	// A punch starts inside its clip so that the fist is out exactly when the game counts the hit. No kick or block in the
+	// library: those stay this script's own poses, from and to the same guard.
+	enum F { None, Guard, Jab, Cross, Hook, HookRec, HitHead, HitChest, Fall, Knock }
+	static readonly int[] FState = { 0, Animator.StringToHash("F_Guard"), Animator.StringToHash("F_Jab"), Animator.StringToHash("F_Cross"), Animator.StringToHash("F_Hook"), Animator.StringToHash("F_HookRec"),
+		Animator.StringToHash("F_HitHead"), Animator.StringToHash("F_HitChest"), Animator.StringToHash("F_Fall"), Animator.StringToHash("F_Knock") };
+	static readonly float[] FLen = { 0f, 1f, 0.87f, 1.0f, 0.47f, 0.60f, 0.43f, 0.33f, 2.40f, 0.83f };      // seconds
+	static readonly float[] FReach = { 0f, 0f, 0.22f, 0.29f, 0.27f, 0f, 0f, 0f, 0f, 0f };                   // when the fist is furthest out (measured)
+	F fNow; float fLeft, fAge, lastStrike = -99f, lastHit = -99f, armsW; int strikeFrame = -99, hitFrame = -99, fightCount; Pose strikePose; float strikeT; bool canFight, down; float clock; int ticks;   // (this person's own clock: seconds and frames)
+	public bool Falling { get { return down && canFight && Mocap; } }   // the clip lays the body down: MetaHumanCast keeps the root upright
+	public string FightMove { get { return fNow.ToString(); } }
+	bool Punching { get { return fNow == F.Jab || fNow == F.Cross || fNow == F.Hook; } }
+
+	void Play(F f, float reachIn, float fade)
+	{
+		float v = 1f, from = 0f;
+		if (FReach[(int)f] > 0f) { v = Mathf.Clamp(FReach[(int)f] / Mathf.Max(0.05f, reachIn), 0.8f, 1.3f); from = Mathf.Max(0f, FReach[(int)f] - reachIn * v); }
+		anim.SetFloat("FightSpeed", v); anim.SetInteger("Act", 50);
+		anim.CrossFadeInFixedTime(FState[(int)f], fade, 0, from);
+		fNow = f; fAge = 0f; fLeft = (FLen[(int)f] - from) / v;
+	}
+
+	// what the game just asked for (called from SetPose)
+	void FightEvent(Pose p, float t)
+	{
+		int fr = ticks;
+		if (p == Pose.Lie)
+		{
+			if (!down) { down = true; Play(clock - lastHit < 0.6f ? F.Fall : F.Knock, 0f, 0.08f); }   // beaten: collapses; run into by a car: thrown back
+			return;
+		}
+		if (p == Pose.Walk || p == Pose.Idle || p == Pose.Guard || p == Pose.Drive) { if (down) { down = false; fNow = F.None; } return; }
+		if (down) return;
+		if (p == Pose.Hit)
+		{
+			if (fr - hitFrame > 1) { fightCount++; lastHit = clock; Play((fightCount & 1) == 0 ? F.HitHead : F.HitChest, 0f, 0.04f); }
+			hitFrame = fr; return;
+		}
+		if (p != Pose.Jab && p != Pose.Cross && p != Pose.Hook && p != Pose.Windup) return;
+		bool fresh = fr - strikeFrame > 2 || p != strikePose || t < strikeT - 0.01f;
+		// the crowd's punch: a wind-up (0.35 s), then one frame of "Cross" at the hit: that is the punch already on its way
+		if (p == Pose.Cross && strikePose == Pose.Windup && fr - strikeFrame <= 2) fresh = false;
+		strikeFrame = fr; strikePose = p; strikeT = t; lastStrike = clock;
+		if (!fresh) return;
+		fightCount++;
+		if (p == Pose.Windup) Play((fightCount & 1) == 0 ? F.Jab : F.Cross, 0.35f * (1f - t), 0.10f);
+		else Play(p == Pose.Jab ? F.Jab : p == Pose.Cross ? F.Cross : F.Hook, t >= 0.45f ? 0.05f : 0.135f, 0.05f);   // (GombeFight: the hit counts 0.135 s after the click)
+	}
+
+	// Every frame: does the move go on, fall back to the guard, or end? Returns true while a fight clip is the body's base.
+	bool FightStep(float dt, float sp)
+	{
+		if (!canFight) return false;
+		fLeft -= dt; fAge += dt;
+		bool scripted = pose == Pose.Kick || pose == Pose.Block;
+		if (scripted) lastStrike = clock;
+		if (down) { armsW = 0f; return true; }                                       // stays on the last frame of the fall
+		if (fNow == F.Hook && fLeft <= 0.05f) Play(F.HookRec, 0f, 0.05f);
+		bool moving = sp > 0.8f;
+		if (fNow != F.None && fNow != F.Guard && (fLeft <= 0.08f || (moving && fAge > 0.4f))) fNow = F.None;
+		bool guard = pose == Pose.Guard || clock - lastStrike < 1.6f;            // fists stay up a moment after the last punch
+		if (fNow == F.None && guard && !moving) { anim.SetInteger("Act", 50); anim.CrossFadeInFixedTime(FState[(int)F.Guard], 0.16f, 0, 0f); fNow = F.Guard; }
+		if (fNow == F.Guard && (!guard || moving)) fNow = F.None;
+		armsW = Mathf.MoveTowards(armsW, guard && moving && fNow == F.None ? 1f : 0f, dt * 6f);
+		anim.SetLayerWeight(1, armsW);
+		return fNow != F.None;
+	}
+
+	// Do the feet point the way the person faces? 1 = yes, -1 = backwards (V20 once shipped everyone walking backwards: now checked)
+	public float FeetForward()
+	{
+		if (legC[0] == null || legC[1] == null || legC[0].childCount == 0) return 1f;
+		if (toes[0] == null) { Animator a = GetComponent<Animator>(); toes[0] = a.GetBoneTransform(HumanBodyBones.LeftToes); toes[1] = a.GetBoneTransform(HumanBodyBones.RightToes); }
+		if (toes[0] == null || toes[1] == null) return 1f;
+		Vector3 d = toes[0].position - legC[0].position + toes[1].position - legC[1].position; d.y = 0f;
+		return Vector3.Dot(d.normalized, transform.forward);
+	}
+	readonly Transform[] toes = new Transform[2];
+
+	// Stepping into the punch: 0 .. 1, highest when the fist is out (MetaHumanCast moves the person that much closer for a moment)
+	public float Lunge { get; private set; }
+	void LungeStep(float dt)
+	{
+		bool into = (Punching && fAge < 0.24f) || (pose == Pose.Kick && poseTime < 0.6f);
+		Lunge = Mathf.MoveTowards(Lunge, into ? 1f : 0f, dt * (into ? 9f : 3.2f));
+	}
+
+	// Fists. The fingers are not part of Unity's human rig here (the clips leave them open), so they are closed by hand:
+	// every finger joint bends further the way it already bends a little in the resting hand.
+	class Finger { public Transform t; public Quaternion rest; public Vector3 axis; public float deg; }
+	readonly System.Collections.Generic.List<Finger> fingers = new System.Collections.Generic.List<Finger>(); float fist;
+	void FindFingers()
+	{
+		foreach (Transform t in transform.GetComponentsInChildren<Transform>(true))
+			foreach (string f in new[] { "index", "middle", "ring", "pinky", "thumb" })
+				foreach (string side in new[] { "_l", "_r" })
+					if (t.name == f + "_01" + side)
+					{
+						Transform b = Child(t, f + "_02" + side), c = b != null ? Child(b, f + "_03" + side) : null;
+						if (c == null) continue;
+						Vector3 bend = Vector3.Cross(b.position - t.position, c.position - b.position);
+						if (bend.sqrMagnitude < 1e-10f) continue;
+						float[] deg = f == "thumb" ? new[] { 18f, 30f, 35f } : new[] { 68f, 88f, 55f };
+						Transform[] j = { t, b, c };
+						for (int i = 0; i < 3; i++) fingers.Add(new Finger { t = j[i], rest = j[i].localRotation, axis = j[i].InverseTransformDirection(bend.normalized), deg = deg[i] });
+					}
+	}
+	static Transform Child(Transform p, string n) { foreach (Transform c in p) if (c.name == n) return c; return null; }
+	void Fists(float dt, bool closed)
+	{
+		float was = fist; fist = Mathf.MoveTowards(fist, closed ? 1f : 0f, dt * 7f);
+		if (fist <= 0f && was <= 0f) return;
+		foreach (Finger f in fingers) f.t.localRotation = f.rest * Quaternion.AngleAxis(f.deg * fist, f.axis);
+	}
+
+	// Alive in the guard: the hips rock a little over feet that stay where they are
+	void GuardBob(float t)
+	{
+		if (hips == null || legA[0] == null || legA[1] == null) return;
+		Vector3 f0 = legC[0].position, f1 = legC[1].position; Quaternion r0 = legC[0].rotation, r1 = legC[1].rotation;
+		hips.position += transform.up * (Mathf.Sin(t * 6.2f) * 0.012f - 0.012f) + transform.right * Mathf.Sin(t * 3.1f) * 0.015f;
+		TwoBone(legA[0], legB[0], legC[0], f0); TwoBone(legA[1], legB[1], legC[1], f1); legC[0].rotation = r0; legC[1].rotation = r1;
+	}
+
+	// a person who is already on the ground when a MetaHuman takes over
+	public void LieAlready() { pose = Pose.Lie; if (!canFight) return; down = true; fNow = F.Fall; fLeft = 0f; anim.SetInteger("Act", 50); anim.Play(FState[(int)F.Fall], 0, 0.98f); }
+
 	static RuntimeAnimatorController loco; static bool locoTried;
 	Animator anim; HumanPose ap; float procW = 1f, ikW, pelvisOff;
 	Transform hips; readonly Transform[] legA = new Transform[2], legB = new Transform[2], legC = new Transform[2];
@@ -152,7 +280,7 @@ public class MetaHumanMotion : MonoBehaviour
 		cur = (float[])rest.Clone();
 		idx = new int[Names.Length];
 		for (int i = 0; i < Names.Length; i++) idx[i] = M(Names[i]);
-		FindFace(a);
+		FindFace(a); FindFingers();
 		// V20: the legs, for putting the feet on the ground (curbs, slopes, steps)
 		hips = a.GetBoneTransform(HumanBodyBones.Hips);
 		HumanBodyBones[] la = { HumanBodyBones.LeftUpperLeg, HumanBodyBones.RightUpperLeg }, lb = { HumanBodyBones.LeftLowerLeg, HumanBodyBones.RightLowerLeg }, lc = { HumanBodyBones.LeftFoot, HumanBodyBones.RightFoot };
@@ -166,6 +294,7 @@ public class MetaHumanMotion : MonoBehaviour
 			if (idleKind < 0f) idleKind = Random.value < 0.55f ? 0f : Random.Range(1, 4);
 			a.SetFloat("IdleKind", idleKind);
 			anim = a; a.enabled = true; procW = 0f;
+			canFight = a.layerCount > 1 && a.HasState(0, FState[(int)F.Jab]);   // (an older controller has no fight states)
 		}
 		else a.enabled = false;   // no animation clips: the muscles are written by this script
 		return true;
@@ -247,12 +376,13 @@ public class MetaHumanMotion : MonoBehaviour
 	}
 
 	// Jump straight to the new pose (after a teleport or when this body is handed to another person)
-	public void Snap() { snap = true; hasLast = false; measured = 0f; }
+	public void Snap() { snap = true; hasLast = false; measured = 0f; fNow = F.None; down = false; lastStrike = lastHit = -99f; armsW = 0f; Lunge = 0f; }
 
 	// Body calls this
 	public void SetPose(Pose p, float t = 0f)
 	{
 		if (p == Pose.Hit && pose != Pose.Hit) hurtTimer = 1.2f;
+		if (canFight && Mocap) FightEvent(p, t);
 		pose = p; poseTime = t;
 	}
 
@@ -269,7 +399,8 @@ public class MetaHumanMotion : MonoBehaviour
 	public void Apply(float dt)
 	{
 		if (handler == null) return;
-		float t = Time.time + seed;
+		clock += dt; ticks++;
+		float t = clock + seed;
 
 		// how fast the person really moves over the ground
 		Vector3 p = transform.position;
@@ -379,7 +510,7 @@ public class MetaHumanMotion : MonoBehaviour
 				LegFwd(false, 0.95f * hit); Knee(false, 1.2f * chamber + 0.1f); Knee(true, 0.18f);
 				ArmDown(true, 0.42f); ArmDown(false, 0.42f); ArmFwd(true, 0.5f); ArmFwd(false, 0.2f - 0.4f * hit); Elbow(true, 1f); Elbow(false, 0.8f);
 				Add(K.Spine, -0.3f * hit); Add(K.HeadNod, -0.1f);
-				rate = 24f;
+				rate = 40f;   // (a snap: the foot is out when the game counts the kick)
 				break;
 			}
 			case Pose.Cheer:
@@ -410,16 +541,21 @@ public class MetaHumanMotion : MonoBehaviour
 		float k = snap ? 1f : 1f - Mathf.Exp(-rate * dt);
 		for (int i = 0; i < cur.Length; i++) cur[i] = Mathf.Lerp(cur[i], Mathf.Clamp(target[i], -2f, 2f), k);
 		bool standing = pose == Pose.Idle || pose == Pose.Walk || (pose == Pose.Drive && Mocap);   // (V20: driving from motion capture)
+		bool fighting = Mocap && FightStep(dt, sp);
 		if (Mocap)
 		{
 			// motion capture for standing and walking; the script's own poses for the rest, blended in and out (no snapping)
-			procW = snap ? (standing ? 0f : 1f) : Mathf.MoveTowards(procW, standing ? 0f : 1f, dt * 5f);
+			// (step 5: punches, hits and falls are motion capture too; the kick and the block are still the script's, quickly in and out)
+			bool own = pose == Pose.Kick || pose == Pose.Block || pose == Pose.Cheer;
+			float wantProc = canFight ? (own ? 1f : 0f) : standing ? 0f : 1f;
+			procW = snap ? wantProc : Mathf.MoveTowards(procW, wantProc, dt * (canFight ? 9f : 5f));
 			anim.SetFloat("Speed", sp, 0.12f, Mathf.Max(dt, 0.0001f));
 			anim.SetFloat("Carry", carry ? 1f : 0f, 0.25f, Mathf.Max(dt, 0.0001f));
 			// activities when standing still (after 1.5 s), the driving pose from motion capture
 			if (pose == Pose.Idle && sp < 0.15f) stillTime += dt; else stillTime = 0f;
 			int want = 0;
-			if (pose == Pose.Drive) want = (int)Act.Drive;
+			if (fighting) want = 50;
+			else if (pose == Pose.Drive) want = (int)Act.Drive;
 			else if (forceAct >= 0) want = forceAct;
 			else if (stillTime > 1.5f)
 			{
@@ -435,6 +571,7 @@ public class MetaHumanMotion : MonoBehaviour
 			else { act = 0; actTimer = 0f; }
 			anim.SetInteger("Act", want);
 			anim.SetFloat("Style", style);
+			if (fighting && fNow == F.Guard && procW < 0.01f) GuardBob(t);
 			anim.speed = sp > 6.5f ? sp / 6.5f : 1f;   // faster than the sprint clip: play it faster
 			if (procW > 0.001f)
 			{
@@ -456,8 +593,10 @@ public class MetaHumanMotion : MonoBehaviour
 		// the feet on the real ground: on a curb, a step or a slope each foot lands where the ground is (not in the air, not in it)
 		bool seated = anim != null && anim.enabled && (anim.GetInteger("Act") == (int)Act.Drive || anim.GetInteger("Act") == (int)Act.Sit || anim.GetInteger("Act") == (int)Act.SitTalk);
 		bool onFeet = (standing && !seated && camDist < 30f) || pose == Pose.Guard || pose == Pose.Block || pose == Pose.Cheer || pose == Pose.Jab || pose == Pose.Cross || pose == Pose.Hook || pose == Pose.Windup || pose == Pose.Hit;
+		if (down || fNow == F.Hook || fNow == F.HookRec || fNow == F.Fall || fNow == F.Knock) onFeet = false;
 		ikW = snap ? (onFeet ? 1f : 0f) : Mathf.MoveTowards(ikW, onFeet ? 1f : 0f, dt * 4f);
 		if (ikW > 0.001f) FootIK(dt);
+		if (canFight && Mocap) { LungeStep(dt); Fists(dt, !down && (clock - lastStrike < 1.6f || pose == Pose.Guard || pose == Pose.Block)); }
 		snap = false;
 
 		if (faceOn) Face(dt, t);
@@ -472,7 +611,7 @@ public class MetaHumanMotion : MonoBehaviour
 		if (m == Mood.Auto)
 		{
 			if (hurtTimer > 0f || pose == Pose.Lie) m = Mood.Hurt;
-			else if ((pose >= Pose.Guard && pose <= Pose.Block) || pose == Pose.Windup) m = Mood.Angry;
+			else if ((pose >= Pose.Guard && pose <= Pose.Block) || pose == Pose.Windup || clock - lastStrike < 1.6f) m = Mood.Angry;
 			else if (pose == Pose.Cheer) m = Mood.Happy;
 			else m = Mood.Calm;
 		}
