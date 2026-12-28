@@ -1,0 +1,224 @@
+{
+ "note": "Who says what in the game, and how. 'speaks' are the speaker words of dialogue_table.tsv. Nothing here is used by the game until the lines are made, approved and listed in cast.json.",
+ "voices": [
+  {
+   "id": "joel",
+   "designed": "Joel",
+   "gender": "male",
+   "age": "young adult",
+   "role": "player",
+   "speaks": [
+    "player"
+   ]
+  },
+  {
+   "id": "nzola",
+   "designed": "Nzola",
+   "gender": "female",
+   "age": "young adult",
+   "role": "narrator",
+   "speaks": [
+    "woman",
+    "NARRATOR"
+   ]
+  },
+  {
+   "id": "police",
+   "designed": "Police",
+   "gender": "male",
+   "age": "middle-aged",
+   "role": "police",
+   "speaks": [
+    "police",
+    "police_roulage"
+   ]
+  },
+  {
+   "id": "taxi",
+   "designed": "Taxi",
+   "gender": "male",
+   "age": "older",
+   "role": "taxi",
+   "speaks": [
+    "driver",
+    "taxi_driver",
+    "elder"
+   ]
+  },
+  {
+   "id": "vendor",
+   "designed": "Vendor",
+   "gender": "female",
+   "age": "middle-aged",
+   "role": "vendor",
+   "speaks": [
+    "vendor_woman",
+    "woman"
+   ]
+  },
+  {
+   "id": "customer",
+   "designed": "Customer",
+   "gender": "female",
+   "age": "adult",
+   "role": "woman",
+   "speaks": [
+    "woman"
+   ]
+  },
+  {
+   "id": "chargeur",
+   "designed": "Chargeur",
+   "gender": "male",
+   "age": "young",
+   "role": "receveur",
+   "speaks": [
+    "receveur",
+    "young",
+    "man",
+    "driver"
+   ]
+  },
+  {
+   "id": "passenger",
+   "designed": "Passenger",
+   "gender": "female",
+   "age": "adult",
+   "role": "woman",
+   "speaks": [
+    "woman"
+   ]
+  },
+  {
+   "id": "youth_a",
+   "designed": "Youth A",
+   "gender": "male",
+   "age": "young",
+   "role": "wewa",
+   "speaks": [
+    "wewa",
+    "young",
+    "man",
+    "driver"
+   ]
+  },
+  {
+   "id": "youth_b",
+   "designed": "Youth B",
+   "gender": "male",
+   "age": "young",
+   "role": "man",
+   "speaks": [
+    "man",
+    "young",
+    "vendor_man"
+   ]
+  },
+  {
+   "id": "woman",
+   "designed": "Woman",
+   "gender": "female",
+   "age": "young adult",
+   "role": "woman",
+   "speaks": [
+    "woman"
+   ]
+  },
+  {
+   "id": "ya_kasongo",
+   "designed": "Ya Kasongo",
+   "gender": "male",
+   "age": "older",
+   "role": "story",
+   "speaks": [
+    "elder",
+    "man"
+   ]
+  },
+  {
+   "id": "mama_nzola",
+   "designed": "Mama Nzola",
+   "gender": "female",
+   "age": "middle-aged",
+   "role": "story",
+   "speaks": [
+    "vendor_woman",
+    "woman",
+    "elder_woman"
+   ]
+  },
+  {
+   "id": "bozi",
+   "designed": "Bozi",
+   "gender": "male",
+   "age": "adult",
+   "role": "story",
+   "speaks": [
+    "man"
+   ]
+  },
+  {
+   "id": "papa_mpiana",
+   "designed": "Papa Mpiana",
+   "gender": "male",
+   "age": "elder",
+   "role": "elder",
+   "speaks": [
+    "elder",
+    "pastor"
+   ]
+  },
+  {
+   "id": "moyibi",
+   "designed": "Moyibi",
+   "gender": "male",
+   "age": "young",
+   "role": "story",
+   "speaks": [
+    "young",
+    "man"
+   ]
+  }
+ ],
+ "styles": {
+  "PlayerSays": "friendly, natural",
+  "Answers": "friendly, answering a passer-by",
+  "SellerSays": "calling out to customers, cheerful",
+  "Greetings": "friendly, in passing",
+  "WatchOut": "alarmed, shouting",
+  "Hit": "hurt and angry, shouting",
+  "Thief": "shouting for help, furious",
+  "Honk": "impatient, shouting from a car",
+  "Police": "shouting an order",
+  "Help": "terrified, calling for help",
+  "FightBack": "angry, ready to fight",
+  "PoliceOnFoot": "shouting an order, tense",
+  "Roulage": "firm traffic officer, loud",
+  "Pickup": "hurried, giving instructions",
+  "Blessings": "warm, grateful",
+  "Welcome": "warm, welcoming",
+  "Passed": "relieved, thankful",
+  "TooSlow": "disappointed, teasing",
+  "Busted": "serious, dramatic",
+  "Escaped": "excited, impressed",
+  "KnockedOut": "sorry, dramatic",
+  "PlaneCrash": "shocked, loud",
+  "King": "proud, celebrating"
+ },
+ "narrator_groups": [
+  "Welcome",
+  "Passed",
+  "TooSlow",
+  "Busted",
+  "Escaped",
+  "KnockedOut",
+  "PlaneCrash",
+  "King"
+ ],
+ "skip_groups": [
+  "GetInPlane",
+  "GetInCar",
+  "Talk",
+  "fare"
+ ]
+}

@@ -2,6 +2,7 @@
 
   python3 gemini_voices.py samples <out folder> [sample_conversations.json | story_scenes.json]     one designed voice per character, one .m4a per conversation
   python3 gemini_voices.py scenes  <out folder> [the same]     the same with a whole exchange per request: about a third of the requests
+  python3 gemini_voices.py game    <out folder> [--make]       one file per line and voice, named as the game wants them (without --make: only the plan)
   python3 gemini_voices.py cost                     what the samples and the whole game would cost
 The key is read from the Mac's Keychain (service "tosakana-gemini") or $GEMINI_API_KEY. It is never printed or written to a file.
 Only the standard library is used. voices.json keeps the id of each designed voice, so a character sounds the same for ever.
@@ -160,6 +161,42 @@ def samples(out, script="sample_conversations.json"):
     print(f"done: {total:.0f} s of speech; at the paid price of 2027 that is ${total * 25 * 18 / 1e6:.3f}")
 
 
+def line_key(t):
+    """the file name of a line: the same rule as Lingala.Line.Key in the game"""
+    t = t.lower().replace("ï", "i").replace("é", "e").replace("è", "e")
+    return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
+
+
+def game_lines():
+    """every (voice id, designed voice, line key, style, text) the game needs"""
+    import csv
+    g = json.load(open(HERE + "/game_voices.json", encoding="utf-8")); todo = {}
+    for row in csv.DictReader(open(HERE + "/dialogue_table.tsv", encoding="utf-8"), delimiter="\t"):
+        if row["group"] in g["skip_groups"]: continue       # (button labels, and prices that need the name of a place)
+        want = {"NARRATOR"} if row["group"] in g["narrator_groups"] else set(re.split(r"[,/ ]+", row["speakers"]))
+        for v in g["voices"]:
+            if want & set(v["speaks"]): todo[(v["id"], row["key"])] = (v["designed"], g["styles"][row["group"]], row["lingala"])
+    ids = {v["designed"]: v["id"] for v in g["voices"]}
+    for c in json.load(open(HERE + "/story_scenes.json", encoding="utf-8"))["conversations"]:
+        for who, style, text, en in c["lines"]: todo[(ids[who], line_key(text))] = (who, style, text)
+    return todo
+
+
+def game(out, make=False):
+    todo = game_lines(); cast = {}
+    for f in ("sample_conversations.json", "story_scenes.json"): cast.update(json.load(open(os.path.join(HERE, f), encoding="utf-8"))["cast"])
+    path = lambda k: f"{out}/{k[0]}/{k[1]}.wav"
+    left = [k for k in todo if not os.path.exists(path(k))]; words = sum(len(todo[k][2].split()) for k in left); s = words / 2.2 + 0.6 * len(left)
+    n = {}
+    for k in todo: n[k[0]] = n.get(k[0], 0) + 1
+    print(f"{len(todo)} files for {len(n)} voices: " + ", ".join(f"{a} {b}" for a, b in n.items()))
+    print(f"{len(left)} still to make, about {s / 60:.0f} min of speech: ${s * 25 * 9 / 1e6:.2f} until 31 Dec 2026, ${s * 25 * 18 / 1e6:.2f} from 1 Jan 2027; about {s * 32000 / 8 / 1e6:.1f} MB in the game")
+    if not make: print("(plan only; add --make to make them)"); return
+    for k in left:
+        who, style, text = todo[k]; a = say(text, style, voice(who, cast[who])); os.makedirs(f"{out}/{k[0]}", exist_ok=True); save(path(k), a)
+    print("all made")
+
+
 def cost():
     for name, lines in (("7 sample conversations", 33), ("3,500 lines (the V20 plan)", 3500), ("10,000 lines", 10000)):
         s = lines * 4.0
@@ -169,4 +206,5 @@ def cost():
 if __name__ == "__main__":
     if sys.argv[1:2] == ["samples"]: samples(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     elif sys.argv[1:2] == ["scenes"]: scenes(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
+    elif sys.argv[1:2] == ["game"]: game(os.path.expanduser(sys.argv[2]), "--make" in sys.argv)
     else: cost()
