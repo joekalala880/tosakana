@@ -196,6 +196,71 @@ public static class TowerDress
 		System.Threading.Interlocked.Increment(ref WorldTowers);
 	}
 
+	// V20 step 4: the 2-4 storey blocks (5.5-15 m, flat roof) of the streamed city: what the street photos show on nearly
+	// every one - a black water tank on a steel stand, sometimes a stair room, a slab over the door and a balcony or two
+	// on the open side. Kept small (boxes, a 10-sided tank) as there are thousands of these.
+	public static int MidRise;
+	public static void BuildMid(WorldMesher.Part part, int paintSub, int concreteSub, List<Vector3> outline, float ground, float roof, uint hash, System.Func<Vector3, Vector3, float, bool> open)
+	{
+		var b = new B(part, paintSub, concreteSub, concreteSub + 1, concreteSub + 2);
+		Vector3 c = Vector3.zero; foreach (Vector3 q in outline) c += q; c /= outline.Count;
+		var loop = new List<Vector3>(outline.Count); foreach (Vector3 q in outline) loop.Add(new Vector3(q.x, roof, q.z));
+		var t = new Tower { outline = loop, ground = ground, roof = roof, centre = new Vector3(c.x, roof, c.z) };
+		var rnd = new System.Random((int)(hash & 0x7fffffff));
+		float H = roof - ground; int floors = Mathf.Max(2, Mathf.RoundToInt(H / 3.2f));
+		// the longest open side is the street side: a slab over the door, and maybe balconies above it
+		int best = -1; float bestL = 0;
+		for (int i = 0; i < loop.Count; i++) { float L = Len(t, i); if (L > bestL && L >= 4.5f) { bestL = L; best = i; } }
+		if (best >= 0)
+		{
+			Vector3 a = loop[best], e = loop[(best + 1) % loop.Count];
+			Vector3 d = e - a; d.y = 0; float L = d.magnitude; d /= L; Vector3 o = new Vector3(d.z, 0, -d.x);
+			Vector3 mid = (a + e) * 0.5f; mid.y = ground;
+			if (open(mid, o, 2.5f) && open(mid, o, 5f))
+			{
+				float doorAt = ((float)rnd.NextDouble() - 0.5f) * (L - 3f);
+				b.Box(b.C, mid + d * doorAt + o * 0.6f + Vector3.up * 2.65f, d, o, 2.2f, 1.2f, 0.14f);   // the slab over the door
+				b.Box(b.T, mid + d * doorAt + o * 0.02f + Vector3.up * 1.1f, d, o, 1.1f, 0.03f, 2.2f);   // the steel door
+				if (rnd.NextDouble() < 0.55)
+				{
+					float w = Mathf.Min(L - 1.2f, 2.6f + (float)rnd.NextDouble() * 2.4f);
+					float at = ((float)rnd.NextDouble() - 0.5f) * (L - w - 0.6f);
+					for (int f = 1; f < floors; f++)
+					{
+						Vector3 y = Vector3.up * (f * 3.2f), p = mid + d * at + y;
+						b.Box(b.C, p + o * 0.5f, d, o, w, 1f, 0.16f);
+						if (rnd.NextDouble() < 0.6) b.Box(b.P, p + o * 0.97f + Vector3.up * 0.5f, d, o, w, 0.1f, 0.85f);   // solid parapet
+						else { b.Box(b.M, p + o * 0.97f + Vector3.up * 0.95f, d, o, w, 0.06f, 0.06f); for (float s = -w * 0.5f; s <= w * 0.5f + 0.01f; s += w / 4f) b.Box(b.M, p + o * 0.97f + d * s + Vector3.up * 0.48f, d, o, 0.05f, 0.05f, 0.9f); }
+					}
+				}
+			}
+		}
+		// the roof: a parapet lip, a tank or two, sometimes a stair room
+		float area = 0; for (int i = 0; i < loop.Count; i++) { Vector3 q = loop[i], r = loop[(i + 1) % loop.Count]; area += q.x * r.z - r.x * q.z; }
+		area = Mathf.Abs(area) * 0.5f;
+		Vector3 d0 = loop[1] - loop[0]; d0.y = 0; d0.Normalize(); Vector3 o0 = new Vector3(d0.z, 0, -d0.x);
+		Vector3 spot = Inside(loop, t.centre) && EdgeDist(loop, t.centre) > 1.6f ? t.centre : new Vector3(float.NaN, 0, 0);
+		if (!float.IsNaN(spot.x))
+		{
+			if (area > 70f && rnd.NextDouble() < 0.4)
+			{
+				b.Box(b.P, spot + Vector3.up * 1.25f, d0, o0, 2.6f, 2.4f, 2.5f);
+				b.Box(b.C, spot + Vector3.up * 2.57f, d0, o0, 2.9f, 2.7f, 0.14f);
+				b.Box(b.T, spot + Vector3.up * 1f + o0 * 1.21f, d0, o0, 0.85f, 0.02f, 1.95f);
+				spot += Vector3.up * 2.64f;   // the tank stands on the room
+			}
+			else
+			{
+				b.Box(b.M, spot + Vector3.up * 0.9f, d0, o0, 1.5f, 1.5f, 0.07f);
+				for (int s = 0; s < 4; s++) b.Box(b.M, spot + (s < 2 ? d0 : -d0) * 0.68f + (s % 2 == 0 ? o0 : -o0) * 0.68f + Vector3.up * 0.45f, d0, o0, 0.07f, 0.07f, 0.9f);
+				spot += Vector3.up * 0.94f;
+			}
+			b.Cylinder(b.T, spot, 0.62f, 1.25f, 10);
+			if (area > 120f && rnd.NextDouble() < 0.45) b.Cylinder(b.T, spot + d0 * 1.45f, 0.55f, 1.1f, 10);
+		}
+		System.Threading.Interlocked.Increment(ref MidRise);
+	}
+
 	// materials for the world's dress part: one paint per wall material, then concrete, metal, black tanks
 	public static Material[] WorldMats(Material[] walls)
 	{

@@ -629,7 +629,7 @@ public class WorldDriveTaker : MonoBehaviour
 					Log("tower close-up " + j + ": " + h.ToString("0") + " m tall, " + (c - me).magnitude.ToString("0") + " m from you");
 				}
 			}
-			Log("architecture pictures at route point " + i + " (" + (labelsNear(world, p)) + "); towers dressed so far: " + TowerDress.Towers + " in Gombe (" + TowerDress.Meshes + " meshes), " + TowerDress.WorldTowers + " in the streamed city; sides open " + TowerDress.SidesOpen + ", blocked " + TowerDress.SidesBlocked + " (last tile " + TowerDress.LastMs.ToString("0.0") + " ms)");
+			Log("architecture pictures at route point " + i + " (" + (labelsNear(world, p)) + "); towers dressed so far: " + TowerDress.Towers + " in Gombe (" + TowerDress.Meshes + " meshes), " + TowerDress.WorldTowers + " in the streamed city, " + TowerDress.MidRise + " smaller blocks; sides open " + TowerDress.SidesOpen + ", blocked " + TowerDress.SidesBlocked + " (last tile " + TowerDress.LastMs.ToString("0.0") + " ms)");
 		}
 	}
 	static string labelsNear(KinshasaWorld w, Vector3 p) { return KinshasaWorld.Region() + " " + p.x.ToString("0") + "," + p.z.ToString("0"); }

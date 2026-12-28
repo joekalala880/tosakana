@@ -307,6 +307,7 @@ public class KinshasaWorld : MonoBehaviour
 		if (r.roads != null) tris += Piece(go, "Roads", r.roads, new[] { look.asphalt, look.dirt }, true, ShadowCastingMode.Off);
 		tris += Piece(go, "Buildings", r.buildings, look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
 		if (r.dress != null) { if (dressMats == null) dressMats = TowerDress.WorldMats(look.walls); tris += Piece(go, "Tower Dress", r.dress, dressMats, true, ShadowCastingMode.On); }
+		if (r.blockDress != null) { if (dressMats == null) dressMats = TowerDress.WorldMats(look.walls); tris += Piece(go, "Block Dress", r.blockDress, dressMats, true, ShadowCastingMode.Off); }
 		if (look.water != null) tris += Piece(go, "Water", r.water, new[] { look.water }, true, ShadowCastingMode.Off);
 		// V20: the buildings a detailed house replaces: their boxes stay (far view, collisions) and HouseKit hides them near you
 		HouseKit.Forget(Key(t.ix, t.iz));

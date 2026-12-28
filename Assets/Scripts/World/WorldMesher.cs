@@ -21,6 +21,7 @@ public class WorldMesher
 		public Part ground, roads, buildings, water;
 		public Part houses;                     // V20: the boxes of the buildings a detailed house replaces near you
 		public Part dress;                      // V20 step 4: balconies, canopies and roof clutter on the tall buildings (TowerDress)
+		public Part blockDress;                 // V20 step 4: tanks, door slabs and balconies of the 2-4 storey blocks (no shadows)
 		public List<HousePlace> housePlaces;    // V20: where those houses stand (tile space)
 		public int lod;            // 0 = full, 1 = far
 		public int roadCount, buildingCount;
@@ -263,6 +264,16 @@ public class WorldMesher
 				var outline = new List<Vector3>(n); foreach (Vector2 q in pts) outline.Add(new Vector3(q.x, baseY + 0.3f, q.y));
 				Vector2[] self = pts;
 				TowerDress.BuildInto(res.dress, wm, wallMaterials, outline, highY, top, GlassWalls != null && wm < GlassWalls.Length && GlassWalls[wm],
+					(mid, o, h) => !NearOther(others, self, new Vector2(mid.x + o.x * 1.5f, mid.z + o.z * 1.5f)));
+			}
+			// V20 step 4: the 2-4 storey blocks with a flat roof: tanks, door slab, small balconies (not the detailed houses)
+			else if (lod == 0 && !TowerDress.Off && p == all && b.levels >= 2 && top - highY >= 5.5f && n >= 4 && n <= 8)
+			{
+				if (res.blockDress == null) res.blockDress = new Part(wallMaterials + 3);
+				if (others == null) others = Outlines(t);
+				var outline = new List<Vector3>(n); foreach (Vector2 q in pts) outline.Add(new Vector3(q.x, baseY + 0.3f, q.y));
+				Vector2[] self = pts;
+				TowerDress.BuildMid(res.blockDress, wm, wallMaterials, outline, highY, top, hash,
 					(mid, o, h) => !NearOther(others, self, new Vector2(mid.x + o.x * 1.5f, mid.z + o.z * 1.5f)));
 			}
 		}
