@@ -55,6 +55,15 @@ public class GombeStory : MonoBehaviour
 	Transform kasongo, runner;
 	readonly Dictionary<string, Transform> cast = new Dictionary<string, Transform>();
 	Transform Who(string name) { Transform t; return name == null || name == "Kasongo" || !cast.TryGetValue(name, out t) || t == null ? kasongo : t; }
+	// Who says this line: the person named in it when they are standing here, else the person the scene is with
+	Transform TalkerOf(Step s, Line l)
+	{
+		Transform scene = Who(s.speaker), t = null;
+		if (l.who.Contains("Kasongo")) t = kasongo;
+		else foreach (KeyValuePair<string, Transform> c in cast) if (c.Value != null && (l.who.Contains(c.Key) || c.Value.name == l.who)) t = c.Value;
+		return t != null && t.gameObject.activeInHierarchy && (t.position - play.player.transform.position).sqrMagnitude < 8f * 8f ? t : scene;
+	}
+
 	public int Mission { get; private set; }
 	public int MissionsDone { get; private set; }
 	public static readonly string[] Titles = { "Ebandeli  ·  The beginning", "Bozi azongi  ·  Bozi comes back", "Sape na Kin  ·  The sapeur's suit" };
@@ -344,9 +353,8 @@ public class GombeStory : MonoBehaviour
 		// Version 18: the line is said out loud when it has a recording (Resources/Voices/<line>.wav, the same names as
 		// Tools > Tosakana > Record Voices); lines with no recording yet are listed in story_lines_to_record.txt in the game's data folder (DevFiles)
 		Lingala.Line spoken = new Lingala.Line(l.lingala, l.english);
-		Transform talker = l.who == "You" ? play.player.transform : Who(s.speaker);
-		if (Voice.HasRecording(spoken)) { if (talker != null) Voice.Say(talker.gameObject, spoken); }
-		else NoteMissing(l);
+		Transform talker = l.who == "You" ? play.player.transform : TalkerOf(s, l);
+		if (talker != null && Voice.SayAs(talker.gameObject, spoken, l.who) == null) NoteMissing(l);
 		if (StepIndex + 1 < steps.Count && steps[StepIndex + 1].kind == Kind.LosePolice) { }
 	}
 
@@ -409,10 +417,13 @@ public class GombeStory : MonoBehaviour
 
 	void FaceSpeaker(Step s)
 	{
-		Transform other = Who(s.speaker);
+		Line now = s.lines[Mathf.Min(line, s.lines.Length - 1)];
+		Transform other = now.who == "You" ? Who(s.speaker) : TalkerOf(s, now);
 		if (other == null) return;
 		Transform me = play.player.transform;
 		bool youTalk = s.lines[Mathf.Min(line, s.lines.Length - 1)].who == "You";
+		if (kasongo != null && kasongo != other) Talking(kasongo, false);
+		foreach (KeyValuePair<string, Transform> c in cast) if (c.Value != null && c.Value != other) Talking(c.Value, false);
 		Talking(me, youTalk); Talking(other, !youTalk);
 		Letterbox(true);
 		// the two face each other
@@ -453,7 +464,8 @@ public class GombeStory : MonoBehaviour
 	void EndTalk()
 	{
 		Step st = steps[StepIndex];
-		Talking(play.player.transform, false); Talking(Who(st.speaker), false);
+		Talking(play.player.transform, false); Talking(kasongo, false);
+		foreach (KeyValuePair<string, Transform> c in cast) if (c.Value != null) Talking(c.Value, false);
 		Letterbox(false);
 		play.cameraOverride = false;
 		if (subtitlePanel != null) subtitlePanel.SetActive(false);

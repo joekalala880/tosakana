@@ -36,6 +36,16 @@ This is research, not legal advice. Before release, a lawyer should read section
 
 **Also confirmed:** the OmniVoice base weights are now stated as CC-BY-NC, so neither OmniVoice nor OmniVoice-Lingala can be used in the game. `aguashah/lingala-tts` is CC-BY-SA with one Bible-reading voice: not a fit.
 
+**Before release, all of these must be true** (28 Dec 2026). Until then `license_ok` stays `false` in `cast.json`, and the game does not play the voice:
+
+- [ ] Every shipped line was made on the **paid** tier, with the date and the model written down
+- [ ] Google's terms saved as they read on that day (they can change)
+- [ ] Google's Generative AI Prohibited Use Policy read, and nothing in it touches the game's use
+- [ ] The free samples used for judging are **not** in the build
+- [ ] The age rule and "no sentence clearly grants commercial use" looked at by a lawyer, or answered in writing by Google
+- [ ] The credits say that voices are AI-generated; the store pages say so where the store asks for it (check each store's own rule)
+- [ ] No designed voice copies a real person (all 16 are made from text descriptions only)
+
 Tool: `tools/voice/gemini_voices.py` (one designed voice per character, sample conversations, cost). The key stays in the Mac's Keychain.
 
 ---

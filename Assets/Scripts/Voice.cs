@@ -32,12 +32,37 @@ public static class Voice
 		if (!string.IsNullOrEmpty(voiceId))
 		{
 			string k = "AI/" + voiceId + "/" + line.Key;
-			AudioClip ai;
-			if (!recordings.TryGetValue(k, out ai)) { ai = Resources.Load<AudioClip>("Voices/" + k); recordings[k] = ai; }
+			AudioClip ai = AIClip(k);
 			if (ai != null) return ai;
+			// this voice does not have the line: someone else of the same gender says it, before Joel's recording does
+			VoiceCast.Entry me = VoiceCast.Get(voiceId);
+			if (me != null)
+				foreach (VoiceCast.Entry e in VoiceCast.Usable)
+					if (e != me && e.gender == me.gender && (ai = AIClip("AI/" + e.id + "/" + line.Key)) != null) return ai;
 		}
 		return Recording(line);
 	}
+
+	static AudioClip AIClip(string k)
+	{
+		AudioClip ai;
+		if (!recordings.TryGetValue(k, out ai)) { ai = Resources.Load<AudioClip>("Voices/" + k); recordings[k] = ai; }
+		return ai;
+	}
+
+	// A story line: always in the voice of the person whose line it is, even when someone else stands in the picture.
+	// Returns null (and says nothing) when there is neither an AI voice nor a recording for it.
+	public static VoiceSpeaker SayAs(GameObject who, Lingala.Line line, string character)
+	{
+		string voice = VoiceCast.OfCharacter(character);
+		if (who == null || ClipFor(line, voice) == null) return null;
+		VoiceSpeaker speaker = who.GetComponent<VoiceSpeaker>();
+		if (speaker == null) speaker = who.AddComponent<VoiceSpeaker>();
+		speaker.Speak(line, true, voice);
+		return speaker;
+	}
+
+	public static void PutForTest(string name, AudioClip clip) { recordings[name] = clip; }   // (for the checks)
 
 	public static bool HasRecording(Lingala.Line line) { return Recording(line) != null; }
 	public static void ForgetRecordings() { recordings.Clear(); VoiceCast.Forget(); }
@@ -86,7 +111,7 @@ public static class Voice
 	public static int CutOff;   // background lines cut off for an important one (for the checks)
 }
 
-// Put on anything that talks. Everyone uses your recorded voice, exactly as you recorded it.
+// Put on anything that talks: with their AI voice once voices are approved, until then with your recordings.
 public class VoiceSpeaker : MonoBehaviour
 {
 	public string LastLingala { get; private set; }
@@ -123,15 +148,17 @@ public class VoiceSpeaker : MonoBehaviour
 	}
 
 	Lingala.Line waiting;
+	string waitingVoice;
 	bool currentImportant;
 	bool hasWaiting;
 	float waitUntil;
 
-	public void Speak(Lingala.Line line, bool important)
+	public void Speak(Lingala.Line line, bool important, string asVoice = null)
 	{
 		if (source == null) Awake();
-		if (voiceId == null && !isNarrator) voiceId = VoiceCast.For(gameObject, role, gender);
-		AudioClip clip = Voice.ClipFor(line, voiceId);
+		if (voiceId == null) voiceId = isNarrator ? VoiceCast.NarratorVoice : VoiceCast.For(gameObject, role, gender);
+		string use = asVoice ?? voiceId;
+		AudioClip clip = Voice.ClipFor(line, use);
 		bool busy = important ? Voice.BusyImportant : Voice.Busy;
 		// A small line that can't be said now (someone else is talking, or you are far) is just skipped
 		if (!important && (clip == null || busy || (source.spatialBlend > 0.5f && TooFar(30f))))
@@ -150,7 +177,7 @@ public class VoiceSpeaker : MonoBehaviour
 		}
 		if (busy)
 		{
-			waiting = line;              // wait for the other voice to finish, then talk
+			waiting = line; waitingVoice = use;   // wait for the other voice to finish, then talk
 			hasWaiting = true;
 			waitUntil = Time.time + (source.spatialBlend > 0.5f ? 4f : 8f);
 			return;
@@ -184,7 +211,7 @@ public class VoiceSpeaker : MonoBehaviour
 		else if (!(currentImportant ? Voice.BusyImportant : Voice.Busy))
 		{
 			if (currentImportant && Voice.Talking != null && Voice.Talking != this && Voice.Talking.Speaking) { Voice.Talking.source.Stop(); Voice.CutOff++; }
-			AudioClip clip = Voice.ClipFor(waiting, voiceId);
+			AudioClip clip = Voice.ClipFor(waiting, waitingVoice);
 			hasWaiting = false;
 			if (clip != null) Play(clip);
 		}

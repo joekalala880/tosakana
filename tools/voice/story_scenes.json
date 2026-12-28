@@ -10,22 +10,26 @@
   "Ya Kasongo": {
    "gender": "male",
    "age": "55",
-   "who": "elegant old sapeur, an uncle to everyone: rich, theatrical, warm voice"
+   "who": "elegant old sapeur, an uncle to everyone: rich, theatrical, warm voice",
+   "accent": "the showy, French-loving speech of the old sapeurs of Matonge"
   },
   "Mama Nzola": {
    "gender": "female",
    "age": "48",
-   "who": "strong market woman who sells cloth: full, commanding, warm voice"
+   "who": "strong market woman who sells cloth: full, commanding, warm voice",
+   "accent": "grew up on the river in Équateur: a light river-Lingala accent"
   },
   "Bozi": {
    "gender": "male",
    "age": "32",
-   "who": "street gang leader: rough, low, threatening voice"
+   "who": "street gang leader: rough, low, threatening voice",
+   "accent": "hard street Lingala of the Kinshasa gangs"
   },
   "Papa Mpiana": {
    "gender": "male",
    "age": "68",
-   "who": "old tailor: thin, soft, slightly shaky voice"
+   "who": "old tailor: thin, soft, slightly shaky voice",
+   "accent": "came from Kongo Central as a boy: a light Kikongo accent"
   },
   "Moyibi": {
    "gender": "male",

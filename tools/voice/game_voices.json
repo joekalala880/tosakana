@@ -6,17 +6,16 @@
    "designed": "Joel",
    "gender": "male",
    "age": "young adult",
-   "role": "player",
    "speaks": [
     "player"
-   ]
+   ],
+   "character": "You"
   },
   {
    "id": "nzola",
    "designed": "Nzola",
    "gender": "female",
    "age": "young adult",
-   "role": "narrator",
    "speaks": [
     "woman",
     "NARRATOR"
@@ -27,10 +26,12 @@
    "designed": "Police",
    "gender": "male",
    "age": "middle-aged",
-   "role": "police",
    "speaks": [
     "police",
     "police_roulage"
+   ],
+   "also": [
+    "Hit"
    ]
   },
   {
@@ -38,7 +39,6 @@
    "designed": "Taxi",
    "gender": "male",
    "age": "older",
-   "role": "taxi",
    "speaks": [
     "driver",
     "taxi_driver",
@@ -50,7 +50,6 @@
    "designed": "Vendor",
    "gender": "female",
    "age": "middle-aged",
-   "role": "vendor",
    "speaks": [
     "vendor_woman",
     "woman"
@@ -61,7 +60,6 @@
    "designed": "Customer",
    "gender": "female",
    "age": "adult",
-   "role": "woman",
    "speaks": [
     "woman"
    ]
@@ -71,7 +69,6 @@
    "designed": "Chargeur",
    "gender": "male",
    "age": "young",
-   "role": "receveur",
    "speaks": [
     "receveur",
     "young",
@@ -84,7 +81,6 @@
    "designed": "Passenger",
    "gender": "female",
    "age": "adult",
-   "role": "woman",
    "speaks": [
     "woman"
    ]
@@ -94,7 +90,6 @@
    "designed": "Youth A",
    "gender": "male",
    "age": "young",
-   "role": "wewa",
    "speaks": [
     "wewa",
     "young",
@@ -107,7 +102,6 @@
    "designed": "Youth B",
    "gender": "male",
    "age": "young",
-   "role": "man",
    "speaks": [
     "man",
     "young",
@@ -119,7 +113,6 @@
    "designed": "Woman",
    "gender": "female",
    "age": "young adult",
-   "role": "woman",
    "speaks": [
     "woman"
    ]
@@ -129,55 +122,55 @@
    "designed": "Ya Kasongo",
    "gender": "male",
    "age": "older",
-   "role": "story",
    "speaks": [
     "elder",
     "man"
-   ]
+   ],
+   "character": "Kasongo"
   },
   {
    "id": "mama_nzola",
    "designed": "Mama Nzola",
    "gender": "female",
    "age": "middle-aged",
-   "role": "story",
    "speaks": [
     "vendor_woman",
     "woman",
     "elder_woman"
-   ]
+   ],
+   "character": "Nzola"
   },
   {
    "id": "bozi",
    "designed": "Bozi",
    "gender": "male",
    "age": "adult",
-   "role": "story",
    "speaks": [
     "man"
-   ]
+   ],
+   "character": "Bozi"
   },
   {
    "id": "papa_mpiana",
    "designed": "Papa Mpiana",
    "gender": "male",
    "age": "elder",
-   "role": "elder",
    "speaks": [
     "elder",
     "pastor"
-   ]
+   ],
+   "character": "Mpiana"
   },
   {
    "id": "moyibi",
    "designed": "Moyibi",
    "gender": "male",
    "age": "young",
-   "role": "story",
    "speaks": [
     "young",
     "man"
-   ]
+   ],
+   "character": "Moyibi"
   }
  ],
  "styles": {

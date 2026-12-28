@@ -77,7 +77,7 @@ def save(path, a):
 def voice(name, who):
     os.makedirs(STORE, exist_ok=True); ids = json.load(open(IDS)) if os.path.exists(IDS) else {}
     if name in ids: return ids[name]
-    desc = (f"{who['gender']} voice, {who['age']} years old: {who['who']}. Born and raised in Kinshasa, Congo. Speaks everyday Kinshasa Lingala "
+    desc = (f"{who['gender']} voice, {who['age']} years old: {who['who']}. {'Way of speaking: ' + who['accent'] + '. ' if who.get('accent') else ''}Lives in Kinshasa, Congo. Speaks everyday Kinshasa Lingala "
             "mixed with French, with a natural Congolese (Kinois) accent, never a European French or American accent. Sounds like a real person in the street, not an announcer.")
     err = None
     for code in ("ln-CD", "ln", "fr-CD", None):      # (the page does not state Lingala's code)
@@ -175,8 +175,13 @@ def game_lines():
         if row["group"] in g["skip_groups"]: continue       # (button labels, and prices that need the name of a place)
         want = {"NARRATOR"} if row["group"] in g["narrator_groups"] else set(re.split(r"[,/ ]+", row["speakers"]))
         for v in g["voices"]:
-            if want & set(v["speaks"]): todo[(v["id"], row["key"])] = (v["designed"], g["styles"][row["group"]], row["lingala"])
+            if want & set(v["speaks"]) or row["group"] in v.get("also", []): todo[(v["id"], row["key"])] = (v["designed"], g["styles"][row["group"]], row["lingala"])
     ids = {v["designed"]: v["id"] for v in g["voices"]}
+    names = re.search(r"CommuneNames\s*=\s*\{(.*?)\}", open(HERE + "/../../Assets/Scripts/Lingala.cs", encoding="utf-8").read(), re.S)
+    for n in re.findall(r'"([^"]+)"', names[1]):          # "Bokomi malamu na Bandal!": one for each commune
+        t = f"Bokomi malamu na {n}!"
+        for v in g["voices"]:
+            if "NARRATOR" in v["speaks"]: todo[(v["id"], line_key(t))] = (v["designed"], g["styles"]["Welcome"], t)
     for c in json.load(open(HERE + "/story_scenes.json", encoding="utf-8"))["conversations"]:
         for who, style, text, en in c["lines"]: todo[(ids[who], line_key(text))] = (who, style, text)
     return todo
