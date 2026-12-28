@@ -7,7 +7,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 - [x] 2. All 219 gameplay checks re-run on the V20 build, failures fixed (26 Dec: 219 of 219; the one failure, background talk blocking answers to you, was fixed)
 - [ ] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers (models done, my own; bus physics still open)
 - [x] 4. Real buildings for Gombe; a recognizable look per commune (facade shader, Gombe tower shapes and commune looks done; the looks are my own reading of the city, not a survey)
-- [ ] 5. Better distant crowd; better fighting moves
+- [x] 5. Better distant crowd; better fighting moves (MetaHuman crowd with real shapes far away, mocap fighting, faces lit against the sun, attackers in different shirts; 219 of 219 checks, film 59.7 fps. Still open: up close everyone shares two faces)
 - [ ] 6. Taxi pickups, minibus stops, markets built from real props (27 Dec: people wave down taxis and minibuses, which pull over, let them in and let passengers off; tested in a 6 km drive). Still to do: market props, bus-stop places
 - [ ] 7. Licensed or consented voices (or subtitles only); street conversations; mission dialogue stays clear
 - [ ] 8. The 3 story missions completable start to finish (automatic test) and fun (rated 4/5 or more)
