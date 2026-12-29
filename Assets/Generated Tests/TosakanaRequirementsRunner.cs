@@ -239,8 +239,8 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		ClearAround(laneAhead, 40f, stopCar);
 		stopper.PlaceAt(1, 0, 1, 4f);
 		player.Teleport(new Vector3(laneAhead.x, 0.05f, laneAhead.z), 270f);
-		float honkWait = Time.time + 7f;
-		while (Time.time < honkWait && !IsLine(Said(stopper.gameObject), Lingala.Honk))
+		float placed = Time.time, honkWait = Time.time + 7f;   // (only a shout from after now: a driver who had just shouted at someone else ended the wait at once, 22 m away)
+		while (Time.time < honkWait && !(IsLine(Said(stopper.gameObject), Lingala.Honk) && stopper.GetComponent<VoiceSpeaker>().LastTime > placed))
 			yield return null;
 		float gap = Flat(stopCar.transform.position - player.transform.position);
 		string inFront = "";   // (who else stands in front of the car, when it stops too early)

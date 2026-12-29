@@ -71,6 +71,22 @@ public class WorldTile
 		return p;
 	}
 
+	// V20p: the map files put the ground 3 m down under the hand-built Gombe. Between the last hidden point and the first real one the
+	// streets just outside Gombe sank with it: a dip of up to 1.5 m at its edge. The outermost hidden points come up to 20 cm under
+	// Gombe's ground, so the streets arrive level. (By position, not by neighbours in the file: both tiles at a seam agree.)
+	public int LevelGombeEdge(Rect gombe, float yOffset)
+	{
+		if (gombe.width <= 0f || !gombe.Overlaps(new Rect(ix * size, iz * size, size, size))) return 0;
+		float step = size / (heightN - 1); int changed = 0; Rect deep = Rect.MinMaxRect(gombe.xMin + step, gombe.yMin + step, gombe.xMax - step, gombe.yMax - step);
+		for (int z = 0; z < heightN; z++) for (int x = 0; x < heightN; x++)
+		{
+			Vector2 p = new Vector2(ix * size + x * step, iz * size + z * step); int i = z * heightN + x;
+			if (!gombe.Contains(p) || deep.Contains(p) || Mathf.Abs(heights[i] * 0.01f + yOffset + 3f) > 0.05f) continue;   // (the river's bed lies deeper: leave it)
+			heights[i] = (ushort)Mathf.Clamp(Mathf.RoundToInt((-0.2f - yOffset) * 100f), 0, 65535); changed++;
+		}
+		return changed;
+	}
+
 	// The ground height (world y) at a point inside the tile (local meters), bilinear
 	public float Height(float lx, float lz, float yOffset)
 	{

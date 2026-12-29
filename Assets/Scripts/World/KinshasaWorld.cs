@@ -235,6 +235,7 @@ public class KinshasaWorld : MonoBehaviour
 		Settled = !any && jobs == 0 && done.IsEmpty;
 	}
 
+	static readonly bool oldEdge = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oldGombeEdge") >= 0;   // (to compare)
 	void Request(long key, TileState t, int lod)
 	{
 		t.busy = true;
@@ -246,7 +247,8 @@ public class KinshasaWorld : MonoBehaviour
 			try
 			{
 				Stopwatch w = Stopwatch.StartNew();
-				WorldTile data = cached ?? WorldTile.Read(File.ReadAllBytes(path));
+				WorldTile data = cached;
+				if (data == null) { data = WorldTile.Read(File.ReadAllBytes(path)); if (!oldEdge) data.LevelGombeEdge(WorldMesher.HandBuilt, yOffset); }
 				WorldMesher.Result r = mesher.Build(data, lod);
 				lock (this) { builds++; buildMsTotal += w.Elapsed.TotalMilliseconds; }
 				done.Enqueue(r);

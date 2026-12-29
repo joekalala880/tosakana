@@ -48,6 +48,7 @@ public class StreetCheckTaker : MonoBehaviour
 			if (!life.StreetNear(real - FloatingOrigin.WorldOffset, out at, out along)) { bad++; Line("FAIL " + p[0] + ": no street near the spot"); continue; }
 			bp.player.Teleport(at + Vector3.up * 0.2f, Quaternion.LookRotation(along).eulerAngles.y);
 			Line("OVER " + p[0] + ": you " + Over(at) + "\n      the map's spot " + Over(real - FloatingOrigin.WorldOffset) + "\n      " + life.Roofs(at));
+			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-layers") >= 0) { yield return new WaitForSeconds(4f); Layers(at, p[0]); Vector3 cp = cam.transform.position; cam.transform.SetPositionAndRotation(new Vector3(at.x, at.y + 5f, -3298f - FloatingOrigin.WorldOffset.z), Quaternion.Euler(20f, 180f, 0)); yield return new WaitForEndOfFrame(); Shot(cam, Path.Combine(folder, "layers_" + p[0].Replace(" ", "_") + ".jpg")); cam.transform.position = cp; continue; }
 			Vector3 eye = at - along * 9f + Vector3.up * 4.2f; { Vector3 from = at + Vector3.up * 2f; RaycastHit wall; if (Physics.SphereCast(from, 0.5f, eye - from, out wall, (eye - from).magnitude) && wall.rigidbody == null) eye = from + (eye - from).normalized * Mathf.Max(0.5f, wall.distance - 0.3f); } cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at + along * 25f + Vector3.up * 1f - eye));
 			yield return new WaitForSeconds(9f);
 			string day = life.DensityReport() + "; " + life.Where(at, along); int cars, movingCars, people, movingPeople; life.CountLife(out cars, out movingCars, out people, out movingPeople); int wantC = life.CarsWanted, wantP = life.PeopleWanted; bool alive = life.enabled; int seenP, seenC, nearP; life.CountSeen(out seenP, out seenC, out nearP);
@@ -141,6 +142,21 @@ public class StreetCheckTaker : MonoBehaviour
 		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet);
 	}
 	void End(string folder) { File.WriteAllText(Path.Combine(folder, "street_report.txt"), report); Application.Quit(); }
+	// -layers: the height of the visible street along lines that cross the south edge of the hand-built Gombe (z -3313): a dip there is a hole in the street
+	void Layers(Vector3 at, string name)
+	{
+		Vector3 off = FloatingOrigin.WorldOffset; float lowest = 0f, step = 0f; string say = "";
+		for (float x = -30f; x <= 30f; x += 5f)
+		{
+			say += "\n      x " + (at.x + off.x + x).ToString("0", CultureInfo.InvariantCulture) + ":"; float last = float.NaN;
+			for (float z = -3300f; z >= -3345f; z -= 1f)
+			{
+				float top = float.MinValue; string on = "-"; foreach (RaycastHit k in Physics.RaycastAll(new Vector3(at.x + x, at.y + 9f, z - off.z), Vector3.down, 18f, ~0, QueryTriggerInteraction.Ignore)) if ((k.collider.name.StartsWith("Sidewalks") || k.collider.name.StartsWith("Ground") || k.collider.name.StartsWith("Road")) && k.point.y + off.y > top) { top = k.point.y + off.y; on = k.collider.name.Substring(0, 1) + (k.collider.name.Contains(" T") || k.collider.transform.parent.name.StartsWith("Gombe") ? "g" : "w"); }
+				if (top == float.MinValue) continue; lowest = Mathf.Min(lowest, top); if (!float.IsNaN(last)) step = Mathf.Max(step, Mathf.Abs(top - last)); last = top; say += " " + top.ToString("0.0", CultureInfo.InvariantCulture) + on;
+			}
+		}
+		Line("LAYERS " + name + ": lowest street " + lowest.ToString("0.00", CultureInfo.InvariantCulture) + " m, biggest step in one metre " + step.ToString("0.00", CultureInfo.InvariantCulture) + " m" + say);
+	}
 	// what is above a place (real map metres): solid things from below and from above (a one-sided roof is only hit from above), and drawn ones without a collider
 	static string Over(Vector3 at)
 	{
