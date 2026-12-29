@@ -68,6 +68,18 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return new WaitForSeconds(3f);
 		Save(cam, rt, folder, "66_gombe_busy_street");
 		if (life != null) Debug.Log("TOSAKANA-GOMBE-LIFE cars " + life.CarCount + ", people " + life.PeopleCount + ", vendors " + life.Vendors + ", recycled " + life.Recycled);
+		{
+			// V20 step 6: the vendors' stalls are solid (a ray down onto one stops at its collider, not the ground)
+			CapsuleCollider[] stalls = System.Array.FindAll(FindObjectsOfType<CapsuleCollider>(), c => c.name == StallColliders.Holder);
+			bool solid = false;
+			if (stalls.Length > 0)
+			{
+				Vector3 top = stalls[0].transform.TransformPoint(stalls[0].center) + Vector3.up * 1.5f;   // (above the capsule top, 0.9 m over its centre)
+				RaycastHit h;
+				solid = Physics.Raycast(top, Vector3.down, out h, 3f, ~0, QueryTriggerInteraction.Ignore) && h.collider == stalls[0];
+			}
+			Debug.Log("TOSAKANA-GOMBE-STALLS " + stalls.Length + " stall colliders loaded (" + StallColliders.Added + " added) -> " + (stalls.Length > 0 && solid ? "PASS" : "FAIL"));
+		}
 
 		// A crossroad with traffic lights, and the Fleuve Congo
 		TrafficSignals ts = FindObjectOfType<TrafficSignals>();
