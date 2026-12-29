@@ -4,7 +4,7 @@ using UnityEngine;
 // Version 17: life in Gombe. Cars and yellow taxis drive in their lanes on the real streets and turn at the crossroads;
 // people walk on the sidewalks; vendors sell from their basins. Only the ones near you exist: when a car or a person is
 // far away, it is moved to a new place near you (a pool, so the city stays full without slowing your Mac down).
-public class GombeLife : MonoBehaviour
+public class GombeLife : MonoBehaviour, IOriginShift
 {
 	[Header("Lanes (cars) and sidewalks (people), made from the real streets")]
 	public Vector3[] lanePoints;
@@ -228,8 +228,41 @@ public class GombeLife : MonoBehaviour
 	static readonly Color[] Skins = { new Color(0.36f, 0.22f, 0.14f), new Color(0.27f, 0.16f, 0.1f), new Color(0.45f, 0.29f, 0.18f), new Color(0.2f, 0.12f, 0.08f) };
 
 	public static GombeLife Instance { get; private set; }
-	void Awake() { Instance = this; }
-	void OnDestroy() { if (Instance == this) Instance = null; }
+	void Awake() { Instance = this; FloatingOrigin.Listeners.Add(this); }
+	void OnDestroy() { FloatingOrigin.Listeners.Remove(this); if (Instance == this) Instance = null; }
+
+	// V20p: beyond 12 km the scene moves back by whole kilometers (FloatingOrigin). The lanes, sidewalks and vendor spots
+	// move with it, so the traffic keeps living there. The cells keep (path, distance) only: they just change their key.
+	// (The cars and people are in the scene, so they move with it.)
+	public void OnOriginShift(Vector3 delta)
+	{
+		Shift(lanePoints, delta); Shift(walkPoints, delta); Shift(vendorSpots, delta);
+		foreach (Mover m in people) m.gawkAt += delta;
+		Vector2Int k = new Vector2Int(Mathf.RoundToInt(delta.x / Cell), Mathf.RoundToInt(delta.z / Cell));
+		Rekey(laneCells, k); Rekey(walkCells, k);
+	}
+	static void Shift(Vector3[] a, Vector3 d) { if (a != null) for (int i = 0; i < a.Length; i++) a[i] += d; }
+	static void Rekey(Dictionary<Vector2Int, List<Vector2>> cells, Vector2Int k)
+	{
+		if (k == Vector2Int.zero) return;
+		List<KeyValuePair<Vector2Int, List<Vector2>>> all = new List<KeyValuePair<Vector2Int, List<Vector2>>>(cells);
+		cells.Clear();
+		foreach (KeyValuePair<Vector2Int, List<Vector2>> e in all) cells[e.Key + k] = e.Value;
+	}
+
+	// V20p: are there lanes within r of p? (FloatingOrigin lets the life sleep only where there are none: with no lane
+	// near, every car would be "too far from you" and re-placed every frame)
+	public bool LanesNear(Vector3 p, float r)
+	{
+		int reach = Mathf.CeilToInt(r / Cell), cx = Mathf.FloorToInt(p.x / Cell), cz = Mathf.FloorToInt(p.z / Cell);
+		for (int a = -reach; a <= reach; a++)
+			for (int b = -reach; b <= reach; b++)
+			{
+				List<Vector2> list;
+				if (laneCells.TryGetValue(new Vector2Int(cx + a, cz + b), out list) && list.Count > 0) return true;
+			}
+		return false;
+	}
 	bool started;
 
 	void Start()

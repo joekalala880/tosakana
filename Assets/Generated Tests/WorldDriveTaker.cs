@@ -124,6 +124,7 @@ public class WorldDriveTaker : MonoBehaviour
 	}
 
 	readonly StringBuilder text = new StringBuilder();
+	int lifeBeats, lifeAsleep, lifeOutside;
 	void Log(string s) { Debug.Log("TOSAKANA-WORLD-DRIVE " + s); text.AppendLine(s); }
 
 	IEnumerator Start()
@@ -436,6 +437,14 @@ public class WorldDriveTaker : MonoBehaviour
 					driven / 1000f, car.Speed * 3.6f, (frames - beatFrames) / (now - beat), labels != null ? labels.Street : "", labels != null ? labels.Commune : "",
 					cur.x, cur.y, cur.z, ground, t != null ? "yes" : InsideGombe(cur) ? "Gombe" : "NONE", bp.InCar, Flat(pr - cur).magnitude, target, pts.Count)
 					+ (HouseKit.Instance != null ? "; houses: " + HouseKit.Instance.Report() + "; streets " + (GombeLife.Instance != null ? GombeLife.Instance.StreetTiles + " tiles, " + GombeLife.Instance.Lanes + " lanes, " + GombeLife.Instance.MovingCars + " cars moving, " + GombeLife.Instance.WalkingPeople + " walking, " + GombeLife.Instance.Unjammed + " cars taken away out of sight, " + GombeLife.Instance.PulledAside + " pulled aside, " + GombeLife.Instance.GaveWay + " gave way, " + GombeLife.Instance.Rerouted + " took another street, " + GombeLife.Instance.BackedUp + " backed up, " + GombeLife.Instance.Horns + " horns, " + GombeLife.Instance.Pickups + " got in a taxi or minibus, " + GombeLife.Instance.DropOffs + " got off a minibus, " + GombeLife.Instance.StopsMissed + " stops given up, " + GombeLife.Instance.Overlapping() + " overlapping now, " + GombeLife.Instance.Refused + " moves refused" : "-") + "; streamed buildings skipped in Gombe " + WorldMesher.SkippedInGombe + "; lane aims " + laneAims + "; backed up " + backupsTotal + ", steered round " + obstacleSteers : ""));
+				// V20p: the street life must live wherever there are lanes (the 2-hour run found it asleep outside Gombe)
+				if (GombeLife.Instance != null)
+				{
+					lifeBeats++;
+					bool on = GombeLife.Instance.enabled, lanes = GombeLife.Instance.LanesNear(cur - FloatingOrigin.WorldOffset, 150f);
+					if (!on && lanes) { lifeAsleep++; Log("street life check FAILED here: asleep with lanes near"); }
+					if (on && !InsideGombe(cur) && GombeLife.Instance.MovingCars > 0) lifeOutside++;
+				}
 				beat = now; beatFrames = frames;
 			}
 		}
@@ -449,6 +458,7 @@ public class WorldDriveTaker : MonoBehaviour
 		Log("narrow streets driven slowly in the middle: " + narrowFrames + " frames");
 		Log("player found out of the car (and put back): " + outOfCar);
 		Log("game stopped by a menu during the drive (and resumed): " + paused);
+		if (lifeBeats > 0) Log("street life check " + (lifeAsleep == 0 ? "OK" : "FAILED") + ": asleep with lanes near in " + lifeAsleep + " of " + lifeBeats + " heartbeats; cars moving outside Gombe in " + lifeOutside);
 		Log("crowd check " + (crowdBad == 0 ? "OK" : "FAILED") + " (" + crowdChecks + " checks, " + crowdBad + " bad): " + crowdLast);
 		if (trafficN > 0) Log(string.Format(CultureInfo.InvariantCulture, "traffic (Gombe, averaged over the drive): {0:0} cars, {1:0}% moving, average car speed {2:0.0} km/h; {3:0} people, {4:0}% walking; police {5}",
 			carsSum / trafficN, 100 * movingSum / Math.Max(1, carsSum), speedSum / trafficN * 3.6, peopleSum / trafficN, 100 * walkingSum / Math.Max(1, peopleSum), life != null ? life.PoliceCount : 0));

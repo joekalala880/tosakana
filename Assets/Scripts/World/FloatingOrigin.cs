@@ -29,20 +29,18 @@ public class FloatingOrigin : MonoBehaviour
 		return Camera.main != null ? Camera.main.transform.position : Vector3.zero;
 	}
 
-	// The hand-built Gombe's traffic and people only live in Gombe: far from it they would all be "too far from you"
-	// and re-placed every frame (measured: a big cost outside Gombe). They sleep there, and while the origin is moved
-	// (they keep their routes at the real origin), and wake up when you come back.
+	// The traffic and people (GombeLife) need lanes near you: where there are none, they would all be "too far from you"
+	// and re-placed every frame (measured: a big cost). They sleep there and wake up when lanes are near again.
+	// (V18 kept them to the Gombe box and asleep while the origin was moved; V20p gives every streamed tile lanes and
+	// GombeLife moves its lanes with the origin, so they now live in every commune.)
 	GombeLife life; float lifeTimer;
-	static readonly Vector3 GombeSW = WorldFrame.ToWorld(-4.335, 15.255), GombeNE = WorldFrame.ToWorld(-4.288, 15.340);
 	public bool GombeAwake { get; private set; } = true;
 	void UpdateGombeLife()
 	{
 		if (life == null) life = FindObjectOfType<GombeLife>();
 		if (life == null) return;
-		Vector3 real = Focus() + WorldOffset;
-		const float m = 900f;
-		bool near = real.x > GombeSW.x - m && real.x < GombeNE.x + m && real.z > GombeSW.z - m && real.z < GombeNE.z + m;
-		GombeAwake = (near || !PerfFlags.On("gombesleep")) && WorldOffset == Vector3.zero;
+		bool lanes = life.LanesNear(Focus(), 400f);
+		GombeAwake = lanes || !PerfFlags.On("gombesleep");
 		if (life.enabled != GombeAwake) life.enabled = GombeAwake;
 	}
 
