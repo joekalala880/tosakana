@@ -36,10 +36,13 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Ngaliema's empty street: people were placed before the nearby streets loaded. Now 32 people within 60 m and 8 in view.
 - Far buildings draw with one material (frame times above).
 - 219 of 219 checks and all 3 missions pass on that build.
+- Two-hour tour of all 24 communes with the normal day and night clock: 0 freezes over 250 ms, 0 errors, 231 checks with no commune too empty or too crowded.
 
 ## Still open
-- Two-hour tour of all 24 communes, day and night (running).
 - Your own test of walking, running, turning and the camera.
+- People's feet: in the two-hour tour, 3 of 231 checks found one person 34-60 cm too high, all on one visit to Kinshasa commune where two road pieces join.
+- Memory in the two-hour tour rose from 1,784 MB (first 10 min) to 2,581 MB (last 10 min), highest 2,656 MB. It grew fast in the first round of communes and slowly in the second; it may be levelling off, but that is not proven.
+- Slowest communes in the tour (average frame, 16.7 ms = 60 fps): Bumbu 22.8 ms, Kintambo and Masina 20.8, Matete 19.6, Lemba 19.5, Kinshasa 19.3. Mont Ngafula, Kalamu, Gombe, Nsele, Maluku, Ngaliema and Selembao held 60 fps.
 
 ## Backup and recovery
 1. **Source code, docs, tools:** this GitHub repository. Pushed after every verified milestone; stable milestones are tagged.
