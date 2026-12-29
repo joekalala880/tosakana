@@ -54,6 +54,79 @@ public class StreetCheckTaker : MonoBehaviour
 			string day = life.DensityReport() + "; " + life.Where(at, along); int cars, movingCars, people, movingPeople; life.CountLife(out cars, out movingCars, out people, out movingPeople); int wantC = life.CarsWanted, wantP = life.PeopleWanted; bool alive = life.enabled; int seenP, seenC, nearP; life.CountSeen(out seenP, out seenC, out nearP);
 			float ms = 0f; int n = 0; for (float t = 0; t < 2.5f; t += Time.unscaledDeltaTime) { ms += Time.unscaledDeltaTime; n++; yield return null; }
 			yield return new WaitForEndOfFrame(); Shot(cam, Path.Combine(folder, "street_" + p[0].Replace(" ", "_").Replace("'", "") + "_day.jpg"));
+			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-streetEye") >= 0)
+			{
+				// like the tour and like playing: at head height in the middle of the street, eight directions, with the frame limit on, then off
+				Vector3 cp = cam.transform.position; Quaternion cq = cam.transform.rotation; int sync = QualitySettings.vSyncCount, rate = Application.targetFrameRate; string say = ""; MetaHumanCast cast = MetaHumanCast.Instance; FrameTiming[] ft = new FrameTiming[1];
+				foreach (string mode in Arg("-streetEye", "") == "all" ? new[] { "limit on", "limit off", "limit off, no detailed people", "limit off, no people", "limit off, no people or cars" } : new[] { "limit on", "limit off" })
+				{
+					bool on = mode == "limit on"; QualitySettings.vSyncCount = on ? sync : 0; Application.targetFrameRate = on ? rate : -1; float range = cast != null ? cast.range : 0f; if (mode.Contains("no detailed") && cast != null) cast.range = 0f; if (mode.Contains("no people")) life.PerfHide("people", true); if (mode.Contains("cars")) life.PerfHide("cars", true);
+					yield return new WaitForSeconds(1f); say += "\n      " + mode + ":";
+					for (int d = 0; d < 8; d++)
+					{
+						cam.transform.SetPositionAndRotation(at + Vector3.up * 2.2f, Quaternion.Euler(4f, Quaternion.LookRotation(along).eulerAngles.y + d * 45f, 0f)); yield return new WaitForSeconds(0.4f);
+						double fm = 0, fd = 0, fg = 0; int fn = 0, late = 0, fr = 0; PerfClock.Report(1); float t1 = Time.realtimeSinceStartup;
+						while (Time.realtimeSinceStartup - t1 < 1.5f) { FrameTimingManager.CaptureFrameTimings(); if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { fm += ft[0].cpuMainThreadFrameTime; fd += ft[0].cpuRenderThreadFrameTime; fg += ft[0].gpuFrameTime; fn++; } fr++; if (Time.unscaledDeltaTime > 0.025f) late++; yield return null; }
+						fn = Mathf.Max(1, fn); say += "\n        " + (d * 45) + ": " + ((Time.realtimeSinceStartup - t1) / fr * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms (main " + (fm / fn).ToString("0.0", CultureInfo.InvariantCulture) + ", drawing " + (fd / fn).ToString("0.0", CultureInfo.InvariantCulture) + ", graphics chip " + (fg / fn).ToString("0.0", CultureInfo.InvariantCulture) + "), late " + late + " of " + fr + (d == 0 ? " [" + PerfClock.Report(fr) + "] " + (cast != null ? cast.Active : 0) + " detailed" : "");
+					}
+					if (cast != null) cast.range = range;
+				}
+				life.PerfHide("people", false); life.PerfHide("cars", false); QualitySettings.vSyncCount = sync; Application.targetFrameRate = rate; cam.transform.SetPositionAndRotation(cp, cq); Line("EYE " + p[0] + say);
+			}
+			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-peopleLight") >= 0)
+			{
+				Vector3 cp = cam.transform.position; Quaternion cq = cam.transform.rotation;
+				foreach (float hour in new[] { 8f, 2f })
+				{
+					dn.SetHour(hour); yield return new WaitForSeconds(2f); Time.timeScale = 0f; Vector3 me = bp.player.transform.position + Vector3.up * 1.45f;
+					for (int d = 0; d < 4; d++) foreach (bool old in new[] { true, false })
+					{
+						cam.transform.position = me + Quaternion.Euler(0f, d * 90f, 0f) * new Vector3(0f, 0.05f, 1.0f); cam.transform.LookAt(me); MetaHumanCast.Instance.OldLight(old);
+						for (int q = 0; q < 4; q++) yield return new WaitForEndOfFrame(); Shot(cam, Path.Combine(folder, "light_" + hour.ToString("0", CultureInfo.InvariantCulture) + "h_" + d + (old ? "_old" : "_new") + ".jpg"));
+					}
+					Time.timeScale = 1f;
+				}
+				dn.SetHour(8f); cam.transform.SetPositionAndRotation(cp, cq); yield return new WaitForSeconds(2f);
+			}
+			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-streetTry") >= 0)
+			{
+				// what one change would bring, each next to a normal measurement (heat and passers-by change all the time)
+				int sync = QualitySettings.vSyncCount, rate = Application.targetFrameRate; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; MetaHumanCast cast = MetaHumanCast.Instance; string say = ""; float full0 = cast.fullRange, range0 = cast.range; Quaternion cq = cam.transform.rotation; Vector3 cp = cam.transform.position;
+				UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset urp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset; int casc = urp.shadowCascadeCount, msaa = urp.msaaSampleCount; float sdist = urp.shadowDistance;
+				say += "\n      cascades " + casc + ", msaa " + msaa + ", shadows to " + sdist + " m, scale " + urp.renderScale + ", " + Screen.width + "x" + Screen.height;
+				foreach (SkinnedMeshRenderer x in FindObjectsOfType<SkinnedMeshRenderer>()) if (x.name == "Far Body") { say += "\n      a far body: " + x.bones.Length + " bones, " + x.sharedMesh.subMeshCount + " materials, " + x.sharedMesh.vertexCount + " points"; break; }
+				float[] was = new float[2], now = new float[2];
+				foreach (string v in new[] { "no own light", "far bodies hidden", "all hidden", "steps off", "full bodies to 3 m", "no own light + full to 3 m", "simple people only" })
+				{
+					for (int k = 0; k < 2; k++)
+					{
+						if (k == 1)
+						{
+							if (v.Contains("to 3 m")) cast.fullRange = 3f; if (v.StartsWith("no full")) cast.fullRange = 0.5f; if (v.StartsWith("2 bones")) QualitySettings.skinWeights = SkinWeights.TwoBones; if (v.StartsWith("2 cas")) urp.shadowCascadeCount = 2; if (v.StartsWith("shadows to")) urp.shadowDistance = 100f; if (v == "no msaa") urp.msaaSampleCount = 1; if (v.StartsWith("simple")) cast.range = 0f;
+						}
+						if (k == 1) foreach (MetaHumanMotion m in FindObjectsOfType<MetaHumanMotion>())
+						{
+							if (v == "steps off") m.enabled = false;
+							foreach (Renderer x in m.GetComponentsInChildren<Renderer>(true)) { if (v.StartsWith("no own light")) { x.SetPropertyBlock(null); x.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.BlendProbes; } if (v == "all hidden" || v == "far bodies hidden" && x.name == "Far Body") x.forceRenderingOff = true; }
+						}
+						yield return new WaitForSeconds(0.5f);
+						for (int d = 0; d < 2; d++)
+						{
+							cam.transform.SetPositionAndRotation(at + Vector3.up * 2.2f, Quaternion.Euler(4f, Quaternion.LookRotation(along).eulerAngles.y + d * 180f, 0f)); yield return new WaitForSeconds(0.2f); int fr = 0; float t1 = Time.realtimeSinceStartup;
+							while (Time.realtimeSinceStartup - t1 < 1.8f)
+							{
+								if (k == 1 && (v == "no hair" || v.StartsWith("people no"))) foreach (MetaHumanMotion m in FindObjectsOfType<MetaHumanMotion>()) foreach (Renderer x in m.GetComponentsInChildren<Renderer>()) { if (v == "no hair" && x is MeshRenderer) x.forceRenderingOff = true; if (v.StartsWith("people no")) x.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; }
+								for (int q = 0; q < 12; q++) { fr++; yield return null; }
+							}
+							(k == 0 ? was : now)[d] = (Time.realtimeSinceStartup - t1) / fr * 1000f;
+						}
+					}
+					say += "\n      " + v + ": " + was[0].ToString("0.0", CultureInfo.InvariantCulture) + " -> " + now[0].ToString("0.0", CultureInfo.InvariantCulture) + ", behind " + was[1].ToString("0.0", CultureInfo.InvariantCulture) + " -> " + now[1].ToString("0.0", CultureInfo.InvariantCulture) + " ms";
+					cast.fullRange = full0; cast.range = range0; QualitySettings.skinWeights = SkinWeights.FourBones; urp.shadowCascadeCount = casc; urp.shadowDistance = sdist; urp.msaaSampleCount = msaa;
+					foreach (MetaHumanMotion m in FindObjectsOfType<MetaHumanMotion>()) { m.enabled = true; foreach (Renderer x in m.GetComponentsInChildren<Renderer>(true)) x.forceRenderingOff = false; } if (v.StartsWith("no own light")) cast.LightAgain();
+				}
+				QualitySettings.vSyncCount = sync; Application.targetFrameRate = rate; cam.transform.SetPositionAndRotation(cp, cq); Line("TRY " + p[0] + say);
+			}
 			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-streetPerf") >= 0)
 			{
 				// what costs the time: the frame limit off, one thing switched off after the other
@@ -113,13 +186,25 @@ public class StreetCheckTaker : MonoBehaviour
 		Appearance.Set(before);
 	}
 
+	// a key pressed in the game's window (Esc, F1) opens a menu and stops the game's time: the tour stood still for good at minute 44 (29 Dec 2026). Close it, say so, go on
+	int stopped;
+	IEnumerator KeepGoing()
+	{
+		while (true)
+		{
+			yield return new WaitForSecondsRealtime(3f); if (Time.timeScale != 0f) continue; stopped++;
+			bool menu = GombeMenu.IsOpenNow; if (menu) GombeMenu.Instance.Close(); if (Time.timeScale == 0f) { Time.timeScale = 1f; AudioListener.pause = false; }
+			Debug.Log("TOSAKANA-STREETCHECK a key stopped the game (" + (menu ? "Esc menu" : "another panel") + "): it goes on");
+		}
+	}
+
 	// -streetTour 120: two hours through all the communes, two rounds, with the clock of the normal game (days, evenings and nights come by themselves).
 	// Every 30 s: cars and people against what this hour asks for, the feet of the people near you, the frame time.
 	IEnumerator Tour(float minutes, string list, string only, BenchmarkPlay bp, DayNight dn, KinshasaWorld world, GombeLife life, Camera cam)
 	{
 		List<string[]> stops = new List<string[]>(); foreach (string l in File.ReadAllLines(list)) { string[] p = l.Split('|'); if (p.Length >= 4 && (only == "" || Array.IndexOf(only.Split(','), p[0]) >= 0)) stops.Add(p); }
 		if (stops.Count == 0) { bad++; Line("FAIL no stops"); yield break; }
-		float start = Time.realtimeSinceStartup, end = start + minutes * 60f, stay = minutes * 60f / (stops.Count * 2); int checks = 0, thin = 0, crowded = 0, feet = 0, visits = 0; HashSet<string> been = new HashSet<string>(); bp.cameraOverride = true; bp.player.enabled = false;
+		StartCoroutine(KeepGoing()); float start = Time.realtimeSinceStartup, end = start + minutes * 60f, stay = minutes * 60f / (stops.Count * 2); int checks = 0, thin = 0, crowded = 0, feet = 0, visits = 0; HashSet<string> been = new HashSet<string>(); bp.cameraOverride = true; bp.player.enabled = false;
 		for (int k = 0; Time.realtimeSinceStartup < end - 5f; k++)
 		{
 			string[] p = stops[k % stops.Count]; Vector3 real = new Vector3(float.Parse(p[1], CultureInfo.InvariantCulture), 0, float.Parse(p[2], CultureInfo.InvariantCulture)); float leave = Mathf.Min(end, start + (k + 1) * stay);
@@ -139,7 +224,7 @@ public class StreetCheckTaker : MonoBehaviour
 				ms = worst = 0f; n = 0;
 			}
 		}
-		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet);
+		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet + ", stopped by a key " + stopped);
 	}
 	void End(string folder) { File.WriteAllText(Path.Combine(folder, "street_report.txt"), report); Application.Quit(); }
 	// -layers: the height of the visible street along lines that cross the south edge of the hand-built Gombe (z -3313): a dip there is a hole in the street

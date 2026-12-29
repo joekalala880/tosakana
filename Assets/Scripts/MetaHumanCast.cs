@@ -142,9 +142,29 @@ public class MetaHumanCast : MonoBehaviour
 			foreach (GameObject h in s.otherHair) s.hairR.AddRange(h.GetComponentsInChildren<Renderer>(true));
 		}
 		if (s.nose != null) s.noseS = s.nose.localScale;
+		PersonShader(go);
 		if (!isPlayer) MakeLight(s);
 		go.SetActive(false);
 		return s;
+	}
+
+	// V20: people's materials get the shader that takes the soft light from one place (PersonLit). -oldPeopleLight: as before, to compare
+	static Shader person; static bool personAsked; static readonly Dictionary<Material, Material> personCopy = new Dictionary<Material, Material>();
+	static Shader Person { get { if (!personAsked) { personAsked = true; person = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oldPeopleLight") >= 0 ? null : Resources.Load<Shader>("PersonLit"); if (person != null && !person.isSupported) person = null; } return person; } }
+	static void PersonShader(GameObject go)
+	{
+		if (Person == null) return;
+		foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+		{
+			Material[] m = r.sharedMaterials; bool own = r is SkinnedMeshRenderer;   // (skin and clothes are this person's own copies already; the hair is shared by everybody)
+			for (int i = 0; i < m.Length; i++)
+			{
+				if (m[i] == null || m[i].shader.name != "Universal Render Pipeline/Lit") continue;
+				Material c = m[i]; if (!own && !personCopy.TryGetValue(m[i], out c)) personCopy[m[i]] = c = new Material(m[i]);
+				int queue = m[i].renderQueue; c.shader = Person; c.renderQueue = queue; m[i] = c;
+			}
+			r.sharedMaterials = m;
+		}
 	}
 
 	// V20: the far body: one mesh on the same bones, with this person's own (tinted) materials
@@ -363,11 +383,31 @@ public class MetaHumanCast : MonoBehaviour
 		sh.AddAmbientLight((side * 0.5f + sky * 0.25f + ground * 0.25f) * PeopleFill);
 		sh.AddDirectionalLight(Vector3.up, (sky - ground) * PeopleFill, 0.4f);
 		fillSH[0] = sh;
+		fillSH[0] = sh;
+		if (Person != null)
+		{
+			for (int c = 0; c < 3; c++)   // (packed the way Unity packs its own)
+			{
+				Shader.SetGlobalVector("_PeopleSHA" + "rgb"[c], new Vector4(sh[c, 3], sh[c, 1], sh[c, 2], sh[c, 0] - sh[c, 6]));
+				Shader.SetGlobalVector("_PeopleSHB" + "rgb"[c], new Vector4(sh[c, 4], sh[c, 5], sh[c, 6] * 3f, sh[c, 7]));
+			}
+			Shader.SetGlobalVector("_PeopleSHC", new Vector4(sh[0, 8], sh[1, 8], sh[2, 8], 1f)); return;
+		}
 		if (fill == null) fill = new MaterialPropertyBlock();
 		fill.CopySHCoefficientArraysFrom(fillSH);
 		foreach (Slot s in slots) Fill(s.go);
 		Fill(you);
 	}
+	public void OldLight(bool old)   // (for the tests: you, drawn the way it was before PersonLit, and back)
+	{
+		if (Person == null || player == null) return; if (fill == null) fill = new MaterialPropertyBlock(); fill.CopySHCoefficientArraysFrom(fillSH); Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+		foreach (Renderer r in player.go.GetComponentsInChildren<Renderer>(true))
+		{
+			foreach (Material m in r.sharedMaterials) if (m != null) { int q = m.renderQueue; m.shader = old ? lit : Person; m.renderQueue = q; }
+			r.lightProbeUsage = old ? LightProbeUsage.CustomProvided : LightProbeUsage.BlendProbes; r.SetPropertyBlock(old ? fill : null);
+		}
+	}
+	public void LightAgain() { fillFrom = Color.clear; }   // (for the tests)
 	void Fill(GameObject g)
 	{
 		if (g == null) return;
@@ -641,6 +681,10 @@ public class MetaHumanCast : MonoBehaviour
 			float own = s.owner.transform.position.y - s.info.foot;   // (the simple person it plays: how far its walking line is from the ground)
 			foreach (RaycastHit h in Physics.RaycastAll(new Vector3(at.x, own + 9f, at.z), Vector3.down, 18f, ~0, QueryTriggerInteraction.Ignore))
 				if (h.collider.name.StartsWith("Sidewalks") || h.collider.name.StartsWith("Ground") || h.collider.name.StartsWith("Road")) { if (ground == float.MinValue || Mathf.Abs(h.point.y - own) < Mathf.Abs(ground - own) - 0.3f || (Mathf.Abs(h.point.y - ground) <= 0.3f && h.point.y > ground)) ground = h.point.y; }
+			// inside the hand-built Gombe the big map's own ground lies hidden under Gombe's streets: the one you see is the highest
+			if (KinshasaWorld.InHandBuiltGombe(at + FloatingOrigin.WorldOffset))
+				foreach (RaycastHit h in Physics.RaycastAll(new Vector3(at.x, own + 3f, at.z), Vector3.down, 12f, ~0, QueryTriggerInteraction.Ignore))
+					if ((h.collider.name.StartsWith("Sidewalks") || h.collider.name.StartsWith("Ground") || h.collider.name.StartsWith("Road")) && h.point.y > ground) ground = h.point.y;
 			if (ground == float.MinValue) continue;
 			n++; if (Mathf.Abs(at.y - ground) > 0.2f) { bad++; RaycastHit u; if (on == "" && Physics.Raycast(at + Vector3.up * 1f, Vector3.down, out u, 1.3f, ~0, QueryTriggerInteraction.Ignore)) on = "; stands on " + u.collider.name + (u.collider.transform.parent != null ? " in " + u.collider.transform.parent.name : "") + " at " + (u.point + FloatingOrigin.WorldOffset).ToString("F1") + (u.rigidbody != null ? " (moving)" : ""); }
 			if (Mathf.Abs(at.y - ground) > Mathf.Abs(worst)) worst = at.y - ground;
