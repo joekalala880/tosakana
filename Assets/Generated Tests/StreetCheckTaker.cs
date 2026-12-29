@@ -33,6 +33,7 @@ public class StreetCheckTaker : MonoBehaviour
 		string list = Environment.GetEnvironmentVariable("TOSAKANA_SPOTS"); BenchmarkPlay bp = FindObjectOfType<BenchmarkPlay>(); DayNight dn = FindObjectOfType<DayNight>(); yield return null;
 		KinshasaWorld world = KinshasaWorld.Instance; GombeLife life = FindObjectOfType<GombeLife>(); Camera cam = Camera.main;
 		if (world == null || bp == null || life == null || list == null || !File.Exists(list)) { Line("FAIL no world, no life or no list of spots"); End(folder); yield break; }
+		if (Array.IndexOf(Environment.GetCommandLineArgs(), "-menuCheck") >= 0) { yield return MenuCheck(folder, world); End(folder); yield break; }
 		string only = Arg("-streetsOnly", ""); int done = 0; float tour = float.Parse(Arg("-streetTour", "0"), CultureInfo.InvariantCulture); if (tour > 0f) { yield return Tour(tour, list, only, bp, dn, world, life, cam); End(folder); yield break; } dn.dayMinutes = 100000f;
 		foreach (string l in File.ReadAllLines(list))
 		{
@@ -95,6 +96,22 @@ public class StreetCheckTaker : MonoBehaviour
 		}
 		Line(done + " communes checked, " + bad + " failed"); End(folder);
 	}
+	// -menuCheck: the Esc menu changes you from Joel to Nzola and back, with pictures; your saved choice is put back
+	IEnumerator MenuCheck(string folder, KinshasaWorld world)
+	{
+		for (float t = 0f; t < 8f || (!world.Settled && t < 40f); t += Time.unscaledDeltaTime) yield return null;
+		GombeMenu menu = GombeMenu.Instance; if (menu == null) { Line("FAIL no menu"); yield break; }
+		Appearance.Load(); LookChoice before = Appearance.Current;
+		for (int k = 0; k < 2; k++)
+		{
+			menu.Open(); yield return null; string was = menu.ValueText(GombeMenu.PersonRow); menu.Change(GombeMenu.PersonRow, 1); string now = menu.ValueText(GombeMenu.PersonRow); yield return new WaitForSecondsRealtime(0.5f);
+			ScreenCapture.CaptureScreenshot(Path.Combine(folder, "menu_" + now + ".png")); yield return new WaitForSecondsRealtime(1f); menu.Close(); yield return new WaitForSecondsRealtime(3f);
+			string who = MetaHumanCast.Instance != null ? MetaHumanCast.Instance.Report() : ""; ScreenCapture.CaptureScreenshot(Path.Combine(folder, "you_" + now + ".png")); yield return new WaitForSecondsRealtime(1f);
+			Line((was != now && who.Contains("you " + now) ? "PASS " : "FAIL ") + "menu: " + was + " -> " + now + "; " + who);
+		}
+		Appearance.Set(before);
+	}
+
 	// -streetTour 120: two hours through all the communes, two rounds, with the clock of the normal game (days, evenings and nights come by themselves).
 	// Every 30 s: cars and people against what this hour asks for, the feet of the people near you, the frame time.
 	IEnumerator Tour(float minutes, string list, string only, BenchmarkPlay bp, DayNight dn, KinshasaWorld world, GombeLife life, Camera cam)
@@ -117,7 +134,7 @@ public class StreetCheckTaker : MonoBehaviour
 				if (Time.realtimeSinceStartup < next) continue; next += 30f;
 				int cars, mc, people, mp, sp, sc, near; life.CountLife(out cars, out mc, out people, out mp); life.CountSeen(out sp, out sc, out near); bool good = true; string c = MetaHumanCast.Instance != null ? MetaHumanCast.Instance.CheckCrowd(out good) : "no detailed people"; int wc = life.CarsWanted, wp = life.PeopleWanted;
 				bool few = cars < wc * 0.8f - 3 || people < wp * 0.75f - 3, many = cars > wc * 1.3f + 8 || people > wp * 1.3f + 8; checks++; if (few) thin++; if (many) crowded++; if (!good) feet++;
-				Line("TOUR " + ((Time.realtimeSinceStartup - start) / 60f).ToString("0.0", CultureInfo.InvariantCulture) + " min " + p[0] + " at " + dn.hour.ToString("0.0", CultureInfo.InvariantCulture) + " h: cars " + cars + "/" + wc + ", people " + people + "/" + wp + ", in sight " + sp + ", within 60 m " + near + (few ? " TOO FEW" : "") + (many ? " TOO MANY" : "") + "; frame " + (ms / n * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms, worst " + (worst * 1000f).ToString("0", CultureInfo.InvariantCulture) + "; " + (good ? "" : "FEET ") + c);
+				Line("TOUR " + ((Time.realtimeSinceStartup - start) / 60f).ToString("0.0", CultureInfo.InvariantCulture) + " min " + p[0] + " at " + dn.hour.ToString("0.0", CultureInfo.InvariantCulture) + " h: cars " + cars + "/" + wc + ", people " + people + "/" + wp + ", in sight " + sp + ", within 60 m " + near + (few ? " TOO FEW" : "") + (many ? " TOO MANY" : "") + "; frame " + (ms / n * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms, worst " + (worst * 1000f).ToString("0", CultureInfo.InvariantCulture) + "; memory MB C# used " + (UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() >> 20) + " of " + (UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() >> 20) + ", Unity " + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20) + ", graphics " + (UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() >> 20) + "; " + (good ? "" : "FEET ") + c);
 				ms = worst = 0f; n = 0;
 			}
 		}
