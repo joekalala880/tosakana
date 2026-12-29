@@ -35,7 +35,37 @@ public class WorldMesher
 	// fits with at most -30 % / +45 % stretch: its position, size and direction stay the real ones.
 	public struct HousePlace { public Vector3 pos; public float yaw; public Vector3 scale; public byte type, look; }
 	public static Vector2[] HouseSizes;
-	public static bool[] GlassWalls;   // V20 step 4: which wall materials are glass towers (no balconies); set by KinshasaWorld
+	public static bool[] GlassWalls;
+	// V20p: far tiles (past the near radius) drew their buildings with one call per wall paint (12 and more a tile, about a
+	// hundred far tiles). With FarOneMaterial their walls go into one part with each wall's average colour in its vertices
+	// (the shop paint stays), drawn with one vertex-colour material. FarTones: the average colour of each wall material.
+	// Far tiles draw all walls with one material (vertex tones). A/B 2026-12-29: 3-5 ms faster in Makala and Ngaba. -farManyMaterials turns it off.
+	public static bool FarOneMaterial = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-farManyMaterials") < 0;
+	public static Color32[] FarTones;
+	static Part OneMaterial(Part p)
+	{
+		Part o = new Part(1);
+		List<int> into = o.sub[0];
+		var map = new Dictionary<int, int>();
+		for (int s = 0; s < p.sub.Count; s++)
+		{
+			Color32 tone = s < FarTones.Length ? FarTones[s] : new Color32(200, 190, 170, 255);
+			map.Clear();
+			foreach (int i in p.sub[s])
+			{
+				int j;
+				if (!map.TryGetValue(i, out j))
+				{
+					j = o.v.Count; map[i] = j;
+					Color32 c = p.c[i];
+					o.v.Add(p.v[i]); o.n.Add(p.n[i]);
+					o.c.Add(c.a == 102 ? new Color32(c.r, c.g, c.b, 255) : new Color32((byte)(tone.r * c.r / 255), (byte)(tone.g * c.g / 255), (byte)(tone.b * c.b / 255), 255));
+				}
+				into.Add(j);
+			}
+		}
+		return o;
+	}   // V20 step 4: which wall materials are glass towers (no balconies); set by KinshasaWorld
 
 	static bool FitHouse(Vector2[] pts, float area, int levels, float baseY, uint hash, out HousePlace hp)
 	{
@@ -98,6 +128,7 @@ public class WorldMesher
 		r.ground = Ground(t, lod == 0 ? 1 : 4);
 		if (lod == 0) r.roads = Roads(t, out r.roadCount);
 		r.buildings = Buildings(t, lod, out r.buildingCount, r);
+		if (lod > 0 && FarOneMaterial && FarTones != null) r.buildings = OneMaterial(r.buildings);
 		r.water = Water(t);
 		return r;
 	}

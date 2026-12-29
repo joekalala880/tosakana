@@ -132,6 +132,7 @@ public class KinshasaWorld : MonoBehaviour
 		for (int i = 0; i < look.walls.Length; i++) WorldMesher.GlassWalls[i] = look.walls[i] != null && look.walls[i].name.Contains("Glass Blue");
 		gameObject.AddComponent<WorldLabels>().Load(dir);   // street and commune names
 		CommuneLooks.Setup(look.walls);   // V20 step 4: wall paints, roofs and house colours per commune
+		if (WorldMesher.FarOneMaterial) FarSetup();
 		root = new GameObject("Kinshasa Tiles").transform;
 		root.SetParent(transform, false);
 		Debug.Log("TOSAKANA-WORLD " + region + ": " + tiles.Count + " tiles of " + tileSize + " m, ground offset " + yOffset.ToString("0.0") + " m");
@@ -305,7 +306,7 @@ public class KinshasaWorld : MonoBehaviour
 		int tris = 0;
 		tris += Piece(go, "Ground", r.ground, new[] { look.ground }, true, ShadowCastingMode.Off);
 		if (r.roads != null) tris += Piece(go, "Roads", r.roads, new[] { look.asphalt, look.dirt }, true, ShadowCastingMode.Off);
-		tris += Piece(go, "Buildings", r.buildings, look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
+		tris += Piece(go, "Buildings", r.buildings, r.lod > 0 && farMats != null ? farMats : look.walls, true, r.lod == 0 ? ShadowCastingMode.On : ShadowCastingMode.Off);
 		if (r.dress != null) { if (dressMats == null) dressMats = TowerDress.WorldMats(look.walls); tris += Piece(go, "Tower Dress", r.dress, dressMats, true, ShadowCastingMode.On); }
 		if (r.blockDress != null) { if (dressMats == null) dressMats = TowerDress.WorldMats(look.walls); tris += Piece(go, "Block Dress", r.blockDress, dressMats, true, ShadowCastingMode.Off); }
 		if (look.water != null) tris += Piece(go, "Water", r.water, new[] { look.water }, true, ShadowCastingMode.Off);
@@ -325,6 +326,43 @@ public class KinshasaWorld : MonoBehaviour
 	}
 
 	Material[] dressMats;   // V20 step 4 (TowerDress.WorldMats)
+
+	// V20p: the far tiles' one building material (WorldMesher.FarOneMaterial) and each wall material's average colour
+	Material[] farMats;
+	void FarSetup()
+	{
+		Shader sh = Shader.Find("Tosakana/VertexColorLit");
+		if (sh == null) { WorldMesher.FarOneMaterial = false; Debug.Log("TOSAKANA-WORLD far buildings: no vertex colour shader, kept one call per wall paint"); return; }
+		farMats = new[] { new Material(sh) { name = "Far Buildings", enableInstancing = true } };
+		var tones = new Color32[look.walls.Length];
+		string say = "";
+		for (int i = 0; i < tones.Length; i++) { tones[i] = Average(look.walls[i]); say += (look.walls[i] != null ? look.walls[i].name : "-") + " " + tones[i].r + "/" + tones[i].g + "/" + tones[i].b + "; "; }
+		WorldMesher.FarTones = tones;
+		Debug.Log("TOSAKANA-WORLD far buildings in one material, wall tones: " + say);
+	}
+
+	static Color32 Average(Material m)
+	{
+		if (m == null) return new Color32(200, 190, 170, 255);
+		Color tint = m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : m.HasProperty("_Color") ? m.color : Color.white;
+		Texture tex = m.HasProperty("_BaseMap") ? m.GetTexture("_BaseMap") : m.mainTexture;
+		Color avg = Color.white;
+		if (tex != null)
+		{
+			RenderTexture rt = RenderTexture.GetTemporary(32, 32, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+			Graphics.Blit(tex, rt);
+			RenderTexture was = RenderTexture.active; RenderTexture.active = rt;
+			Texture2D read = new Texture2D(32, 32, TextureFormat.RGBA32, false);
+			read.ReadPixels(new Rect(0, 0, 32, 32), 0, 0); read.Apply();
+			RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt);
+			Color sum = Color.clear; Color[] px = read.GetPixels();
+			foreach (Color c in px) sum += c;
+			avg = sum / px.Length;
+			Destroy(read);
+		}
+		Color c2 = avg * tint; c2.a = 1f;
+		return c2;
+	}
 	int Piece(GameObject parent, string name, WorldMesher.Part p, Material[] mats, bool receive, ShadowCastingMode cast)
 	{
 		if (p == null || p.Empty) return 0;
