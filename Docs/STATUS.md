@@ -1,6 +1,6 @@
 # TOSAKANA status
 
-Updated 27 Dec 2026. Only what a test or a recording showed counts as done. (Earlier status pages are in the git history.)
+Updated 29 Dec 2026. Only what a test or a recording showed counts as done. (Earlier status pages are in the git history.)
 
 **Overall: about 45% of the way to the V20 public alpha. 11 of the 13 major steps remain** (see `RELEASE_CHECKLIST.md`).
 Target: private test late February 2027, public alpha around mid-March 2027 (could slip to April).
@@ -29,6 +29,17 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - The city bus lifts and slides in heavy traffic (V19c test).
 - Outside Gombe with traffic the game runs at 35-51 fps, not 60 (28 Dec drive in Ngaliema and Kintambo). Until 28 Dec traffic and people switched off outside Gombe, so the earlier 60 fps figures there were measured on empty streets. The traffic code costs about 1.5 ms a frame; the rest is drawing the cars and people. On 29 Dec far buildings were changed to draw with one material; with everything on, Makala went from 20.2 to 15.9 ms a frame, Ngaba from 23.1 to 17.8 ms and Kalamu from 17.2 to 15.6 ms (5 alternating runs each). Ngaba is still just under 60 fps.
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.
+
+## Fixed on 29 Dec (checked in the game)
+- Day and night on the big map: the clock never moved there, so evening and night never came. It now runs; a full day takes 24 minutes.
+- People's feet on hills: a detailed body kept the last person's ground height. 16 of 18 hill checks now pass; the other two were 40 cm high in Mont Ngafula.
+- Ngaliema's empty street: people were placed before the nearby streets loaded. Now 32 people within 60 m and 8 in view.
+- Far buildings draw with one material (frame times above).
+- 219 of 219 checks and all 3 missions pass on that build.
+
+## Still open
+- Two-hour tour of all 24 communes, day and night (running).
+- Your own test of walking, running, turning and the camera.
 
 ## Backup and recovery
 1. **Source code, docs, tools:** this GitHub repository. Pushed after every verified milestone; stable milestones are tagged.
