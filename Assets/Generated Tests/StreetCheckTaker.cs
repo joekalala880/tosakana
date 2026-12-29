@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using UnityEngine;
 
 // V20p: are the streets alive in all 24 communes? Built game:  -tosakanaStreets   TOSAKANA_SPOTS = the list of busy streets
@@ -204,7 +205,7 @@ public class StreetCheckTaker : MonoBehaviour
 	{
 		List<string[]> stops = new List<string[]>(); foreach (string l in File.ReadAllLines(list)) { string[] p = l.Split('|'); if (p.Length >= 4 && (only == "" || Array.IndexOf(only.Split(','), p[0]) >= 0)) stops.Add(p); }
 		if (stops.Count == 0) { bad++; Line("FAIL no stops"); yield break; }
-		StartCoroutine(KeepGoing()); float start = Time.realtimeSinceStartup, end = start + minutes * 60f, stay = minutes * 60f / (stops.Count * 2); int checks = 0, thin = 0, crowded = 0, feet = 0, visits = 0; HashSet<string> been = new HashSet<string>(); bp.cameraOverride = true; bp.player.enabled = false;
+		StartCoroutine(KeepGoing()); FreezeWatch.Begin(); bool census = Array.IndexOf(Environment.GetCommandLineArgs(), "-tourCount") >= 0; float start = Time.realtimeSinceStartup, end = start + minutes * 60f, stay = minutes * 60f / (stops.Count * 2); int checks = 0, thin = 0, crowded = 0, feet = 0, visits = 0; HashSet<string> been = new HashSet<string>(); bp.cameraOverride = true; bp.player.enabled = false;
 		for (int k = 0; Time.realtimeSinceStartup < end - 5f; k++)
 		{
 			string[] p = stops[k % stops.Count]; Vector3 real = new Vector3(float.Parse(p[1], CultureInfo.InvariantCulture), 0, float.Parse(p[2], CultureInfo.InvariantCulture)); float leave = Mathf.Min(end, start + (k + 1) * stay);
@@ -213,6 +214,7 @@ public class StreetCheckTaker : MonoBehaviour
 			while (!(found = life.StreetNear(real - FloatingOrigin.WorldOffset, out at, out along)) && Time.realtimeSinceStartup - t0 < 55f) yield return null;
 			if (!found) { bad++; Line("FAIL " + p[0] + ": no street near the spot"); while (Time.realtimeSinceStartup < leave) yield return null; continue; }
 			bp.player.Teleport(at + Vector3.up * 0.2f, Quaternion.LookRotation(along).eulerAngles.y); visits++; been.Add(p[0]);
+			if (census) Census(k, p[0]);
 			float next = Time.realtimeSinceStartup + 15f, ms = 0f, worst = 0f; int n = 0; float turn = 0f; Vector3 eye = at + Vector3.up * 2.2f;
 			while (Time.realtimeSinceStartup < leave)
 			{
@@ -224,7 +226,19 @@ public class StreetCheckTaker : MonoBehaviour
 				ms = worst = 0f; n = 0;
 			}
 		}
-		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet + ", stopped by a key " + stopped);
+		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet + ", stopped by a key " + stopped + ", freezes over 250 ms " + FreezeWatch.Count);
+	}
+	// -tourCount: what the game holds in memory at each stop, by kind and name (census_<stop>.txt): what grows from the first round to the second is never let go
+	static void Census(int k, string place)
+	{
+		Dictionary<string, long[]> d = new Dictionary<string, long[]>();
+		foreach (UnityEngine.Object o in Resources.FindObjectsOfTypeAll(typeof(UnityEngine.Object)))
+		{
+			Mesh m = o as Mesh; Texture2D x = o as Texture2D; AudioClip a = o as AudioClip; long size = m != null ? m.vertexCount * 48L : x != null ? (long)x.width * x.height : a != null ? a.samples * 2L * a.channels : 0L;
+			string n = o.name; int cut = n.IndexOfAny("0123456789(".ToCharArray()); if (cut > 0) n = n.Substring(0, cut); string key = o.GetType().Name + "|" + n.Trim(); MeshFilter f = o as MeshFilter; if (f != null && f.gameObject.scene.IsValid() && (f.sharedMesh == null || f.sharedMesh.vertexCount == 0)) key = "MeshFilter|EMPTY " + n.Trim(); long[] v; if (!d.TryGetValue(key, out v)) d[key] = v = new long[2]; v[0]++; v[1] += size;
+		}
+		StringBuilder b = new StringBuilder(place + "|" + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20) + "|" + (UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong() >> 20) + "\n"); foreach (KeyValuePair<string, long[]> e in d) b.Append(e.Key).Append('|').Append(e.Value[0]).Append('|').Append(e.Value[1]).Append('\n');
+		File.WriteAllText(Path.Combine(Environment.GetEnvironmentVariable("TOSAKANA_OUT"), "census_" + k + ".txt"), b.ToString());
 	}
 	void End(string folder) { File.WriteAllText(Path.Combine(folder, "street_report.txt"), report); Application.Quit(); }
 	// -layers: the height of the visible street along lines that cross the south edge of the hand-built Gombe (z -3313): a dip there is a hole in the street

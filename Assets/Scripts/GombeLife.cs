@@ -334,20 +334,22 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 				for (int k = 0; k < cuts; k++) c.Add(Vector2.Lerp(r.pts[i], r.pts[i + 1], k / (float)cuts));
 			}
 			c.Add(r.pts[r.pts.Length - 1]);
-			if (c.Count < 2) continue;
-			float half = r.width * 0.5f;
-			if (drive)
+			foreach (List<Vector2> part in OutsideGombe(t, c))
 			{
-				float speed = r.cls <= 2 ? 15f : r.cls == 3 ? 13f : r.cls <= 5 ? 11f : 8f;
-				bool oneway = (r.flags & 1) != 0;
-				Side(t, origin, yOff, c, oneway ? 0f : half * 0.5f, false, lp, ls, ll, 0.12f); lv.Add(speed);
-				if (!oneway) { Side(t, origin, yOff, c, half * 0.5f, true, lp, ls, ll, 0.12f); lv.Add(speed); }
-			}
-			if (walk)
-			{
-				wb.Add(StreetDensity.RoadPeople(r.cls)); if (r.cls < 9) wb.Add(StreetDensity.RoadPeople(r.cls));
-				if (r.cls >= 9) Side(t, origin, yOff, c, 0f, false, wp, ws, wl, 0.05f);
-				else { Side(t, origin, yOff, c, half + 1.3f, false, wp, ws, wl, 0.05f); Side(t, origin, yOff, c, half + 1.3f, true, wp, ws, wl, 0.05f); }
+				float half = r.width * 0.5f;
+				if (drive)
+				{
+					float speed = r.cls <= 2 ? 15f : r.cls == 3 ? 13f : r.cls <= 5 ? 11f : 8f;
+					bool oneway = (r.flags & 1) != 0;
+					Side(t, origin, yOff, part, oneway ? 0f : half * 0.5f, false, lp, ls, ll, 0.12f); lv.Add(speed);
+					if (!oneway) { Side(t, origin, yOff, part, half * 0.5f, true, lp, ls, ll, 0.12f); lv.Add(speed); }
+				}
+				if (walk)
+				{
+					wb.Add(StreetDensity.RoadPeople(r.cls)); if (r.cls < 9) wb.Add(StreetDensity.RoadPeople(r.cls));
+					if (r.cls >= 9) Side(t, origin, yOff, part, 0f, false, wp, ws, wl, 0.05f);
+					else { Side(t, origin, yOff, part, half + 1.3f, false, wp, ws, wl, 0.05f); Side(t, origin, yOff, part, half + 1.3f, true, wp, ws, wl, 0.05f); }
+				}
 			}
 		}
 		int lane0 = laneStart.Length, walk0 = walkStart.Length;
@@ -376,6 +378,21 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		}
 		if (streetTiles.Count <= 40 || streetTiles.Count % 20 == 0)
 			Debug.Log("TOSAKANA-STREETS tile " + streetTiles.Count + ": +" + (laneStart.Length - lane0) + " lanes, +" + (walkStart.Length - walk0) + " sidewalks in " + ((Time.realtimeSinceStartup - tStart) * 1000f).ToString("0") + " ms (" + laneStart.Length + " lanes, " + lanePoints.Length + " points in all)");
+	}
+
+	// a road that crosses the edge of the hand-built Gombe: only its pieces outside. The rest lies 3 m under Gombe's own streets,
+	// and people and cars went along it there, out of sight (Kinshasa commune, 29 Dec 2026)
+	static List<List<Vector2>> OutsideGombe(WorldTile t, List<Vector2> c)
+	{
+		List<List<Vector2>> parts = new List<List<Vector2>>(); List<Vector2> now = null;
+		foreach (Vector2 q in c)
+		{
+			if (WorldMesher.InHandBuilt(t, q)) { now = null; continue; }
+			if (now == null) { now = new List<Vector2>(); parts.Add(now); }
+			now.Add(q);
+		}
+		parts.RemoveAll(x => x.Count < 2);
+		return parts;
 	}
 
 	static void Side(WorldTile t, Vector3 origin, float yOff, List<Vector2> c, float offset, bool back, List<Vector3> pts, List<int> start, List<int> len, float lift)

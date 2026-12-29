@@ -29,6 +29,7 @@ public class WorldStreamer : MonoBehaviour
 	{
 		play = FindObjectOfType<BenchmarkPlay>();
 		dayNight = FindObjectOfType<DayNight>();
+		skies = new HashSet<Cubemap>(Resources.FindObjectsOfTypeAll<Cubemap>());   // (before the first tile: these are in use)
 		Refresh();
 	}
 
@@ -37,6 +38,7 @@ public class WorldStreamer : MonoBehaviour
 		timer -= Time.unscaledDeltaTime;
 		if (timer > 0) return;
 		timer = 0.4f;
+		FreeSkies();   // (once for all the tiles that left)
 		Refresh();
 	}
 
@@ -78,10 +80,43 @@ public class WorldStreamer : MonoBehaviour
 			{
 				loaded.Remove(i);
 				Count();
-				SceneManager.UnloadSceneAsync(tileScenes[i]);
+				int index = i; List<Mesh> own = OldKeep ? null : OwnMeshes(SceneManager.GetSceneByName(tileScenes[i]));
+				AsyncOperation op = SceneManager.UnloadSceneAsync(tileScenes[i]);
+				if (op != null && own != null) op.completed += _ => { if (!loaded.Contains(index) && !loading.Contains(index)) foreach (Mesh m in own) if (m != null) { if (m.GetInstanceID() < 0 || m.name.StartsWith("Combined Mesh")) Destroy(m); else Resources.UnloadAsset(m); } skiesDue = true; };
 			}
 		}
 		Settled = !anyToLoad && loading.Count == 0;
+	}
+
+	// Unity takes a tile's objects away with its scene but keeps their meshes for good: every new part of Gombe you saw stayed in memory
+	// (300 MB more after ten stops, 29 Dec 2026). These meshes belong to one tile only, so they can go with it; what tiles share stays.
+	// The "Combined Mesh" and tower ones lie inside the scene itself (number below 0) and come new with every load: those are destroyed.
+	// (Resources.UnloadUnusedAssets would look through the whole game and stop it for a moment.)   -keepTileMeshes: as before, to compare
+	static readonly bool OldKeep = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-keepTileMeshes") >= 0;
+	static List<Mesh> OwnMeshes(Scene scene)
+	{
+		HashSet<Mesh> own = new HashSet<Mesh>();
+		if (scene.IsValid() && scene.isLoaded)
+			foreach (GameObject g in scene.GetRootGameObjects())
+			{
+				foreach (MeshFilter f in g.GetComponentsInChildren<MeshFilter>(true)) if (IsOwn(f.sharedMesh)) own.Add(f.sharedMesh);
+				foreach (MeshCollider c in g.GetComponentsInChildren<MeshCollider>(true)) if (IsOwn(c.sharedMesh)) own.Add(c.sharedMesh);
+			}
+		return new List<Mesh>(own);
+	}
+	// Every tile scene also brings a small picture of the sky for reflections (a cube picture without a name). Only the main scene's is used.
+	HashSet<Cubemap> skies; bool skiesDue;
+	void FreeSkies()
+	{
+		if (!skiesDue || skies == null || loading.Count > 0) return; skiesDue = false;
+		foreach (Cubemap c in Resources.FindObjectsOfTypeAll<Cubemap>()) if (c.name == "" && !skies.Contains(c)) Destroy(c);
+	}
+	static bool IsOwn(Mesh m)
+	{
+		if (m == null) return false; string n = m.name;
+		if (n.StartsWith("Combined Mesh") || n.StartsWith("Gombe_Tile_")) return true;
+		for (int k = n.IndexOf("_T", System.StringComparison.Ordinal); k >= 0; k = n.IndexOf("_T", k + 2, System.StringComparison.Ordinal)) if (k + 2 < n.Length && char.IsDigit(n[k + 2])) return true;   // Sidewalks_T31
+		return false;
 	}
 
 	// How far you are from the nearest edge of a tile
