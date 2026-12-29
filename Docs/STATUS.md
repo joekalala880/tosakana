@@ -42,7 +42,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 
 ## Still open
 - People's feet: in the two-hour tour, 3 of 231 checks found one person 34-60 cm too high, all on one visit to Kinshasa commune where two road pieces join.
-- Memory in the two-hour tour rose from 1,784 MB (first 10 min) to 2,581 MB (last 10 min), highest 2,656 MB. It grew fast in the first round of communes and slowly in the second; it may be levelling off, but that is not proven.
+- Memory in the two-hour tour rose from 1,784 MB (first 10 min) to 2,581 MB (last 10 min), highest 2,656 MB. It grew fast in the first round of communes and slowly in the second; it may be levelling off, but that is not proven. A 44-minute split (17 communes, 29 Dec) found C# memory only 50-83 MB with all 1.1 million street points loaded, and Unity's own memory 467-650 MB, flat after minute 20; the rest is probably graphics and is not measured yet.
 - Slowest communes in the tour (average frame, 16.7 ms = 60 fps): Bumbu 22.8 ms, Kintambo and Masina 20.8, Matete 19.6, Lemba 19.5, Kinshasa 19.3. Mont Ngafula, Kalamu, Gombe, Nsele, Maluku, Ngaliema and Selembao held 60 fps.
 
 ## Backup and recovery
