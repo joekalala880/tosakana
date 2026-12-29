@@ -36,7 +36,7 @@ def call(path, body, tries=6):
     req = urllib.request.Request(API + path, json.dumps(body).encode(), {"Content-Type": "application/json", "x-goog-api-key": key()})
     for n in range(tries):
         try:
-            with urllib.request.urlopen(req, timeout=120, context=CERTS) as r: return json.load(r)
+            with urllib.request.urlopen(req, timeout=300, context=CERTS) as r: return json.load(r)
         except urllib.error.HTTPError as e:
             msg = e.read().decode(errors="replace").replace(req.get_header("X-goog-api-key"), "[key]")[:900]
             if e.code == 429 and re.search("per ?day", msg, re.I): sys.exit("Today's free quota is used up; everything made so far is kept. Run the same command again tomorrow (Google resets it at midnight Pacific time).")
@@ -44,6 +44,9 @@ def call(path, body, tries=6):
                 wait = re.search(r"retry in ([\d.]+)s", msg); s = min(65, float(wait.group(1)) + 1 if wait else 5 * 2 ** n)
                 print(f"  busy ({e.code}), waiting {s:.0f} s", flush=True); time.sleep(s); continue
             raise RuntimeError(f"Gemini said {e.code}: {msg}")
+        except (TimeoutError, urllib.error.URLError):
+            if n >= 2: raise RuntimeError("Google did not answer three times: try again later") from None
+            print("  no answer, once more", flush=True); time.sleep(10)
 
 
 def find_audio(o):
@@ -317,7 +320,7 @@ def plain(t):
     t = unicodedata.normalize("NFD", re.sub(r"<[^>]*>|\[[^]]*\]", "", t.lower())); return re.sub(r"[^a-z0-9]", "", t)
 
 
-def check(out, per=24, ears="gemini-3.8-flash"):
+def check(out, per=12, ears="gemini-3.8-flash"):
     """Another model listens to every finished file without being told the text, and writes what it hears. heard.tsv has the
     likeness (1 = the same letters). A low number means: listen to it yourself. It says nothing about the accent."""
     import difflib
