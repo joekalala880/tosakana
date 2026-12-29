@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Version 17: free roam in the Gombe benchmark (the real streets of Gombe from OpenStreetMap).
-// W A S D walk, Shift run, E get in / out of the car, then W A S D drive and Space brake,
+// W A S D walk, hold Shift = jog, Shift twice and hold = sprint, Z = always jog, E get in / out of the car, then W A S D drive and Space brake,
 // C = the view from the sky, Esc = free the mouse.
 public class BenchmarkPlay : MonoBehaviour
 {
@@ -65,7 +65,7 @@ public class BenchmarkPlay : MonoBehaviour
 		}
 		if (info != null)
 			info.text = (InCar ? Mathf.RoundToInt(Mathf.Abs(car.Speed) * 3.6f) + " km/h   ·   E = get out   ·   C = view from the sky" :
-				"W A S D walk   ·   Shift run   ·   E = car   ·   C = view from the sky");
+				"W A S D walk   ·   hold Shift jog   ·   Shift twice sprint   ·   E = car   ·   C = view from the sky");
 	}
 
 	void LateUpdate()

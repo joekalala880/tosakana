@@ -27,7 +27,7 @@ This is pre-alpha. On my MacBook Air (M5) the game runs at 54 to 58 FPS on avera
 
 There's no public download yet. The first free alpha is planned for itch.io (Windows and macOS) in early 2027. The source opens in Unity 2022.3.62f2 with URP, but the world tiles and some licensed models are not in this repository because of their size and licenses, so a fresh clone won't run the full game.
 
-Controls: WASD to move, the mouse to look, Shift to run, E to get in or out of a car, T to talk, left click to punch, Tab for the map, Esc for the menu, F1 to send a bug report or a suggestion.
+Controls: WASD to walk, hold Shift to jog, press Shift twice and hold to sprint (Z = always jog), the mouse to look, E to get in or out of a car, T to talk, left click to punch, Tab for the map, Esc for the menu, F1 to send a bug report or a suggestion.
 
 ## Credits
 

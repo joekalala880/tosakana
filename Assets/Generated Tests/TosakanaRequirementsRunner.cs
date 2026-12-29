@@ -91,7 +91,7 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		float ran = Flat(player.transform.position - p0);
 		player.testMove = Vector2.zero;
 		player.testRun = false;
-		Check("Walk with WASD (" + walked.ToString("0.0") + " m in 0.5 s)", walked > 1.2f && walked < 3.5f);
+		Check("Walk with WASD (" + walked.ToString("0.0") + " m in 0.5 s)", walked > 0.4f && walked < 1.2f);   // (V20p: a human walk, 1.75 m/s, was 4.5)
 		Check("Shift = run faster (" + ran.ToString("0.0") + " m in 0.5 s)", ran > walked * 1.5f);
 
 		// ---- Getting in the car ----
@@ -152,8 +152,9 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		rig.SetYaw(0f);
 		yield return null;
 		player.testMove = new Vector2(0, 1);
-		yield return new WaitForSeconds(1.5f);
-		player.testMove = Vector2.zero;
+		player.testRun = true;   // (V20p: walking is slower now: jog, so the wall is really reached)
+		yield return new WaitForSeconds(3f);
+		player.testMove = Vector2.zero; player.testRun = false;
 		Check("Player can't walk through buildings (z " + player.transform.position.z.ToString("0.0") + ", wall at 98)", player.transform.position.z < 97.9f);
 
 		// ---- Mission: pick up and deliver ----
@@ -242,7 +243,10 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		while (Time.time < honkWait && !IsLine(Said(stopper.gameObject), Lingala.Honk))
 			yield return null;
 		float gap = Flat(stopCar.transform.position - player.transform.position);
-		Check("Traffic stops for people in the road (stopped " + gap.ToString("0.0") + " m away)", Mathf.Abs(stopCar.Speed) < 1f && gap > 2.2f && gap < 12f && stopper.Blocked);
+		string inFront = "";   // (who else stands in front of the car, when it stops too early)
+		foreach (RaycastHit rh in Physics.SphereCastAll(stopCar.transform.position + Vector3.up * 0.8f, 0.9f, stopCar.transform.forward, 14f))
+			if (rh.collider.GetComponentInParent<CarController>() != stopCar && rh.collider.GetComponentInParent<PlayerController>() == null && (rh.collider.GetComponentInParent<CarController>() != null || rh.collider.GetComponentInParent<Pedestrian>() != null)) inFront += " " + rh.collider.transform.root.name + "/" + rh.collider.name + " " + rh.distance.ToString("0.0") + " m";
+		Check("Traffic stops for people in the road (stopped " + gap.ToString("0.0") + " m away" + (inFront == "" ? "" : ", in front:" + inFront) + ")", Mathf.Abs(stopCar.Speed) < 1f && gap > 2.2f && gap < 12f && stopper.Blocked);
 		Check("The waiting driver shouts in Lingala (\"" + Said(stopper.gameObject) + "\")", IsLine(Said(stopper.gameObject), Lingala.Honk));
 
 		// Taking a car from the traffic
@@ -451,6 +455,15 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		yield return new WaitForSeconds(1.1f);
 		Check("T again = the next line (\"" + Said(player.gameObject) + "\" -> \"" + Said(friend.gameObject) + "\")",
 			Said(player.gameObject) == "Sango nini?" && IsLine(Said(friend.gameObject), Lingala.Answers[1]));
+		// (an answer waits, 4 seconds at most, until the voice before it has finished: wait for its turn, and ask once more if it was dropped)
+		VoiceSpeaker answers = friend.GetComponent<VoiceSpeaker>();
+		for (float w = 0f; w < 5f && answers.CurrentClip == null; w += Time.deltaTime) yield return null;
+		if (answers.CurrentClip == null)
+		{
+			for (float w = 0f; w < 12f && Voice.BusyImportant; w += Time.deltaTime) yield return null;
+			game.TalkToNearest();
+			for (float w = 0f; w < 6f && answers.CurrentClip == null; w += Time.deltaTime) yield return null;
+		}
 		friend.testHold = false;
 		friend.testNoDodge = false;
 		Check("The mission says it in Lingala too", missions.missionText.text.Contains("Kende kozwa paquet") || missions.missionText.text.Contains("Mema yango"));
@@ -971,7 +984,8 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		yield return null;
 		player.testMove = new Vector2(0, 1);
 		float maxKnee = 0, maxElbow = 0;
-		for (int k = 0; k < 50; k++)
+		float walkFrom = Time.time;   // (V20p: a full stride, about 1.1 s; 50 frames were only a part of a step on a fast computer)
+		for (int k = 0; k < 50 || Time.time - walkFrom < 1.5f; k++)
 		{
 			yield return null;
 			maxKnee = Mathf.Max(maxKnee, Quaternion.Angle(you.leftKnee.localRotation, Quaternion.identity));

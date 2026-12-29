@@ -8,6 +8,7 @@ using UnityEngine;
 //  - fighting guard, jab, cross, hook, kick, block, getting hit, wind-up, cheering, lying, driving
 //  - the face: blinking, talking (jaw), and moods (calm, angry, hurt, happy) moved with the facial bones
 // The game's Body component sends the poses here (Body.mh), so the player, the crowd and the police all use it.
+[DefaultExecutionOrder(60)]   // after MetaHumanCast has put the person in their place this frame (a planted foot must not lag behind)
 public class MetaHumanMotion : MonoBehaviour
 {
 	public enum Pose { Idle, Walk, Guard, Jab, Cross, Hook, Kick, Block, Hit, Lie, Drive, Windup, Cheer }
@@ -29,6 +30,15 @@ public class MetaHumanMotion : MonoBehaviour
 	public float idleKind = -1f;    // standing: 0 plain, 1 talking, 2 on the phone, 3 arms folded (-1 = chosen at random)
 	public static bool MocapOff = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noMocap") >= 0;    // (the checks can switch it off to compare; -noMocap for the speed test)
 	public bool noMocap;            // this person only (the before/after lab)
+	// V20p: walking, jogging, sprinting, stopping and turning with planted feet (HumanGait). -oldMotion = as before, to compare.
+	public static readonly bool OldMotion = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oldMotion") >= 0;
+	public bool oldMotion;          // this person only (the lab)
+	public bool you, woman;         // the player; walks like a woman
+	public bool airborne;           // the player jumps or falls
+	HumanGait gait; float gaitW = 1f, gaitUpper = 1f;
+	public HumanGait Gait { get { return gait; } }
+	public float GaitShown { get { return gaitW; } }   // 1 = all steps, 0 = all clip (a fight, a seat)
+	public bool Walks { get { return gait != null && gait.Ready && !oldMotion && !OldMotion; } }
 	// V20 behaviour: who this person is and what they do when they stop (LocomotionSetup.Acts)
 	public enum Role { Walker, Vendor }
 	public enum Act { None = 0, Sit = 1, SitTalk = 2, Eat = 3, Sell = 4, Squat = 5, Lean = 6, Dance = 7, Kneel = 8, Nod = 9, ShakeHead = 10, Show = 11, Push = 12, Drive = 13 }
@@ -166,7 +176,9 @@ public class MetaHumanMotion : MonoBehaviour
 	static Transform Child(Transform p, string n) { foreach (Transform c in p) if (c.name == n) return c; return null; }
 	void Fists(float dt, bool closed)
 	{
-		float was = fist; fist = Mathf.MoveTowards(fist, closed ? 1f : 0f, dt * 7f);
+		// (relaxed hands are a little curled; running closes them half)
+		float easy = Walks ? Mathf.Lerp(0.22f, 0.5f, Mathf.InverseLerp(2f, 3f, gait.Speed)) : 0f;
+		float was = fist; fist = Mathf.MoveTowards(fist, closed ? 1f : easy, dt * 7f);
 		if (fist <= 0f && was <= 0f) return;
 		foreach (Finger f in fingers) f.t.localRotation = f.rest * Quaternion.AngleAxis(f.deg * fist, f.axis);
 	}
@@ -273,6 +285,7 @@ public class MetaHumanMotion : MonoBehaviour
 		Animator a = GetComponent<Animator>();
 		if (a == null || a.avatar == null || !a.avatar.isHuman) { enabled = false; return false; }
 		handler = new HumanPoseHandler(a.avatar, transform);
+		gait = new HumanGait(a) { seed = Random.value };   // (reads the resting body, before any clip plays)
 		handler.GetHumanPose(ref hp);
 		restRot = hp.bodyRotation; restPos = hp.bodyPosition;
 		rest = (float[])hp.muscles.Clone();
@@ -376,7 +389,7 @@ public class MetaHumanMotion : MonoBehaviour
 	}
 
 	// Jump straight to the new pose (after a teleport or when this body is handed to another person)
-	public void Snap() { snap = true; hasLast = false; measured = 0f; fNow = F.None; down = false; lastStrike = lastHit = -99f; armsW = 0f; Lunge = 0f; }
+	public void Snap() { snap = true; hasLast = false; measured = 0f; fNow = F.None; down = false; lastStrike = lastHit = -99f; armsW = 0f; Lunge = 0f; if (gait != null) gait.Reset(); }
 
 	// Body calls this
 	public void SetPose(Pose p, float t = 0f)
@@ -595,7 +608,23 @@ public class MetaHumanMotion : MonoBehaviour
 		bool onFeet = (standing && !seated && camDist < 30f) || pose == Pose.Guard || pose == Pose.Block || pose == Pose.Cheer || pose == Pose.Jab || pose == Pose.Cross || pose == Pose.Hook || pose == Pose.Windup || pose == Pose.Hit;
 		if (down || fNow == F.Hook || fNow == F.HookRec || fNow == F.Fall || fNow == F.Knock) onFeet = false;
 		ikW = snap ? (onFeet ? 1f : 0f) : Mathf.MoveTowards(ikW, onFeet ? 1f : 0f, dt * 4f);
-		if (ikW > 0.001f) FootIK(dt);
+		if (Walks)
+		{
+			// standing and walking are the planted-feet gait; the clips keep the rest (sitting, selling, talking, fighting, driving)
+			bool still = sp < 0.2f && gait.Speed < 0.25f;
+			bool clipStand = still && !you && (idleKind > 0.5f || act != 0 || forceAct > 0);
+			bool legs = (pose == Pose.Idle || pose == Pose.Walk || (pose == Pose.Guard && !still)) && !seated && !down && !clipStand && fNow == F.None;
+			gaitW = snap ? (legs ? 1f : 0f) : Mathf.MoveTowards(gaitW, legs ? 1f : 0f, dt * 4.5f);
+			bool clipArms = carry || armsW > 0.01f || (!still && forceAct > 0);
+			gaitUpper = Mathf.MoveTowards(gaitUpper, clipArms ? 0f : 1f, dt * 4f);
+			gait.stride = stepScale; gait.armSwing = armSwing; gait.sway = sway; gait.bounce = bounce; gait.lean = lean; gait.tempo = tempo; gait.woman = woman;
+			gait.upper = gaitUpper; gait.airborne = airborne;
+			if (snap) gait.Reset();
+			ikW = Mathf.Min(ikW, 1f - gaitW);
+			if (ikW > 0.001f) FootIK(dt);
+			if (gaitW > 0.001f) gait.Apply(dt, Mathf.SmoothStep(0f, 1f, gaitW), pose == Pose.Idle || still); else gait.Reset();
+		}
+		else if (ikW > 0.001f) FootIK(dt);
 		if (canFight && Mocap) { LungeStep(dt); Fists(dt, !down && (clock - lastStrike < 1.6f || pose == Pose.Guard || pose == Pose.Block)); }
 		snap = false;
 

@@ -21,6 +21,9 @@ public class MetaHumanCast : MonoBehaviour
 	public int poolMen = 7, poolWomen = 6;
 	public float range = 45f;              // closer than this: a MetaHuman; farther: the simple person
 	public float faceRange = 14f;          // facial animation only this close
+	public float fullRange = 6f;           // V20: farther than this the light far body (MetaHumanFar) is drawn: same shape, clothes and steps
+	public static bool NoFar = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noFarBodies") >= 0;   // (to compare)
+	MetaHumanFar farLib;
 
 	class Look
 	{
@@ -39,6 +42,7 @@ public class MetaHumanCast : MonoBehaviour
 		public List<KeyValuePair<Renderer, int>> tops = new List<KeyValuePair<Renderer, int>>(), bottoms = new List<KeyValuePair<Renderer, int>>();
 		public List<GameObject> ownHair = new List<GameObject>(), otherHair = new List<GameObject>();
 		public List<Renderer> hairR = new List<Renderer>();
+		public SkinnedMeshRenderer light; public List<Renderer> full = new List<Renderer>(); public bool isLight;   // V20: the far body
 		public Transform nose, head; public Vector3 noseS, headS; public float hips = 1f;
 	}
 
@@ -83,7 +87,7 @@ public class MetaHumanCast : MonoBehaviour
 	{
 		GameObject go = Instantiate(woman ? lib.woman : lib.man, transform);
 		go.name = (isPlayer ? "You (" : "Person (") + (woman ? "Nzola" : "Joel") + ")";
-		Slot s = new Slot { go = go, woman = woman, mo = go.GetComponent<MetaHumanMotion>() };
+		Slot s = new Slot { go = go, woman = woman, mo = go.GetComponent<MetaHumanMotion>() }; s.mo.woman = woman;
 		s.mo.Init();
 		foreach (SkinnedMeshRenderer r in go.GetComponentsInChildren<SkinnedMeshRenderer>(true))
 		{
@@ -138,8 +142,35 @@ public class MetaHumanCast : MonoBehaviour
 			foreach (GameObject h in s.otherHair) s.hairR.AddRange(h.GetComponentsInChildren<Renderer>(true));
 		}
 		if (s.nose != null) s.noseS = s.nose.localScale;
+		if (!isPlayer) MakeLight(s);
 		go.SetActive(false);
 		return s;
+	}
+
+	// V20: the far body: one mesh on the same bones, with this person's own (tinted) materials
+	void MakeLight(Slot s)
+	{
+		if (farLib == null && !NoFar) farLib = Resources.Load<MetaHumanFar>("MetaHumanFar");
+		MetaHumanFar.Person p = farLib == null ? null : s.woman ? farLib.woman : farLib.man;
+		if (p == null || p.mesh == null) return;
+		Dictionary<string, Transform> by = new Dictionary<string, Transform>(); Dictionary<string, SkinnedMeshRenderer> parts = new Dictionary<string, SkinnedMeshRenderer>();
+		foreach (Transform t in s.go.GetComponentsInChildren<Transform>(true)) if (!by.ContainsKey(t.name)) by[t.name] = t;
+		foreach (SkinnedMeshRenderer r in s.go.GetComponentsInChildren<SkinnedMeshRenderer>(true)) parts[r.name] = r;
+		Transform[] bones = new Transform[p.bones.Length]; Material[] mats = new Material[p.part.Length];
+		for (int i = 0; i < bones.Length; i++) if (!by.TryGetValue(p.bones[i], out bones[i])) return;
+		for (int i = 0; i < mats.Length; i++) { SkinnedMeshRenderer r; if (!parts.TryGetValue(p.part[i], out r)) return; mats[i] = r.sharedMaterials[Mathf.Min(p.sub[i], r.sharedMaterials.Length - 1)]; }
+		GameObject go = new GameObject("Far Body"); go.transform.SetParent(s.go.transform, false); go.layer = s.go.layer;
+		s.light = go.AddComponent<SkinnedMeshRenderer>(); s.light.sharedMesh = p.mesh; s.light.bones = bones; s.light.sharedMaterials = mats;
+		SkinnedMeshRenderer body = s.body as SkinnedMeshRenderer; s.light.rootBone = body.rootBone; s.light.localBounds = body.localBounds;
+		s.light.quality = SkinQuality.Bone2; s.light.updateWhenOffscreen = false; s.light.enabled = false;
+		s.full.AddRange(parts.Values);
+	}
+
+	void Light(Slot s, bool far)
+	{
+		if (s.light == null || s.isLight == far) return;
+		s.isLight = far; s.light.enabled = far;
+		foreach (Renderer r in s.full) r.enabled = !far;
 	}
 
 	void Wear(Slot s, Look l)
@@ -280,9 +311,14 @@ public class MetaHumanCast : MonoBehaviour
 		playerLook = Appearance.Current;
 		if (player != null) Destroy(player.go);
 		player = MakeSlot(playerLook.woman, true);
+		player.mo.you = true; playerWalk = playerBody.GetComponent<PlayerController>();
 		player.mo.forceAct = 0;   // (V20: you only do what you choose: no eating or nodding by itself)
+		Info first = playerInfo;
 		infos.Remove(playerBody);
 		playerInfo = Learn(playerBody);
+		// (V20p: a new look while you play: the simple body is hidden now, so it can't be measured again. The guess, 25 cm, put
+		// Nzola knee-deep in the street)
+		if (first != null) { playerInfo.foot = first.foot; playerInfo.simple = first.simple; }
 		Look l = new Look { woman = playerLook.woman };
 		l.skin = SkinTint(Appearance.SkinColors[Mathf.Clamp(playerLook.skin, 0, Appearance.SkinColors.Length - 1)]);
 		int hs = playerLook.hair;
@@ -367,7 +403,8 @@ public class MetaHumanCast : MonoBehaviour
 			if (!s.owner.isActiveAndEnabled) { Release(s); continue; }
 			Follow(s, s.owner.transform, s.info.foot);
 			float d = Vector3.Distance(eye, s.go.transform.position);
-			s.mo.faceOn = d < faceRange; s.mo.camDist = d;
+			float full = s.mo.talking ? faceRange : fullRange; Light(s, d > (s.isLight ? full - 0.7f : full));   // (a mouth that speaks needs the real face)
+			s.mo.faceOn = d < faceRange && !s.isLight; s.mo.camDist = d;
 			bool near = d < 12f;
 			foreach (Renderer r in s.hairR) r.shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off;
 			active++;
@@ -488,6 +525,7 @@ public class MetaHumanCast : MonoBehaviour
 	}
 
 	// ---------- you, walking or in the car ----------
+	PlayerController playerWalk;
 	void FollowPlayer(Vector3 eye)
 	{
 		if (player == null || playerBody == null) return;
@@ -495,6 +533,7 @@ public class MetaHumanCast : MonoBehaviour
 		if (seatCar == null && carT < 0f)
 		{
 			if (!playerBody.gameObject.activeInHierarchy) return;
+			player.mo.airborne = playerWalk != null && playerWalk.Airborne;
 			Follow(player, playerBody.transform, playerInfo.foot);
 			return;
 		}

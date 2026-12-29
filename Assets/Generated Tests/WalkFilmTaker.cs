@@ -1,0 +1,231 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+
+// V20p: walking, tested and filmed in the real game (Gombe). Start the built game with  -tosakanaWalk  (add -oldMotion for the
+// movement as it was before V20p): Joel, then Nzola, get exactly the same "keys": straight on, turns, stairs and a slope, a fight,
+// getting in and out of the car, and normal play with the game's own camera. Films front, side and rear at once, and measures:
+// how quickly the controls answer, whether planted feet slide, joints that snap, the feet and the ground.
+// TOSAKANA_FRAMES = where the pictures go, TOSAKANA_OUT = the report. -walkOnly "straight,turns": only these parts.
+[DefaultExecutionOrder(10000)]
+public class WalkFilmTaker : MonoBehaviour
+{
+	static bool Has(string a) { return Array.IndexOf(Environment.GetCommandLineArgs(), a) >= 0; }
+	static string Arg(string a, string d) { string[] s = Environment.GetCommandLineArgs(); int i = Array.IndexOf(s, a); return i >= 0 && i + 1 < s.Length ? s[i + 1] : d; }
+	[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+	static void FromCommandLine()
+	{
+		if (Application.isEditor || !Has("-tosakanaWalk")) return;
+		if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Gombe")
+		{
+			UnityEngine.SceneManagement.SceneManager.sceneLoaded += (s, m) => { if (s.name == "Gombe" && FindObjectOfType<WalkFilmTaker>() == null) new GameObject("Walk Film").AddComponent<WalkFilmTaker>(); };
+			UnityEngine.SceneManagement.SceneManager.LoadScene("Gombe"); return;
+		}
+		new GameObject("Walk Film").AddComponent<WalkFilmTaker>();
+	}
+
+	const int W = 480, H = 540;
+	Camera cam; RenderTexture rt, wide; Texture2D row, wideTex; BenchmarkPlay bp; PlayerController pc; Transform you; string frames, report = ""; int frame, bad;
+	string dir = ""; bool three, on; Vector3 mid; float viewYaw; Transform watch;
+	static string N(float x, string f = "0.00") { return x.ToString(f, CultureInfo.InvariantCulture); }
+	void Line(string s) { report += s + "\n"; Debug.Log("TOSAKANA-WALK " + s); }
+	void Check(string what, bool ok) { if (!ok) bad++; Line((ok ? "PASS " : "FAIL ") + what); }
+
+	IEnumerator Start()
+	{
+		cam = Camera.main; bp = FindObjectOfType<BenchmarkPlay>(); pc = bp.player; you = pc.transform; Application.runInBackground = true;
+		string old = MetaHumanMotion.OldMotion ? "old" : "new";
+		frames = Environment.GetEnvironmentVariable("TOSAKANA_FRAMES"); if (string.IsNullOrEmpty(frames)) frames = Path.Combine(Application.temporaryCachePath, "walk");
+		string folder = Environment.GetEnvironmentVariable("TOSAKANA_OUT"); if (string.IsNullOrEmpty(folder)) folder = frames; Directory.CreateDirectory(folder);
+		rt = new RenderTexture(W, H, 24) { antiAliasing = 4 }; row = new Texture2D(W * 3, H, TextureFormat.RGB24, false); wide = new RenderTexture(1280, 720, 24) { antiAliasing = 4 }; wideTex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+		FindObjectOfType<DayNight>().SetHour(10.5f);
+		WorldStreamer st = FindObjectOfType<WorldStreamer>(); float till = Time.realtimeSinceStartup + 60f;
+		while (st != null && (!st.Settled || st.LoadedCount == 0) && Time.realtimeSinceStartup < till) yield return null;
+		yield return new WaitForSeconds(2f);
+		Time.captureFramerate = 60; StartCoroutine(Awake2()); StartCoroutine(Camera2());
+		Vector3 spawn = you.position; float spawnYaw = you.eulerAngles.y;
+		{ Vector3 at; float y1; if (FindObjectOfType<GombeLife>().LongWalk(you.position, 48f, out at, out y1)) { spawn = at + Vector3.up * 0.15f; spawnYaw = y1; Line("a clear sidewalk at " + at.ToString("0")); } else Line("no long clear sidewalk: from the start"); } string only = Arg("-walkOnly", "straight,turns,ground,fight,car,play,people"), whoArg = Arg("-walkWho", "joel,nzola");
+		foreach (string who in whoArg.Split(','))
+		{
+			LookChoice l = Appearance.Current; l.woman = who == "nzola"; Appearance.Current = l;
+			for (int i = 0; i < 40; i++) yield return null;
+			foreach (string part in only.Split(','))
+			{
+				if (bp.InCar) bp.ToggleCar();
+				pc.testMove = Vector2.zero; pc.testRun = pc.testSprint = false; bp.cameraOverride = true;
+				bp.player.Teleport(spawn, spawnYaw); for (int i = 0; i < 30; i++) yield return null;
+				dir = Path.Combine(frames, who + "_" + part + "_" + old); Directory.CreateDirectory(dir); frame = 0; mid = you.position; viewYaw = spawnYaw; watch = you; three = true;
+				ResetStats(); Line("---- " + who + " " + part + " (" + old + " movement)");
+				switch (part)
+				{
+					case "straight": yield return Straight(); break;
+					case "turns": yield return Turns(); break;
+					case "ground": yield return GroundPart(); break;
+					case "fight": yield return Fight(); break;
+					case "car": yield return CarPart(); break;
+					case "play": yield return Play(); break;
+					case "people": if (who == "joel") yield return People(); break;
+				}
+				on = false; Stats(part);
+			}
+		}
+		Line(bad == 0 ? "ALL CHECKS PASS" : bad + " CHECKS FAILED"); File.WriteAllText(Path.Combine(folder, "walk_report_" + old + ".txt"), report);
+		Time.captureFramerate = 0; Application.Quit();
+	}
+	IEnumerator Awake2() { while (true) { if (Time.timeScale == 0f) { if (GombeMenu.IsOpenNow) GombeMenu.Instance.Close(); if (BigMap.Instance != null && BigMap.Instance.IsOpen) BigMap.Instance.Close(); Time.timeScale = 1f; } yield return null; } }
+	IEnumerator For(float s) { for (float t = 0; t < s; t += Time.deltaTime) yield return null; }
+	void Keys(float x, float y, bool run = false, bool sprint = false) { pc.testMove = new Vector2(x, y); pc.testRun = run || sprint; pc.testSprint = sprint; }
+	float Flat() { return flatSpeed; }
+
+	IEnumerator Straight()
+	{
+		on = true; yield return For(1f);
+		Keys(0, 1); float t0 = Time.time, at = -1f; for (float t = 0; t < 4f; t += Time.deltaTime) { if (at < 0f && Flat() > 1.4f) at = Time.time - t0; yield return null; }
+		float walk = Flat(); Check("from the key to walking speed in " + N(at) + " s (walk " + N(walk) + " m/s)", at > 0f && at < 0.5f && (MetaHumanMotion.OldMotion || (walk > 1.5f && walk < 2f)));
+		Keys(0, 1, true); t0 = Time.time; at = -1f; for (float t = 0; t < 3f; t += Time.deltaTime) { if (at < 0f && Flat() > 3.6f) at = Time.time - t0; yield return null; }
+		Check("Shift: to jogging speed in " + N(at) + " s (jog " + N(Flat()) + " m/s)", at >= 0f && at < 0.8f);
+		Keys(0, 1, true, true); yield return For(2.5f); Line("sprint " + N(Flat()) + " m/s");
+		Keys(0, 0); t0 = Time.time; at = -1f; Vector3 p0 = you.position; for (float t = 0; t < 2.2f; t += Time.deltaTime) { if (at < 0f && Flat() < 0.1f) at = Time.time - t0; yield return null; }
+		Check("key up: from a sprint to standing in " + N(at) + " s and " + N((you.position - p0).magnitude) + " m", at >= 0f && at < 1.4f);
+	}
+
+	IEnumerator Turns()
+	{
+		on = true; yield return For(0.6f); Keys(0, 1); yield return For(2f);
+		foreach (float side in new[] { 1f, -1f, 1f }) { Keys(side, 0); float y0 = you.eulerAngles.y; yield return For(1.6f); float turned = Mathf.Abs(Mathf.DeltaAngle(y0, you.eulerAngles.y)); Check("90 degrees " + (side > 0 ? "right" : "left") + ": turned " + N(turned, "0"), Mathf.Abs(turned - 90f) < 8f); }
+		{ Keys(0, -1); float y0 = you.eulerAngles.y, t0 = Time.time, at = -1f; for (float t = 0; t < 2.2f; t += Time.deltaTime) { if (at < 0f && Mathf.Abs(Mathf.DeltaAngle(y0 + 180f, you.eulerAngles.y)) < 15f && Flat() > 1.2f) at = Time.time - t0; yield return null; } Check("turn right round and walk back in " + N(at) + " s", at > 0f && at < 1.4f); }
+		Keys(0, 1, true); yield return For(1.2f); Keys(1, 1, true); yield return For(1f); Keys(-1, 1, true); yield return For(1f); Keys(0, 0); yield return For(1.2f);
+		// a controller: the stick a little, half, all the way
+		pc.testStick = true; string got = ""; float lastV = 0f; bool up = true;
+		foreach (float push in new[] { 0.3f, 0.55f, 0.95f }) { Keys(0, push); yield return For(1.3f); got += N(push, "0.0") + " -> " + N(Flat()) + " m/s  "; if (Flat() < lastV + 0.25f) up = false; lastV = Flat(); }
+		Keys(0, 0); yield return For(0.8f); pc.testStick = false; Check("controller stick (simulated): " + got, up);
+	}
+
+	readonly List<GameObject> built = new List<GameObject>();
+	void Block(Vector3 c, Vector3 size, Quaternion r, Color col) { GameObject g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = "Walk test"; g.transform.SetPositionAndRotation(c, r); g.transform.localScale = size; foreach (Renderer x in FindObjectsOfType<MeshRenderer>()) if (x.sharedMaterial != null && x.sharedMaterial.shader.name == "Universal Render Pipeline/Lit") { Material m = new Material(x.sharedMaterial); if (m.HasProperty("_BaseMap")) m.SetTexture("_BaseMap", null); m.SetColor("_BaseColor", col); g.GetComponent<Renderer>().sharedMaterial = m; break; } built.Add(g); }
+	IEnumerator GroundPart()
+	{
+		// built for the test on the street in front of you: 6 stairs of 16 cm, a landing, an uneven earth slope down
+		Vector3 f = you.forward, o = you.position + f * 3.5f; f.y = 0; f.Normalize(); float y; if (!MetaHumanCast.GroundOf(o, out y)) y = you.position.y - 1f; o.y = y; Quaternion R = Quaternion.LookRotation(f); Color stone = new Color(0.6f, 0.58f, 0.54f), earth = new Color(0.45f, 0.3f, 0.2f);
+		for (int i = 0; i < 6; i++) Block(o + f * (0.32f * i + 0.16f) + Vector3.up * 0.08f * (i + 1), new Vector3(4f, 0.16f * (i + 1), 0.32f), R, (i & 1) == 0 ? stone : stone * 0.8f);
+		Block(o + f * 2.92f + Vector3.up * 0.48f, new Vector3(4f, 0.96f, 2f), R, stone);
+		float a = 11.3f; Quaternion S = R * Quaternion.Euler(a, 0, 0); float len = 0.96f / Mathf.Sin(a * Mathf.Deg2Rad); Vector3 top = o + f * 3.92f + Vector3.up * 0.96f, down = S * Vector3.forward; Block(top + down * len * 0.5f - S * Vector3.up * 0.15f, new Vector3(4f, 0.3f, len), S, earth);
+		System.Random rr = new System.Random(4); for (int i = 0; i < 26; i++) { Vector3 p = top + down * (float)(0.3 + rr.NextDouble() * (len - 0.6)) + R * Vector3.right * (float)(rr.NextDouble() * 2.4 - 1.2); Block(p - S * Vector3.up * 0.02f, new Vector3(0.7f, 0.10f, 0.6f), S * Quaternion.Euler((float)rr.NextDouble() * 10f - 5f, (float)rr.NextDouble() * 90f, (float)rr.NextDouble() * 10f - 5f), earth * (0.85f + (float)rr.NextDouble() * 0.25f)); }
+		Physics.SyncTransforms(); on = true; yield return For(0.4f); float y0 = you.position.y, high = y0; Keys(0, 1);
+		float dur = MetaHumanMotion.OldMotion ? 3.2f : 8f; for (float t = 0; t < dur; t += Time.deltaTime) { high = Mathf.Max(high, you.position.y); yield return null; }
+		Keys(0, 0); yield return For(0.8f); Check("up the stairs (" + N(high - y0) + " m) and down the slope", high - y0 > 0.85f);
+		// and back: up the slope, down the stairs, jogging
+		Keys(0, -1, true); yield return For(MetaHumanMotion.OldMotion ? 2.2f : 4.2f); Keys(0, 0); yield return For(1f); on = false; foreach (GameObject g in built) Destroy(g); built.Clear();
+	}
+
+	IEnumerator Fight()
+	{
+		three = false; GombeFight gf = FindObjectOfType<GombeFight>(); GombeLife lf = FindObjectOfType<GombeLife>(); Transform road = bp.car.transform;
+		bp.player.Teleport(road.position - road.right * 5f + Vector3.up * 0.1f, road.eulerAngles.y); mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
+		Keys(0, 1); yield return For(1f); List<Transform> foes = lf.SpawnEnemies(you.position + you.forward * 4f, 1); int h0 = gf.Hits; yield return For(0.6f); Keys(0, 0); float next = 0f;
+		for (float t = 0; t < 7f; t += Time.deltaTime)
+		{
+			Transform foe = foes.Count > 0 && foes[0] != null && lf.IsUp(foes[0]) ? foes[0] : null; if (foe == null) break; Vector3 ax = foe.position - you.position; ax.y = 0;
+			you.rotation = Quaternion.Slerp(you.rotation, Quaternion.LookRotation(ax), Time.deltaTime * 10f); if (t > next && ax.magnitude < 2f) { gf.testPunch = true; next = t + 0.4f; } yield return null;
+		}
+		Keys(0, 1, true); yield return For(1.6f); Keys(0, 1); yield return For(1.2f); Keys(0, 0); yield return For(1f); Check("walk, fight (" + (gf.Hits - h0) + " hits), jog away", gf.Hits > h0 && Flat() < 0.3f);
+		GombePolice gp = FindObjectOfType<GombePolice>(); if (gp != null) gp.ResetWanted(); lf.CalmEveryone();
+	}
+
+	IEnumerator CarPart()
+	{
+		three = false; Transform car = bp.car.transform; bp.car.testBrake = true; Vector3 door = car.position - car.right * 2.2f; float face = Quaternion.LookRotation(car.right).eulerAngles.y;
+		bp.player.Teleport(door - car.right * 4f + Vector3.up * 0.1f, face); mid = you.position; viewYaw = car.eulerAngles.y - 35f; watch = null; yield return null;
+		foreach (float o in new[] { -35f, -20f, -50f, -5f, -65f, 10f, -80f, 25f })   // (a view without a pole or a tree in front)
+		{
+			Vector3 look = door + Vector3.up * 0.95f, side = Quaternion.Euler(0, car.eulerAngles.y + o - 90f, 0) * Vector3.forward; RaycastHit h; bool free = true;
+			for (float q = -2f; q <= 2f; q += 1f) if (Physics.SphereCast(look + side * 0.6f, 0.35f, (side * 5.2f + Vector3.Cross(Vector3.up, side) * q * 0.6f).normalized, out h, 5.4f) && h.transform.root != you.root) free = false;
+			if (free) { viewYaw = car.eulerAngles.y + o; break; }
+		}
+		mid = door; on = true; yield return For(0.5f);
+		Keys(0, 1); for (float t = 0; t < 4f && Vector3.Dot(car.position - you.position, car.right) > 2.1f; t += Time.deltaTime) yield return null; Keys(0, 0); yield return For(0.25f);
+		bp.ToggleCar(); bool got = bp.InCar; yield return For(2.0f); bp.ToggleCar(); yield return For(1.8f); Keys(0, 1); yield return For(1.6f); Keys(0, 0); yield return For(0.8f); Check("into the car and out again, then walking", got && !bp.InCar && you.gameObject.activeInHierarchy);
+	}
+
+	IEnumerator Play()
+	{
+		// normal play: the game's own camera, and the way the keys steer with it
+		three = false; bp.cameraOverride = false; watch = null; bp.rig.enabled = true; bp.rig.SetTarget(you, false); bp.rig.SetYaw(you.eulerAngles.y); bp.rig.SetPitch(11f); yield return null; on = true; yield return For(1f);
+		Keys(0, 1); yield return For(4f); Keys(0.7f, 0.7f); yield return For(1.6f); Keys(-0.7f, 0.7f); yield return For(1.6f); Keys(0, 1, true); yield return For(3f); Keys(0, 1, true, true); yield return For(2.5f); Keys(0, 0); yield return For(1.6f); bp.cameraOverride = true;
+	}
+
+	IEnumerator People()
+	{
+		three = false; bp.cameraOverride = true; yield return For(1f);
+		foreach (bool woman in new[] { false, true, false, true })
+		{
+			Body best = null; float bd = 1e9f; for (float wait = 0f; wait < 15f && best == null; wait += 0.5f) { yield return For(0.5f); foreach (Body b in Body.All) { if (b == null || b.mh == null || b.transform == you || b.mh.woman != woman || b.mh.MeasuredSpeed < 0.5f || b == lastSeen) continue; float d = (b.transform.position - you.position).sqrMagnitude; if (d < bd) { bd = d; best = b; } } }
+			if (best == null) { Line("no walking " + (woman ? "woman" : "man") + " near you now"); continue; }
+			lastSeen = best; watch = best.transform; mid = watch.position; viewYaw = watch.eulerAngles.y; on = true; for (float t = 0; t < 4f && best != null && best.mh != null; t += Time.deltaTime) yield return null; on = false;
+		}
+	}
+	Body lastSeen;
+
+	// ---- every frame, after everything has moved: measure, then film ----
+	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
+	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
+	void Stats(string part)
+	{
+		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion && part != "fight" && part != "car";
+		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
+		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
+	}
+	void Measure()
+	{
+		float dt = Time.deltaTime; if (dt <= 0f) return; Vector3 d = you.position - lastYou; d.y = 0; lastYou = you.position; float sp = d.magnitude / dt; flatSpeed = sp < 20f ? Mathf.Lerp(flatSpeed, sp, 0.5f) : 0f;
+		Body b = you.GetComponent<Body>(); if (b == null || b.mh == null || !on) return;
+		if (mo != b.mh) { mo = b.mh; bones.Clear(); lq.Clear(); lw.Clear(); Animator an = mo.GetComponent<Animator>(); for (HumanBodyBones hb = 0; hb < HumanBodyBones.LeftThumbProximal; hb++) { Transform t = an.GetBoneTransform(hb); if (t == null || hb == HumanBodyBones.LeftEye || hb == HumanBodyBones.RightEye || hb == HumanBodyBones.Jaw) continue; bones.Add(t); lq.Add(t.rotation); lw.Add(Vector3.zero); } measured = 0; return; }
+		measured++;
+		for (int i = 0; i < bones.Count; i++)
+		{
+			float a; Vector3 ax; (bones[i].rotation * Quaternion.Inverse(lq[i])).ToAngleAxis(out a, out ax); if (a > 180f) a -= 360f; Vector3 w = ax * (a / dt); if (float.IsNaN(w.x) || float.IsInfinity(w.x)) w = Vector3.zero;
+			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s at frame " + frame; } } lw[i] = w; lq[i] = bones[i].rotation;
+		}
+		Animator ani = mo.GetComponent<Animator>(); float root = mo.transform.position.y;
+		for (int k = 0; k < 2; k++)
+		{
+			Transform t = ani.GetBoneTransform(k == 0 ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes); if (t == null) continue; float g; bool onG = MetaHumanCast.GroundOf(t.position, out g) && t.position.y - g < 0.045f;
+			if (onG && wasOn[k]) { Vector3 m = t.position - lastFoot[k]; m.y = 0; float v = m.magnitude / dt; if (v < 12f) { slide += v; slideN++; slideMax = Mathf.Max(slideMax, v); } } wasOn[k] = onG;
+			if (mo.Walks && mo.GaitShown > 0.98f) { bool pl = mo.Gait.Planted(k); if (pl && wasPl[k]) { Vector3 m = t.position - lastFoot[k]; m.y = 0; if (m.magnitude / dt < 12f) { plant += m.magnitude / dt; plantN++; } } wasPl[k] = pl; }
+			lastFoot[k] = t.position;
+		}
+	}
+	void LateUpdate()
+	{
+		Measure();
+	}
+	// the picture is taken when the frame is finished: earlier, the skin still has the pose of the frame before (the hair sank into the head)
+	IEnumerator Camera2() { WaitForEndOfFrame end = new WaitForEndOfFrame(); while (true) { yield return end; if (on && Time.frameCount % 2 == 0) Picture(); } }
+	void Picture()
+	{
+		if (watch != null) { Vector3 p = watch.position; mid = new Vector3(p.x, Mathf.Lerp(mid.y, p.y, 0.25f), p.z); }
+		float feet = mid.y; float gy; if (watch != null && watch == you && MetaHumanCast.GroundOf(watch.position, out gy)) feet = Mathf.Min(feet, gy + 0.3f);
+		Vector3 pos0 = cam.transform.position; Quaternion rot0 = cam.transform.rotation; float fov = cam.fieldOfView; string file = Path.Combine(dir, "f" + (frame++).ToString("00000") + ".jpg");
+		if (three)
+		{
+			cam.fieldOfView = 34f; Vector3 look = new Vector3(mid.x, mid.y - lookDown, mid.z); float[] at = { 0f, 90f, 180f };
+			for (int c = 0; c < 3; c++) { Vector3 e = look + Quaternion.Euler(0, viewYaw + at[c], 0) * Vector3.forward * 4.1f + Vector3.up * 0.25f; Shot(e, look, rt, row, W * c, W, H); }
+			row.Apply(); File.WriteAllBytes(file, row.EncodeToJPG(88));
+		}
+		else
+		{
+			if (bp.cameraOverride) { cam.fieldOfView = 40f; Vector3 look = new Vector3(mid.x, mid.y - lookDown, mid.z); Vector3 e = look + Quaternion.Euler(0, viewYaw + (watch == null ? -90f : 90f), 0) * Vector3.forward * (watch == null ? 5.4f : 4.6f) + Vector3.up * 0.6f; Shot(e, look, wide, wideTex, 0, 1280, 720); }
+			else { Texture2D real = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(file, real.EncodeToJPG(88)); Destroy(real); cam.transform.SetPositionAndRotation(pos0, rot0); return; }   // (what the player sees, with the map and the texts)
+			wideTex.Apply(); File.WriteAllBytes(file, wideTex.EncodeToJPG(88));
+		}
+		cam.transform.SetPositionAndRotation(pos0, rot0); cam.fieldOfView = fov;
+	}
+	const float lookDown = -0.95f;   // (the person's position is at the feet)
+	void Shot(Vector3 e, Vector3 look, RenderTexture target, Texture2D into, int x, int w, int h)
+	{
+		cam.transform.SetPositionAndRotation(e, Quaternion.LookRotation(look - e)); RenderTexture o = cam.targetTexture; cam.targetTexture = target; cam.Render(); RenderTexture.active = target; into.ReadPixels(new Rect(0, 0, w, h), x, 0); RenderTexture.active = null; cam.targetTexture = o;
+	}
+}

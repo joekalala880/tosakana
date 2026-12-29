@@ -4,7 +4,7 @@ using UnityEngine;
 // Version 17: life in Gombe. Cars and yellow taxis drive in their lanes on the real streets and turn at the crossroads;
 // people walk on the sidewalks; vendors sell from their basins. Only the ones near you exist: when a car or a person is
 // far away, it is moved to a new place near you (a pool, so the city stays full without slowing your Mac down).
-public class GombeLife : MonoBehaviour, IOriginShift
+public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by commune, hour and road: World/StreetDensity.cs)
 {
 	[Header("Lanes (cars) and sidewalks (people), made from the real streets")]
 	public Vector3[] lanePoints;
@@ -112,6 +112,7 @@ public class GombeLife : MonoBehaviour, IOriginShift
 	public void ApplyGraphics()
 	{
 		if (baseCars < 0) return;   // (not started yet: Start reads the level)
+		WakeNobody();
 		int wantCars = Mathf.RoundToInt(baseCars * GameSettings.Share), wantPeople = Mathf.RoundToInt(basePeople * GameSettings.Share);
 		while (cars.Count > wantCars) { Mover m = cars[cars.Count - 1]; cars.RemoveAt(cars.Count - 1); if (m.t != null) Destroy(m.t.gameObject); }
 		while (cars.Count < wantCars) cars.Add(NewCar(Random.Range(0, 100)));
@@ -315,6 +316,7 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		if (t == null || t.roads == null || streetTiles.Contains(key) || NoStreets) return;
 		if (!started) { pendingStreets.Add(() => AddStreets(key, t, origin, yOff)); return; }
 		streetTiles.Add(key);
+		StreetDensity.AddHouses(t, origin + FloatingOrigin.WorldOffset); List<float> wb = new List<float>();
 		float tStart = Time.realtimeSinceStartup;
 		List<Vector3> lp = new List<Vector3>(), wp = new List<Vector3>();
 		List<int> ls = new List<int>(), ll = new List<int>(), ws = new List<int>(), wl = new List<int>();
@@ -343,15 +345,17 @@ public class GombeLife : MonoBehaviour, IOriginShift
 			}
 			if (walk)
 			{
+				wb.Add(StreetDensity.RoadPeople(r.cls)); if (r.cls < 9) wb.Add(StreetDensity.RoadPeople(r.cls));
 				if (r.cls >= 9) Side(t, origin, yOff, c, 0f, false, wp, ws, wl, 0.05f);
 				else { Side(t, origin, yOff, c, half + 1.3f, false, wp, ws, wl, 0.05f); Side(t, origin, yOff, c, half + 1.3f, true, wp, ws, wl, 0.05f); }
 			}
 		}
 		int lane0 = laneStart.Length, walk0 = walkStart.Length;
-		Append(ref lanePoints, ref laneStart, ref laneLength, lp, ls, ll);
-		Append(ref walkPoints, ref walkStart, ref walkLength, wp, ws, wl);
+		Append(ref lanePoints, ref lanePointsUsed, ref laneStart, ref laneLength, lp, ls, ll);
+		Append(ref walkPoints, ref walkPointsUsed, ref walkStart, ref walkLength, wp, ws, wl);
 		if (laneSpeed == null || laneSpeed.Length < lane0) { float[] sp = new float[lane0]; for (int i = 0; i < lane0; i++) sp[i] = laneSpeed != null && i < laneSpeed.Length ? laneSpeed[i] : 11f; laneSpeed = sp; }
 		System.Array.Resize(ref laneSpeed, laneStart.Length);
+		{ int had = walkBusy != null ? walkBusy.Length : 0; System.Array.Resize(ref walkBusy, walkStart.Length); for (int i = had; i < walk0; i++) walkBusy[i] = 1f; for (int i = 0; i < wb.Count; i++) walkBusy[walk0 + i] = wb[i]; }
 		for (int i = 0; i < lv.Count; i++) laneSpeed[lane0 + i] = lv[i];
 		laneLen = Grow(laneLen, lanePoints, laneStart, laneLength, lane0);
 		walkLen = Grow(walkLen, walkPoints, walkStart, walkLength, walk0);
@@ -390,10 +394,13 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		len.Add(n);
 	}
 
-	static void Append(ref Vector3[] pts, ref int[] start, ref int[] count, List<Vector3> np, List<int> ns, List<int> nc)
+	int lanePointsUsed = -1, walkPointsUsed = -1;
+	static void Append(ref Vector3[] pts, ref int used, ref int[] start, ref int[] count, List<Vector3> np, List<int> ns, List<int> nc)
 	{
-		int p0 = pts != null ? pts.Length : 0, s0 = start != null ? start.Length : 0;
-		System.Array.Resize(ref pts, p0 + np.Count); System.Array.Resize(ref start, s0 + ns.Count); System.Array.Resize(ref count, s0 + nc.Count);
+		if (used < 0) used = pts != null ? pts.Length : 0;
+		int p0 = used, s0 = start != null ? start.Length : 0;
+		used = p0 + np.Count; if (pts == null || pts.Length < used) System.Array.Resize(ref pts, used + used / 3 + 1000);
+		System.Array.Resize(ref start, s0 + ns.Count); System.Array.Resize(ref count, s0 + nc.Count);
 		for (int i = 0; i < np.Count; i++) pts[p0 + i] = np[i];
 		for (int i = 0; i < ns.Count; i++) { start[s0 + i] = p0 + ns[i]; count[s0 + i] = nc[i]; }
 	}
@@ -742,17 +749,19 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		Transform f = Focus();
 		for (int tries = 0; tries < 40; tries++)
 		{
-			Vector2 pick;
-			if (!PickNear(laneCells, f, anywhere ? 0f : 90f, radius * 0.9f, out pick)) continue;
+			Vector2 pick, pick0 = Vector2.zero;
+			bool spot = !StreetDensity.Off && PickSpot(false, anywhere, out pick0); pick = pick0;
+			if (!spot && (tries < 30 && laneSpots.sum.Count > 0 || !PickNear(laneCells, f, anywhere ? 0f : 90f, radius * 0.9f, out pick))) continue;
 			int lane = (int)pick.x;
 			float d = pick.y;
 			// V20: most traffic on the boulevards and avenues, less in the small streets (the picks were even, so the main roads looked empty)
 			float ls = laneSpeed != null && lane < laneSpeed.Length ? laneSpeed[lane] : 15f;
-			if (tries < 30 && Random.value > (ls >= 13f ? 1f : ls >= 11f ? 0.55f : 0.2f)) continue;
+			if (!spot && tries < 30 && Random.value > (ls >= 13f ? 1f : ls >= 11f ? 0.55f : 0.2f)) continue;
 			Vector3 dir;
 			Vector3 p = Sample(lanePoints, laneStart[lane], laneLen[lane], d, out dir);
+			if (!spot && !GoodRoad(p, anywhere, tries)) continue;
 			float fromYou = f != null ? Vector3.Distance(p, f.position) : 0f;
-			if (f != null && (fromYou > radius * 0.9f || (!anywhere && fromYou < 90f))) continue;
+			if (!spot && f != null && (fromYou > radius * 0.9f || (!anywhere && fromYou < 90f))) continue;
 			bool crowded = false;
 			foreach (Mover o in cars) if (o != m && o.t != null && (o.t.position - p).sqrMagnitude < (11f + m.half + o.half) * (11f + m.half + o.half)) { crowded = true; break; }
 			if (crowded) continue;
@@ -1054,7 +1063,7 @@ public class GombeLife : MonoBehaviour, IOriginShift
 	}
 
 	// ---------- People ----------
-	Mover NewPerson()
+	Mover NewPerson(bool anywhere = true)
 	{
 		GameObject go = Instantiate(personPrefab, transform);
 		go.name = "Gombe Person";
@@ -1063,7 +1072,7 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		Dress(go);
 		CrowdBaker.BakePerson(go);   // Version 18: one draw instead of ~34 (same look, same movement)
 		Mover m = new Mover { t = go.transform, car = false, body = go.GetComponent<Body>() };
-		PlacePerson(m, true);
+		PlacePerson(m, anywhere);
 		return m;
 	}
 
@@ -1098,17 +1107,20 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		Transform f = Focus();
 		for (int tries = 0; tries < 40; tries++)
 		{
-			Vector2 pick;
-			if (!PickNear(walkCells, f, anywhere ? 0f : 50f, radius * 0.6f, out pick)) continue;
+			Vector2 pick, pick0 = Vector2.zero;
+			bool spot = !StreetDensity.Off && PickSpot(true, anywhere, out pick0); pick = pick0;
+			if (!spot && (tries < 30 && walkSpots.sum.Count > 0 || !PickNear(walkCells, f, anywhere ? 0f : 50f, radius * 0.6f, out pick))) continue;
 			int path = (int)pick.x;
 			float d = pick.y;
 			Vector3 dir;
 			Vector3 p = Sample(walkPoints, walkStart[path], walkLen[path], d, out dir);
+			if (!spot && !GoodWalk(path, p, anywhere, tries)) continue;
 			float fromYou = f != null ? Vector3.Distance(p, f.position) : 0f;
-			if (f != null && (fromYou > radius * 0.6f || (!anywhere && fromYou < 50f))) continue;
+			if (!spot && f != null && (fromYou > radius * 0.6f || (!anywhere && fromYou < 50f))) continue;
 			m.path = path;
 			m.dist = d;
 			m.dir = Random.value < 0.5f ? 1 : -1;
+			if (spot && f != null && fromYou > 90f && Random.value < 0.6f) m.dir = Vector3.Dot(dir, f.position - p) >= 0f ? 1 : -1;   // (from far away, most come your way)
 			m.speed = Random.Range(1.1f, 1.6f);
 			m.t.SetPositionAndRotation(p, Quaternion.LookRotation(dir * m.dir));
 			return;
@@ -1170,9 +1182,13 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		float[] len = walkLen[m.path];
 		// V20: rain makes people hurry
 		float hurry = Weather.Instance != null && Weather.Instance.raining ? 1.4f : 1f;
-		m.dist += m.speed * hurry * m.dir * dt;
-		if (m.dist <= 0f || m.dist >= len[len.Length - 1]) m.dir = -m.dir;   // the end of the sidewalk: turn around
+		// V20p: someone who turns round first turns on the spot, then walks off (before, they slid backwards while turning)
 		Vector3 dir;
+		Sample(walkPoints, walkStart[m.path], len, m.dist, out dir);
+		float facing = dir.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector3.Dot(m.t.forward, dir * m.dir) * 1.25f) : 1f;
+		hurry *= facing;
+		m.dist += m.speed * hurry * m.dir * dt;
+		if (m.dist <= 0f) m.dir = 1; else if (m.dist >= len[len.Length - 1]) m.dir = -1;   // the end of the sidewalk: turn around
 		Vector3 p = Sample(walkPoints, walkStart[m.path], len, m.dist, out dir);
 		// V20p: on foot, the people you pass sometimes greet you ("Mbote!", "Sango nini, ndeko?"), never more than one every 6 s
 		if (play != null && !play.InCar && Time.time > greetNext && play.player != null && (play.player.transform.position - m.t.position).sqrMagnitude < 9f)
@@ -1593,6 +1609,7 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		vendorTimer -= dt;
 		if (vendorTimer < 0f) { vendorTimer = 1f; UpdateVendors(); }
 		Transform f = Focus();
+		Density(dt, f);
 		System.Diagnostics.Stopwatch tw = PerfClock.Start();
 		foreach (Mover m in cars) DriveCar(m, dt, f);
 		PerfClock.Add("traffic", tw); tw = PerfClock.Start();
@@ -1604,9 +1621,9 @@ public class GombeLife : MonoBehaviour, IOriginShift
 		if (f == null) return;
 		float r2 = radius * radius;
 		foreach (Mover m in cars)
-			if ((m.t.position - f.position).sqrMagnitude > r2) { PlaceCar(m, false); Recycled++; }
+			if ((m.t.position - f.position).sqrMagnitude > CarsFar * CarsFar) { PlaceCar(m, false); Recycled++; }
 		foreach (Mover m in people)
-			if (!m.down && m.mood == 0 && (m.t.position - f.position).sqrMagnitude > r2 * 0.36f) { PlacePerson(m, false); Recycled++; }
+			if (!m.down && m.mood == 0 && (m.t.position - f.position).sqrMagnitude > PeopleFar * PeopleFar) { PlacePerson(m, false); Recycled++; }
 		foreach (Mover m in police)
 			if ((m.t.position - f.position).sqrMagnitude > r2 * 2f) PlacePolice(m);
 	}
