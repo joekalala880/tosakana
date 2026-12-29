@@ -150,7 +150,7 @@ We no longer wait for the whole game. **V20 is TOSAKANA's first free public alph
 1. **Area:** Gombe, Lingwala, Barumbu, Kinshasa and Kintambo with the river front and the Grand Marché, polished (Kinshasa facades, shop signs, parcel walls, vegetation, landmarks)
 2. **Characters**
    - Joel and Nzola finished: clothing, shoes, hair, faces, lip sync
-   - Motion capture (Mixamo first) for walk, run, sprint, jump, fights, car entry/exit (29 Dec: walk, jog, sprint, turning and camera approved by Joel for Joel and Nzola; jump not yet; small jerks left in fights and car entry)
+   - Motion capture (Mixamo first) for walk, run, sprint, jump, fights, car entry/exit (29 Dec: walk, jog, sprint, turning and camera approved by Joel for Joel and Nzola; small jerks left in fights and car entry)
    - At least 12 distinct pedestrian MetaHumans of different ages and builds
 3. **Story:** 6 missions (about 45 minutes), cinematic cutscenes
 4. **Voice:** **every line voiced in Lingala** by you and your friends (Kinshasa slang and French where people really use them), with Lingala / French / English subtitles
