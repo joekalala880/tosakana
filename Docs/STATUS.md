@@ -9,7 +9,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 |---|---|---|
 | Graphics | 55% | day/night, rain, detailed houses on real outlines; all walls use a facade shader (recessed windows that reflect the sky, shutters, AC units, rain streaks, red dust); 305 Gombe towers now have real shapes added at load: continuous or stacked balconies or concrete sun fins, shop canopies, roof rooms, water tanks, antennas; the same code is in the streamed city but no tall building there has met the 15 m test yet; each of the 24 communes now has its own look in the streamed city (six groups: colonial centre, cité, hills, Limete industry, older south, eastern sprawl), with faded wall paints, painted shop-front bands, more or fewer rusty tin roofs and house colours drawn per instance in one call; neighbouring buildings no longer share one paint (a hash bug) |
 | World | 70% | 4,253 km², 24 communes + 3 islands, 11,714 km roads, 625,664 buildings; streaming with 0 holes in every drive |
-| Characters | 40% | MetaHuman Joel and Nzola up close, mocap walk/run, lip sync; distant crowd is simple shapes |
+| Characters | 40% | MetaHuman Joel and Nzola up close, mocap walk/run (movement approved 29 Dec), lip sync; distant crowd is simple shapes |
 | Vehicles | 50% | taxi, pickup, SUV, truck models; my own shaped bodies for the esprit de mort minibus, midibus, city bus and wewa (window pillars, real wheels with rims, two-tone paint); passengers are simple shapes behind tinted glass; no interiors yet; the city bus still lifts and slides in heavy traffic |
 | Living city | 50% | up to 80 cars and 110 people; drivers give way to the right, pull aside, let wewas through gaps, back up, honk and take another street when one is jammed; stuck cars are only taken away out of your sight; people wave down taxis and minibuses, which pull over to let them in (64 pickups and 19 drop-offs in a 6 km drive) |
 | Language | 20% | 74 Lingala lines (Joel's own voice, not the permanent default); no licensed voice yet |
@@ -38,8 +38,9 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - 219 of 219 checks and all 3 missions pass on that build.
 - Two-hour tour of all 24 communes with the normal day and night clock: 0 freezes over 250 ms, 0 errors, 231 checks with no commune too empty or too crowded.
 
+- Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
+
 ## Still open
-- Your own test of walking, running, turning and the camera.
 - People's feet: in the two-hour tour, 3 of 231 checks found one person 34-60 cm too high, all on one visit to Kinshasa commune where two road pieces join.
 - Memory in the two-hour tour rose from 1,784 MB (first 10 min) to 2,581 MB (last 10 min), highest 2,656 MB. It grew fast in the first round of communes and slowly in the second; it may be levelling off, but that is not proven.
 - Slowest communes in the tour (average frame, 16.7 ms = 60 fps): Bumbu 22.8 ms, Kintambo and Masina 20.8, Matete 19.6, Lemba 19.5, Kinshasa 19.3. Mont Ngafula, Kalamu, Gombe, Nsele, Maluku, Ngaliema and Selembao held 60 fps.
