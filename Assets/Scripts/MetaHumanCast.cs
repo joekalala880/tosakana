@@ -431,6 +431,21 @@ public class MetaHumanCast : MonoBehaviour
 		return found;
 	}
 
+	// the walking lines are straight between two points, so on a steep hill they can pass more than a metre under or over the
+	// ground. Then look further, but only for the street itself (never a roof).
+	static readonly RaycastHit[] farHits = new RaycastHit[24];
+	static bool StreetNear(Vector3 at, out float y)
+	{
+		y = 0f; bool found = false;
+		int n = Physics.RaycastNonAlloc(at + Vector3.up * 8f, Vector3.down, farHits, 16f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < n; i++)
+		{
+			string c = farHits[i].collider.name; if (!c.StartsWith("Sidewalks") && !c.StartsWith("Ground") && !c.StartsWith("Road")) continue;
+			if (!found || Mathf.Abs(farHits[i].point.y - at.y) < Mathf.Abs(y - at.y)) { y = farHits[i].point.y; found = true; }
+		}
+		return found;
+	}
+
 	void Follow(Slot s, Transform t, float foot)
 	{
 		// knocked down: the game lays the simple person flat at once; the MetaHuman stays upright here and its fall clip lays it down
@@ -450,9 +465,9 @@ public class MetaHumanCast : MonoBehaviour
 		if (s != player && standing)
 		{
 			float g;
-			if (GroundOf(at, out g))
+			if (GroundOf(at, out g) || StreetNear(at, out g))
 			{
-				if (!s.grounded || Time.frameCount - s.groundFrame > 10) s.groundY = g;                 // just arrived: stand there at once
+				if (!s.grounded || Time.frameCount - s.groundFrame > 10 || Mathf.Abs(g - s.groundY) > 0.6f) s.groundY = g;                 // just arrived: stand there at once
 				else s.groundY = Mathf.MoveTowards(s.groundY, g, Time.deltaTime * (g > s.groundY ? 1.6f : 2.5f));   // a curb: one step up
 				s.grounded = true; s.groundFrame = Time.frameCount;
 				at.y = s.groundY;
@@ -502,7 +517,7 @@ public class MetaHumanCast : MonoBehaviour
 
 	void Attach(Slot s, Body b, Info i)
 	{
-		s.owner = b; s.info = i; i.slot = s;
+		s.owner = b; s.info = i; i.slot = s; s.grounded = false;   // (a new person: forget the height of the last one, or on a hill the body slid there from metres away)
 		Wear(s, i.look);
 		s.go.SetActive(true);
 		Follow(s, b.transform, i.foot);
@@ -616,23 +631,25 @@ public class MetaHumanCast : MonoBehaviour
 	// Version 19c, for the tests: how far the feet of the walking crowd are from the ground, and how many clothes colors there are
 	public string CheckCrowd(out bool ok)
 	{
-		int n = 0; float worst = 0f;
+		int n = 0, bad = 0; float worst = 0f, line = 0f; string on = "";
 		HashSet<Color> tops = new HashSet<Color>();
 		foreach (Slot s in slots)
 		{
 			if (s.owner == null || s.info == null || s.mo.pose != MetaHumanMotion.Pose.Walk) continue;
 			Vector3 at = s.go.transform.position;
 			float ground = float.MinValue;
-			foreach (RaycastHit h in Physics.RaycastAll(new Vector3(at.x, s.owner.transform.position.y + 1.2f, at.z), Vector3.down, 3f, ~0, QueryTriggerInteraction.Ignore))
-				if (h.collider.name.StartsWith("Sidewalks") || h.collider.name.StartsWith("Ground") || h.collider.name.StartsWith("Road")) ground = Mathf.Max(ground, h.point.y);
+			float own = s.owner.transform.position.y - s.info.foot;   // (the simple person it plays: how far its walking line is from the ground)
+			foreach (RaycastHit h in Physics.RaycastAll(new Vector3(at.x, own + 9f, at.z), Vector3.down, 18f, ~0, QueryTriggerInteraction.Ignore))
+				if (h.collider.name.StartsWith("Sidewalks") || h.collider.name.StartsWith("Ground") || h.collider.name.StartsWith("Road")) { if (ground == float.MinValue || Mathf.Abs(h.point.y - own) < Mathf.Abs(ground - own) - 0.3f || (Mathf.Abs(h.point.y - ground) <= 0.3f && h.point.y > ground)) ground = h.point.y; }
 			if (ground == float.MinValue) continue;
-			n++;
+			n++; if (Mathf.Abs(at.y - ground) > 0.2f) { bad++; RaycastHit u; if (on == "" && Physics.Raycast(at + Vector3.up * 1f, Vector3.down, out u, 1.3f, ~0, QueryTriggerInteraction.Ignore)) on = "; stands on " + u.collider.name + (u.collider.transform.parent != null ? " in " + u.collider.transform.parent.name : "") + " at " + (u.point + FloatingOrigin.WorldOffset).ToString("F1") + (u.rigidbody != null ? " (moving)" : ""); }
 			if (Mathf.Abs(at.y - ground) > Mathf.Abs(worst)) worst = at.y - ground;
+			if (Mathf.Abs(own - ground) > Mathf.Abs(line)) line = own - ground;
 			tops.Add(s.info.look.top);
 		}
 		int back, seen; Facing(out seen, out back);
 		ok = back == 0 && (n == 0 || (Mathf.Abs(worst) < 0.2f && (n < 4 || tops.Count > 1)));
-		return n + " people near you, feet at most " + Mathf.RoundToInt(worst * 100f) + " cm from the ground, " + tops.Count + " clothes colors, " + back + " of " + seen + " facing backwards";
+		return n + " people near you, feet at most " + Mathf.RoundToInt(worst * 100f) + " cm from the ground (" + bad + " over 20 cm; their walking line at most " + Mathf.RoundToInt(line * 100f) + " cm" + on + "), " + tops.Count + " clothes colors, " + back + " of " + seen + " facing backwards";
 	}
 
 	// How many of the MetaHumans (you too) have their feet pointing backwards

@@ -141,7 +141,7 @@ public class WorldDriveTaker : MonoBehaviour
 		string routeName = Arg("-driveRoute", showcase ? "showcase" : "province");
 		float km = float.Parse(Arg("-driveKm", showcase ? "0" : "100"), CultureInfo.InvariantCulture);
 		DayNight dn = FindObjectOfType<DayNight>();
-		if (dn != null) dn.SetHour(10f);
+		DayNight.Hold = true; if (dn != null) dn.SetHour(10f);
 		List<Vector3> pts = LoadRoute(Path.Combine(Application.streamingAssetsPath, "World", KinshasaWorld.Region()), routeName);
 		if (pts == null) { Log("no route " + routeName); Finished = true; yield break; }
 		if (km <= 0f) { float len = 0; for (int i = 1; i < pts.Count; i++) len += Flat(pts[i] - pts[i - 1]).magnitude; km = len / 1000f; }   // one lap

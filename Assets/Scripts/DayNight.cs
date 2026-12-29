@@ -6,6 +6,7 @@ using UnityEngine.UI;
 public class DayNight : MonoBehaviour
 {
 	public Light sun;
+	public static bool Hold;                // (the tests: the clock stands still, so pictures and times can be compared)
 	public float dayMinutes = 12f;          // real minutes for one full day
 	[Range(0, 24)] public float hour = 9f;  // starts in the morning
 	public Material lampGlow;               // street lamp bulbs
@@ -66,8 +67,10 @@ public class DayNight : MonoBehaviour
 	void Update()
 	{
 		TosakanaGame game = TosakanaGame.Instance;
-		if (game != null && game.IsPlaying)
-			hour = (hour + Time.deltaTime * 24f / (dayMinutes * 60f)) % 24f;
+		// V20: the big map has no TosakanaGame, and its clock stood still for ever: no evening, no night. There a day takes twice as long
+		// (24 minutes): the ways are longer. In the pause menu the time stops by itself (deltaTime is 0).
+		if (!Hold && (game == null || game.IsPlaying))
+			hour = (hour + Time.deltaTime * 24f / (dayMinutes * (game == null ? 2f : 1f) * 60f)) % 24f;
 		Apply();
 	}
 

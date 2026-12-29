@@ -44,7 +44,7 @@ public class MetaHumanPlayTaker : MonoBehaviour
 		foreach (string f in Directory.GetFiles(framesDir, "*.jpg")) File.Delete(f);
 		rt = new RenderTexture(FW, FH, 24); tex = new Texture2D(FW, FH, TextureFormat.RGB24, false);
 		still = new RenderTexture(1600, 900, 24); stillTex = new Texture2D(1600, 900, TextureFormat.RGB24, false);
-		FindObjectOfType<DayNight>().SetHour(10.5f);
+		DayNight.Hold = true; FindObjectOfType<DayNight>().SetHour(10.5f);
 		WorldStreamer streamer = FindObjectOfType<WorldStreamer>();
 		float wait = Time.realtimeSinceStartup + 60f;
 		while (streamer != null && (!streamer.Settled || streamer.LoadedCount == 0) && Time.realtimeSinceStartup < wait) yield return null;

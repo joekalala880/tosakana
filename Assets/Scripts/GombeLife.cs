@@ -43,7 +43,7 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		public int mood;                  // 0 = walking, 1 = fighting you, 2 = running away
 		public float moodTimer, attackTimer, windup;
 		// V20 street reactions: a jump out of the way of your car, a stop to stare at an accident
-		public float dodge, gawk;
+		public float look; public float dodge, gawk;
 		public Vector3 off, dodgeDir, gawkAt;
 		public float stuck, backing;   // V20p: no gridlock
 		public float lat, latWant, latHold; public bool giving;
@@ -1189,6 +1189,11 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		hurry *= facing;
 		m.dist += m.speed * hurry * m.dir * dt;
 		if (m.dist <= 0f) m.dir = 1; else if (m.dist >= len[len.Length - 1]) m.dir = -1;   // the end of the sidewalk: turn around
+		if (!StreetDensity.Off && (m.look -= dt) <= 0f)   // V20: a house stands on the sidewalk a little further on: turn around (they walked through its corner)
+		{
+			m.look = Random.Range(0.6f, 0.9f); Vector3 on2; Vector3 here = Sample(walkPoints, walkStart[m.path], len, m.dist, out on2), next = Sample(walkPoints, walkStart[m.path], len, Mathf.Clamp(m.dist + m.dir * 2.2f, 0f, len[len.Length - 1]), out on2);
+			if (HouseOn(next) && !HouseOn(here)) m.dir = -m.dir;
+		}
 		Vector3 p = Sample(walkPoints, walkStart[m.path], len, m.dist, out dir);
 		// V20p: on foot, the people you pass sometimes greet you ("Mbote!", "Sango nini, ndeko?"), never more than one every 6 s
 		if (play != null && !play.InCar && Time.time > greetNext && play.player != null && (play.player.transform.position - m.t.position).sqrMagnitude < 9f)

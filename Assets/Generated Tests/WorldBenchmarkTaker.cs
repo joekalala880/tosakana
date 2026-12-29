@@ -60,7 +60,7 @@ public class WorldBenchmarkTaker : MonoBehaviour
 		float hour = float.Parse(Arg("-benchHour", "10"), CultureInfo.InvariantCulture);
 		bool pictures = Arg("-benchPictures", "1") == "1";
 		DayNight dn = FindObjectOfType<DayNight>();
-		if (dn != null) dn.SetHour(hour);
+		DayNight.Hold = true; if (dn != null) dn.SetHour(hour);
 		if (mode == "uncapped") { Application.runInBackground = true; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; }
 		string settings = ApplyRenderSwitches();
 		Log(string.Format("{0}, {1}x{2}, {3}, mode {4}, route {5} ({6} km x {7} runs), hour {8}, quality {9}, vsync {10}, {11}",

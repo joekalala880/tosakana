@@ -86,12 +86,14 @@ public partial class GombeLife
 	{
 		if (StreetDensity.Off || f == null || baseCars < 0) return;
 		Vector3 realAt = f.position + FloatingOrigin.WorldOffset;
-		if ((realAt - lastFocus).sqrMagnitude > 40f * 40f) { arriving = 3f; countTimer = 0f; walkSpots.sum.Clear(); laneSpots.sum.Clear(); } lastFocus = realAt;
+		if ((realAt - lastFocus).sqrMagnitude > 40f * 40f) { arriving = 3f; calm = arrivedFor = 0f; countTimer = 0f; walkSpots.sum.Clear(); laneSpots.sum.Clear(); } lastFocus = realAt;
 		if (arriving > 0f)
 		{
-			// the map comes in piece by piece: wait until no new street has come for a second, then spread everybody once more over all of it
+			// the map comes in piece by piece: wait until it is all there and no new street has come for a second, then spread everybody once more
+			// over all of it (Ngaliema: the pieces came with more than a second between them, and everybody was put on the first ones, far from you)
+			arrivedFor += dt; bool ready = arrivedFor > 1.5f && (KinshasaWorld.Instance == null || KinshasaWorld.Instance.Settled) || arrivedFor > 25f;
 			int have = walkSpots.pick.Count + laneSpots.pick.Count; calm = have > 0 && have == spotsBefore ? calm + dt : 0f; spotsBefore = have; countTimer = Mathf.Min(countTimer, 0.4f);
-			if (calm > 1f)
+			if (calm > 1f && ready)
 			{
 				foreach (Mover m in people) if (m.t != null && !m.down && m.mood == 0 && m.ride == null) PlacePerson(m, true);
 				foreach (Mover m in cars) if (m.t != null && m.stopFor == null && m.ride == null && m.dwell <= 0f) PlaceCar(m, true);
@@ -197,7 +199,7 @@ public partial class GombeLife
 	// ---- where they go: the street you are on and the busy ones around it, not every back alley in a circle of 200 m (130 people were
 	// "around you" and the street looked empty). A list of the free places near you, with how busy each is; made every 1.5 s.
 	class Spots { public readonly List<Vector2> pick = new List<Vector2>(); public readonly List<Vector3> pos = new List<Vector3>(); public readonly List<float> sum = new List<float>(); }
-	readonly Spots walkSpots = new Spots(), laneSpots = new Spots(); readonly HashSet<int> yours = new HashSet<int>(); Vector3 lastFocus; float arriving = 3f, calm; int spotsBefore;
+	readonly Spots walkSpots = new Spots(), laneSpots = new Spots(); readonly HashSet<int> yours = new HashSet<int>(); Vector3 lastFocus; float arriving = 3f, calm, arrivedFor; int spotsBefore;
 	bool Driving { get { return play != null && play.InCar; } }
 	float PeopleFar { get { return StreetDensity.Off ? radius * 0.6f : Driving ? 235f : 170f; } }
 	float CarsFar { get { return StreetDensity.Off ? radius : Driving ? 330f : 270f; } }
@@ -239,12 +241,29 @@ public partial class GombeLife
 		if (walk) walkSay = "your street has room for " + room.ToString("0") + " (" + yours.Count + " pieces beside you), share " + share.ToString("0.00") + ", " + s.pick.Count + " places free, " + covered + " under houses";
 	}
 	Vector3 line, on; readonly List<bool> mine = new List<bool>(); string walkSay = "";
+	static bool HouseOn(Vector3 p) { RaycastHit h; return Physics.Raycast(p + Vector3.up * 70f, Vector3.down, out h, 69.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && (h.collider.name.StartsWith("Buildings") || h.collider.name.StartsWith("Houses")); }
 	static bool Covered(Vector3 p) { RaycastHit h; return Physics.Raycast(p + Vector3.up * 70f, Vector3.down, out h, 67.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && h.rigidbody == null; }
 	// (the checks) where the people are, along your street (metres ahead of you: how many) and elsewhere
 	public string Where(Vector3 at, Vector3 along)
 	{
 		int[] n = new int[9]; int seen = 0, hid = 0, side = 0; foreach (Mover m in people) if (m.t != null) { Vector3 d = m.t.position - at; d.y = 0f; float a = Vector3.Dot(d, along); if ((d - along * a).magnitude > 18f) { side++; continue; } n[Mathf.Clamp(Mathf.RoundToInt(a / 40f) + 4, 0, 8)]++; if (a > 0f && a < 100f) { if (Seen(m.t.position, 110f)) seen++; else hid++; } }
 		return "on this street, 40 m pieces from behind to ahead: " + string.Join(" ", n) + "; ahead within 100 m: " + seen + " in sight, " + hid + " hidden; other streets " + side;
+	}
+	// (the checks) what stands over the sidewalks within 80 m of you: name, how high, how many places, one of them (real map metres)
+	public string Roofs(Vector3 at)
+	{
+		Dictionary<string, int> n = new Dictionary<string, int>(); Dictionary<string, string> one = new Dictionary<string, string>(); int free = 0; Vector3 dir, off = FloatingOrigin.WorldOffset; int cx = Mathf.FloorToInt(at.x / Cell), cz = Mathf.FloorToInt(at.z / Cell), r = Mathf.CeilToInt(80f / Cell);
+		for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++)
+		{
+			List<Vector2> list; if (!walkCells.TryGetValue(new Vector2Int(cx + a, cz + b), out list)) continue;
+			foreach (Vector2 e in list)
+			{
+				Vector3 p = Sample(walkPoints, walkStart[(int)e.x], walkLen[(int)e.x], e.y, out dir); if (new Vector2(p.x - at.x, p.z - at.z).sqrMagnitude > 6400f) continue;
+				RaycastHit h; if (!Physics.Raycast(p + Vector3.up * 70f, Vector3.down, out h, 67.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || h.rigidbody != null) { free++; continue; }
+				Transform t = h.collider.transform; string k = t.name + (t.parent != null ? " in " + t.parent.name : ""); int c; n.TryGetValue(k, out c); n[k] = c + 1; one[k] = (h.point.y - p.y).ToString("0") + " m up, triangle " + h.triangleIndex + ", place " + (p + off).ToString("F1");
+			}
+		}
+		string say = "sidewalk places within 80 m: " + free + " free"; foreach (var kv in n) say += "; " + kv.Value + " under [" + kv.Key + "] " + one[kv.Key]; return say;
 	}
 	readonly List<float> spotW = new List<float>();
 

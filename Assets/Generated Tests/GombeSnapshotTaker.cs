@@ -17,7 +17,7 @@ public class GombeSnapshotTaker : MonoBehaviour
 		DayNight dn = FindObjectOfType<DayNight>();
 		string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads/Tosakana_Files");
 		Directory.CreateDirectory(folder);
-		dn.SetHour(10.5f);
+		DayNight.Hold = true; dn.SetHour(10.5f);
 		// wait for the city tiles around you to load (world streaming)
 		WorldStreamer streamer = FindObjectOfType<WorldStreamer>();
 		float wait = Time.realtimeSinceStartup + 60f;

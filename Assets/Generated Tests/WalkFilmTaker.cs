@@ -41,7 +41,7 @@ public class WalkFilmTaker : MonoBehaviour
 		frames = Environment.GetEnvironmentVariable("TOSAKANA_FRAMES"); if (string.IsNullOrEmpty(frames)) frames = Path.Combine(Application.temporaryCachePath, "walk");
 		string folder = Environment.GetEnvironmentVariable("TOSAKANA_OUT"); if (string.IsNullOrEmpty(folder)) folder = frames; Directory.CreateDirectory(folder);
 		rt = new RenderTexture(W, H, 24) { antiAliasing = 4 }; row = new Texture2D(W * 3, H, TextureFormat.RGB24, false); wide = new RenderTexture(1280, 720, 24) { antiAliasing = 4 }; wideTex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
-		FindObjectOfType<DayNight>().SetHour(10.5f);
+		DayNight.Hold = true; FindObjectOfType<DayNight>().SetHour(10.5f);
 		WorldStreamer st = FindObjectOfType<WorldStreamer>(); float till = Time.realtimeSinceStartup + 60f;
 		while (st != null && (!st.Settled || st.LoadedCount == 0) && Time.realtimeSinceStartup < till) yield return null;
 		yield return new WaitForSeconds(2f);

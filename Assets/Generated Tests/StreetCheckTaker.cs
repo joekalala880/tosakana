@@ -33,7 +33,7 @@ public class StreetCheckTaker : MonoBehaviour
 		string list = Environment.GetEnvironmentVariable("TOSAKANA_SPOTS"); BenchmarkPlay bp = FindObjectOfType<BenchmarkPlay>(); DayNight dn = FindObjectOfType<DayNight>(); yield return null;
 		KinshasaWorld world = KinshasaWorld.Instance; GombeLife life = FindObjectOfType<GombeLife>(); Camera cam = Camera.main;
 		if (world == null || bp == null || life == null || list == null || !File.Exists(list)) { Line("FAIL no world, no life or no list of spots"); End(folder); yield break; }
-		string only = Arg("-streetsOnly", ""); int done = 0; dn.dayMinutes = 100000f;
+		string only = Arg("-streetsOnly", ""); int done = 0; float tour = float.Parse(Arg("-streetTour", "0"), CultureInfo.InvariantCulture); if (tour > 0f) { yield return Tour(tour, list, only, bp, dn, world, life, cam); End(folder); yield break; } dn.dayMinutes = 100000f;
 		foreach (string l in File.ReadAllLines(list))
 		{
 			string[] p = l.Split('|'); if (p.Length < 4 || (only != "" && Array.IndexOf(only.Split(','), p[0]) < 0)) continue;
@@ -46,7 +46,7 @@ public class StreetCheckTaker : MonoBehaviour
 			Vector3 at; Vector3 along; for (float w0 = Time.realtimeSinceStartup; Time.realtimeSinceStartup - w0 < 10f && !life.StreetNear(real - FloatingOrigin.WorldOffset, out at, out along);) yield return null;
 			if (!life.StreetNear(real - FloatingOrigin.WorldOffset, out at, out along)) { bad++; Line("FAIL " + p[0] + ": no street near the spot"); continue; }
 			bp.player.Teleport(at + Vector3.up * 0.2f, Quaternion.LookRotation(along).eulerAngles.y);
-			Line("OVER " + p[0] + ": you " + Over(at) + "\n      the map's spot " + Over(real - FloatingOrigin.WorldOffset));
+			Line("OVER " + p[0] + ": you " + Over(at) + "\n      the map's spot " + Over(real - FloatingOrigin.WorldOffset) + "\n      " + life.Roofs(at));
 			Vector3 eye = at - along * 9f + Vector3.up * 4.2f; { Vector3 from = at + Vector3.up * 2f; RaycastHit wall; if (Physics.SphereCast(from, 0.5f, eye - from, out wall, (eye - from).magnitude) && wall.rigidbody == null) eye = from + (eye - from).normalized * Mathf.Max(0.5f, wall.distance - 0.3f); } cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(at + along * 25f + Vector3.up * 1f - eye));
 			yield return new WaitForSeconds(9f);
 			string day = life.DensityReport() + "; " + life.Where(at, along); int cars, movingCars, people, movingPeople; life.CountLife(out cars, out movingCars, out people, out movingPeople); int wantC = life.CarsWanted, wantP = life.PeopleWanted; bool alive = life.enabled; int seenP, seenC, nearP; life.CountSeen(out seenP, out seenC, out nearP);
@@ -94,6 +94,34 @@ public class StreetCheckTaker : MonoBehaviour
 				+ "; frame " + (ms / Mathf.Max(1, n) * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms; map ready in " + loaded.ToString("0.0", CultureInfo.InvariantCulture) + " s | " + day);
 		}
 		Line(done + " communes checked, " + bad + " failed"); End(folder);
+	}
+	// -streetTour 120: two hours through all the communes, two rounds, with the clock of the normal game (days, evenings and nights come by themselves).
+	// Every 30 s: cars and people against what this hour asks for, the feet of the people near you, the frame time.
+	IEnumerator Tour(float minutes, string list, string only, BenchmarkPlay bp, DayNight dn, KinshasaWorld world, GombeLife life, Camera cam)
+	{
+		List<string[]> stops = new List<string[]>(); foreach (string l in File.ReadAllLines(list)) { string[] p = l.Split('|'); if (p.Length >= 4 && (only == "" || Array.IndexOf(only.Split(','), p[0]) >= 0)) stops.Add(p); }
+		if (stops.Count == 0) { bad++; Line("FAIL no stops"); yield break; }
+		float start = Time.realtimeSinceStartup, end = start + minutes * 60f, stay = minutes * 60f / (stops.Count * 2); int checks = 0, thin = 0, crowded = 0, feet = 0, visits = 0; HashSet<string> been = new HashSet<string>(); bp.cameraOverride = true; bp.player.enabled = false;
+		for (int k = 0; Time.realtimeSinceStartup < end - 5f; k++)
+		{
+			string[] p = stops[k % stops.Count]; Vector3 real = new Vector3(float.Parse(p[1], CultureInfo.InvariantCulture), 0, float.Parse(p[2], CultureInfo.InvariantCulture)); float leave = Mathf.Min(end, start + (k + 1) * stay);
+			bp.player.Teleport(real - FloatingOrigin.WorldOffset + Vector3.up * 3f, float.Parse(p[3], CultureInfo.InvariantCulture)); cam.transform.position = bp.player.transform.position + Vector3.up * 3f; yield return new WaitForSeconds(1.5f);
+			float t0 = Time.realtimeSinceStartup; while (!world.Settled && Time.realtimeSinceStartup - t0 < 45f) yield return null; Vector3 at, along; bool found;
+			while (!(found = life.StreetNear(real - FloatingOrigin.WorldOffset, out at, out along)) && Time.realtimeSinceStartup - t0 < 55f) yield return null;
+			if (!found) { bad++; Line("FAIL " + p[0] + ": no street near the spot"); while (Time.realtimeSinceStartup < leave) yield return null; continue; }
+			bp.player.Teleport(at + Vector3.up * 0.2f, Quaternion.LookRotation(along).eulerAngles.y); visits++; been.Add(p[0]);
+			float next = Time.realtimeSinceStartup + 15f, ms = 0f, worst = 0f; int n = 0; float turn = 0f; Vector3 eye = at + Vector3.up * 2.2f;
+			while (Time.realtimeSinceStartup < leave)
+			{
+				yield return null; float u = Time.unscaledDeltaTime; ms += u; worst = Mathf.Max(worst, u); n++; turn += u * 6f; eye = bp.player.transform.position + Vector3.up * 2f; cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(4f, Quaternion.LookRotation(along).eulerAngles.y + turn, 0f));   // (looks slowly around)
+				if (Time.realtimeSinceStartup < next) continue; next += 30f;
+				int cars, mc, people, mp, sp, sc, near; life.CountLife(out cars, out mc, out people, out mp); life.CountSeen(out sp, out sc, out near); bool good = true; string c = MetaHumanCast.Instance != null ? MetaHumanCast.Instance.CheckCrowd(out good) : "no detailed people"; int wc = life.CarsWanted, wp = life.PeopleWanted;
+				bool few = cars < wc * 0.8f - 3 || people < wp * 0.75f - 3, many = cars > wc * 1.3f + 8 || people > wp * 1.3f + 8; checks++; if (few) thin++; if (many) crowded++; if (!good) feet++;
+				Line("TOUR " + ((Time.realtimeSinceStartup - start) / 60f).ToString("0.0", CultureInfo.InvariantCulture) + " min " + p[0] + " at " + dn.hour.ToString("0.0", CultureInfo.InvariantCulture) + " h: cars " + cars + "/" + wc + ", people " + people + "/" + wp + ", in sight " + sp + ", within 60 m " + near + (few ? " TOO FEW" : "") + (many ? " TOO MANY" : "") + "; frame " + (ms / n * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms, worst " + (worst * 1000f).ToString("0", CultureInfo.InvariantCulture) + "; " + (good ? "" : "FEET ") + c);
+				ms = worst = 0f; n = 0;
+			}
+		}
+		Line("TOUR END: " + been.Count + " of " + stops.Count + " communes, " + visits + " visits, " + checks + " checks: too few " + thin + ", too many " + crowded + ", feet or clothes wrong " + feet);
 	}
 	void End(string folder) { File.WriteAllText(Path.Combine(folder, "street_report.txt"), report); Application.Quit(); }
 	// what is above a place (real map metres): solid things from below and from above (a one-sided roof is only hit from above), and drawn ones without a collider
