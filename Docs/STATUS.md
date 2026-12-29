@@ -27,6 +27,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Traffic: in Ngaliema (Avenue de l'OUA, Avenue Cataractes) jams can still hold the test car for 45 s.
 - The test autopilot gets stuck about once per km (9.8 per 10 km over 80 km): buildings 33, road seams 22, traffic 10, curbs 5 (test driver only).
 - The city bus lifts and slides in heavy traffic (V19c test).
+- Outside Gombe with traffic the game runs at 35-51 fps, not 60 (28 Dec drive in Ngaliema and Kintambo). Until 28 Dec traffic and people switched off outside Gombe, so the earlier 60 fps figures there were measured on empty streets. The traffic code costs about 1.5 ms a frame; the rest is drawing the cars and people.
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.
 
 ## Backup and recovery
