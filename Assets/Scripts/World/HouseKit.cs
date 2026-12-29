@@ -14,6 +14,14 @@ public class HouseKit : MonoBehaviour
 	static readonly string[] Types = { "Bungalow_3Bed", "FaceMeIFaceYou", "Duplex", "BlockOfFlats_3Storey" };
 	public static bool Off = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noHouses") >= 0;   // (speed tests)
 
+	// (speed tests: which part of the houses costs what) -houseShadowLod N: only levels below N throw shadows (normal 3);
+	// -houseNoFar: the far level is not drawn (leaves holes: tests only); -houseNoCards; -houseNoTint: one plain call per part
+	static string Arg(string a) { string[] g = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(g, a); return i >= 0 && i + 1 < g.Length ? g[i + 1] : null; }
+	static bool Has(string a) { return System.Array.IndexOf(System.Environment.GetCommandLineArgs(), a) >= 0; }
+	public static int ShadowLevels = Arg("-houseShadowLod") != null ? int.Parse(Arg("-houseShadowLod")) : 3;
+	static readonly bool LogEvery = Has("-houseLog"); float nextLog;
+	public static bool NoFar = Has("-houseNoFar"), NoCards = Has("-houseNoCards"), NoTint = Has("-houseNoTint");
+	public static bool FarBoxes = Has("-houseFarBoxes");   // (being measured: off until it is proven)
 	public float detailRadius = 650f;
 	float baseDetail = -1f;
 	public void ApplyGraphics() { if (baseDetail < 0f) baseDetail = detailRadius; detailRadius = baseDetail * (GameSettings.Level == 2 ? 1f : GameSettings.Level == 1 ? 0.8f : 0.62f); }            // tiles whose middle is this close show houses instead of boxes
@@ -85,6 +93,9 @@ public class HouseKit : MonoBehaviour
 			Matrix4x4 centre = Matrix4x4.Translate(new Vector3(-b.center.x, -b.min.y, -b.center.z));
 			for (int l = 0; l < 4; l++) k.local[l] = centre * k.local[l];
 			k.cardLocal = centre * k.cardLocal;
+			// V20p: the far level (past 340 m) was a copy of level 2 (2,000-8,700 triangles a house, often a thousand houses
+			// in view). Now it is the house's own shape as a painted box with its roof: 18-30 triangles, same colours.
+			if (FarBoxes) { Mesh far = FarBox(HouseSpace(k.local[2], k.mesh[2].bounds), i == 3); if (far != null) { k.mesh[3] = far; k.local[3] = Matrix4x4.identity; k.mats[3] = FarMats(); k.tintMats[3] = k.mats[3]; } }
 			found++;
 		}
 		if (found == 0) return false;
@@ -99,6 +110,67 @@ public class HouseKit : MonoBehaviour
 		for (int i = 0; i < Types.Length; i++) s += Types[i] + " " + sizes[i].x.ToString("0.0") + " x " + sizes[i].y.ToString("0.0") + " m; ";
 		Debug.Log("TOSAKANA-HOUSES " + found + " house types: " + s);
 		return true;
+	}
+
+	// the far box: walls up to the eaves, then a ridge roof along the long side (the block of flats: a flat roof)
+	static Mesh FarBox(Bounds b, bool flat)
+	{
+		if (b.size.x < 1f || b.size.z < 1f) return null;
+		float x0 = b.min.x, x1 = b.max.x, z0 = b.min.z, z1 = b.max.z, y0 = b.min.y, h = b.size.y;
+		float eave = flat ? b.max.y : y0 + h * 0.72f, top = b.max.y;
+		var v = new List<Vector3>(); var n = new List<Vector3>(); var walls = new List<int>(); var roof = new List<int>();
+		void Quad(List<int> to, Vector3 a, Vector3 bb, Vector3 c, Vector3 d)
+		{
+			Vector3 nn = Vector3.Cross(bb - a, c - a).normalized; int i = v.Count;
+			v.Add(a); v.Add(bb); v.Add(c); v.Add(d); for (int k = 0; k < 4; k++) n.Add(nn);
+			to.Add(i); to.Add(i + 1); to.Add(i + 2); to.Add(i); to.Add(i + 2); to.Add(i + 3);
+		}
+		void Tri(List<int> to, Vector3 a, Vector3 bb, Vector3 c)
+		{
+			Vector3 nn = Vector3.Cross(bb - a, c - a).normalized; int i = v.Count;
+			v.Add(a); v.Add(bb); v.Add(c); for (int k = 0; k < 3; k++) n.Add(nn);
+			to.Add(i); to.Add(i + 1); to.Add(i + 2);
+		}
+		// walls (clockwise seen from outside, Unity's front faces)
+		Quad(walls, new Vector3(x0, y0, z0), new Vector3(x0, eave, z0), new Vector3(x1, eave, z0), new Vector3(x1, y0, z0));
+		Quad(walls, new Vector3(x1, y0, z0), new Vector3(x1, eave, z0), new Vector3(x1, eave, z1), new Vector3(x1, y0, z1));
+		Quad(walls, new Vector3(x1, y0, z1), new Vector3(x1, eave, z1), new Vector3(x0, eave, z1), new Vector3(x0, y0, z1));
+		Quad(walls, new Vector3(x0, y0, z1), new Vector3(x0, eave, z1), new Vector3(x0, eave, z0), new Vector3(x0, y0, z0));
+		if (flat) Quad(roof, new Vector3(x0, top, z0), new Vector3(x0, top, z1), new Vector3(x1, top, z1), new Vector3(x1, top, z0));
+		else if (b.size.x >= b.size.z)
+		{
+			float zm = (z0 + z1) * 0.5f;   // ridge along x
+			Quad(roof, new Vector3(x0, eave, z0), new Vector3(x0, top, zm), new Vector3(x1, top, zm), new Vector3(x1, eave, z0));
+			Quad(roof, new Vector3(x1, eave, z1), new Vector3(x1, top, zm), new Vector3(x0, top, zm), new Vector3(x0, eave, z1));
+			Tri(walls, new Vector3(x0, eave, z1), new Vector3(x0, top, zm), new Vector3(x0, eave, z0));
+			Tri(walls, new Vector3(x1, eave, z0), new Vector3(x1, top, zm), new Vector3(x1, eave, z1));
+		}
+		else
+		{
+			float xm = (x0 + x1) * 0.5f;   // ridge along z
+			Quad(roof, new Vector3(x1, eave, z0), new Vector3(xm, top, z0), new Vector3(xm, top, z1), new Vector3(x1, eave, z1));
+			Quad(roof, new Vector3(x0, eave, z1), new Vector3(xm, top, z1), new Vector3(xm, top, z0), new Vector3(x0, eave, z0));
+			Tri(walls, new Vector3(x0, eave, z0), new Vector3(xm, top, z0), new Vector3(x1, eave, z0));
+			Tri(walls, new Vector3(x1, eave, z1), new Vector3(xm, top, z1), new Vector3(x0, eave, z1));
+		}
+		Mesh m = new Mesh { name = "House far box" };
+		m.SetVertices(v); m.SetNormals(n); m.SetUVs(0, new List<Vector2>(new Vector2[v.Count])); m.subMeshCount = 2; m.SetTriangles(walls, 0); m.SetTriangles(roof, 1);
+		m.RecalculateBounds();
+		return m;
+	}
+
+	// the far box's two materials: the house tint shader with the colour replaced by each house's wall / roof colour
+	// (names: Draw picks the roof colours for a material named "Roof")
+	Material[] farMats;
+	Material[] FarMats()
+	{
+		if (farMats != null) return farMats;
+		if (tintBase == null) tintBase = Resources.Load<Material>("World/HouseTint");
+		if (tintBase == null) return farMats = new Material[2];
+		Material w = new Material(tintBase) { name = "House far walls", enableInstancing = true }, r = new Material(tintBase) { name = "House far Roof", enableInstancing = true };
+		w.SetFloat("_Replace", 1f); r.SetFloat("_Replace", 1f);
+		w.SetColor("_BaseColor", new Color(0.86f, 0.82f, 0.72f)); r.SetColor("_BaseColor", new Color(0.45f, 0.3f, 0.22f));
+		return farMats = new[] { w, r };
 	}
 
 	// V20 step 4: for the plaster shell and the roof sheets, a Tosakana/HouseTint copy that takes each house's colour
@@ -156,17 +228,24 @@ public class HouseKit : MonoBehaviour
 	public static Camera ViewOverride;   // (the picture tests: cull and pick detail levels for their own camera)
 	void LateUpdate()
 	{
+		System.Diagnostics.Stopwatch pw = PerfClock.Start();
+		try { DrawAll(); } finally { PerfClock.Add("houses", pw); }
+	}
+
+	void DrawAll()
+	{
 		Camera cam = ViewOverride != null ? ViewOverride : Camera.main;
 		if (cam == null || draw == null) return;
 		Vector3 cp = cam.transform.position;
-		if (Time.unscaledTime >= nextRebuild || (cp - lastCam).sqrMagnitude > 16f) Rebuild(cam);
+		if (Time.unscaledTime >= nextRebuild || (cp - lastCam).sqrMagnitude > 16f) { System.Diagnostics.Stopwatch rw = PerfClock.Start(); Rebuild(cam); PerfClock.Add("house list", rw); }
+		if (LogEvery && Time.unscaledTime >= nextLog) { nextLog = Time.unscaledTime + 10f; Debug.Log("TOSAKANA-HOUSES at " + (cp + FloatingOrigin.WorldOffset).ToString("F0") + ": " + Report()); }
 		for (int i = 0; i < kinds.Count; i++)
 		{
 			Kind k = kinds[i];
 			if (k.mesh[0] == null) continue;
-			for (int l = 0; l < 4; l++) Draw(i, l, k.mesh[l], k.mats[l], k.tintMats[l], l, l <= 2 ? ShadowCastingMode.On : ShadowCastingMode.Off, cam);
-			Draw(i, 4, k.mesh[2], k.mats[2], k.tintMats[2], 2, ShadowCastingMode.Off, cam);   // V20p: past the shadow distance their shadows were never seen
-			if (k.cards != null) Draw(k.cards, k.cardMats, cardDraw[i], ShadowCastingMode.Off, cam);
+			for (int l = 0; l < 4; l++) if (l < 3 || !NoFar) Draw(i, l, k.mesh[l], k.mats[l], NoTint ? null : k.tintMats[l], l, l < ShadowLevels ? ShadowCastingMode.On : ShadowCastingMode.Off, cam);
+			Draw(i, 4, k.mesh[2], k.mats[2], NoTint ? null : k.tintMats[2], 2, ShadowCastingMode.Off, cam);   // V20p: past the shadow distance their shadows were never seen
+			if (k.cards != null && !NoCards) Draw(k.cards, k.cardMats, cardDraw[i], ShadowCastingMode.Off, cam);
 		}
 	}
 
@@ -188,7 +267,7 @@ public class HouseKit : MonoBehaviour
 			}
 			if (shadows != ShadowCastingMode.Off)
 				Graphics.RenderMeshInstanced(new RenderParams(mats[s]) { shadowCastingMode = ShadowCastingMode.ShadowsOnly, receiveShadows = false, layer = 0, worldBounds = wb }, mesh, s, all);
-			List<Vector4> colours = t.GetFloat("_Replace") > 0.5f ? roofTint[type, slot] : wallTint[type, slot];
+			List<Vector4> colours = t.name.Contains("Roof") ? roofTint[type, slot] : wallTint[type, slot];
 			if (mpb == null) mpb = new MaterialPropertyBlock();
 			for (int start = 0; start < all.Count; start += 1023)
 			{
@@ -301,5 +380,14 @@ public class HouseKit : MonoBehaviour
 			}
 		return all;
 	}
-	public string Report() { return Total + " detailed houses on real outlines nearby, " + Shown + " in view"; }
+	public string Report() { return Total + " detailed houses on real outlines nearby, " + Shown + " in view" + Levels(); }
+	string Levels()
+	{
+		if (draw == null) return "";
+		int[] n = new int[5]; long tri = 0;
+		for (int i = 0; i < kinds.Count; i++) for (int l = 0; l < 5; l++) { n[l] += draw[i, l].Count; Mesh m = kinds[i].mesh[l == 4 ? 2 : l]; if (m != null) tri += (long)draw[i, l].Count * TriCount(m); }
+		return " (levels " + n[0] + "/" + n[1] + "/" + n[2] + "+" + n[4] + " no shadow/" + n[3] + ", " + (tri / 1000) + "k triangles)";
+	}
+	readonly Dictionary<Mesh, long> tris = new Dictionary<Mesh, long>();
+	long TriCount(Mesh m) { long t; if (!tris.TryGetValue(m, out t)) { t = 0; for (int s = 0; s < m.subMeshCount; s++) t += m.GetIndexCount(s) / 3; tris[m] = t; } return t; }
 }
