@@ -69,6 +69,7 @@ public class WalkFilmTaker : MonoBehaviour
 					case "car": yield return CarPart(); break;
 					case "play": yield return Play(); break;
 					case "talk": yield return Talk(); break;
+					case "near": if (who == "joel") yield return Near(); break;
 					case "people": if (who == "joel") yield return People(); break;
 				}
 				on = false; Stats(part);
@@ -188,6 +189,27 @@ public class WalkFilmTaker : MonoBehaviour
 		Line("  lips apart, mm: silent " + N(m[0], "0.0") + ", m/b/p " + N(m[1], "0.0") + ", o/u " + N(m[2], "0.0") + ", i/e " + N(m[3], "0.0") + "; mouth width, mm: silent " + N(m[4], "0.0") + ", o/u " + N(m[6], "0.0") + ", i/e " + N(m[7], "0.0") + "; frames " + n[1] + "/" + n[2] + "/" + n[3]);
 		Check("the mouth opens (vowels " + N(Mathf.Max(m[2], m[3]) - m[0], "0.0") + " mm more than silent)", Mathf.Max(m[2], m[3]) - m[0] > 2f); Check("speaks " + said + " of " + want.Length + " lines", said == want.Length); Check("lips closer for m/b/p than for vowels", n[1] > 5 && m[1] < Mathf.Min(m[2], m[3])); Check("mouth narrower for o/u than for i/e", n[2] > 5 && n[3] > 5 && m[6] < m[7] - 0.5f);
 	}
+	// who near you, in your own view, still has the simple body without a face: the nearest first, against those in view first (in turns, on the same walk)
+	IEnumerator Near()
+	{
+		three = false; on = false; bp.cameraOverride = false; MetaHumanCast mc = MetaHumanCast.Instance; float[] plain = new float[2], all = new float[2], n = new float[2]; int[] swaps = new int[2]; int shot = 0;
+		List<float>[] ms = { new List<float>(), new List<float>() }; int sync = QualitySettings.vSyncCount, cap = Application.targetFrameRate; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;   // (the real time of each frame, not held back by the screen)
+		for (int k = 0; k < 12; k++)
+		{
+			int r = k % 2; MetaHumanCast.ViewFirst = r == 1; Keys(0, k % 6 == 5 ? -1 : 1); yield return For(0.8f); int s0 = mc.Swaps; float last = -1f;
+			for (float t = 0; t < 2.6f; t += Time.deltaTime)
+			{
+				float now = Time.realtimeSinceStartup; if (last >= 0f) ms[r].Add((now - last) * 1000f); last = now;
+				Camera c = Camera.main; float half = MetaHumanCast.HalfWidth(c); int p = 0, a = 0;
+				foreach (Body b in Body.All) { if (b == null || b.transform == you || !b.isActiveAndEnabled) continue; if (Vector3.Distance(c.transform.position, b.transform.position) > 15f || !MetaHumanCast.InView(c.transform, half, b.transform.position, 0f)) continue; a++; if (b.mh == null) p++; }
+				plain[r] += p; all[r] += a; n[r]++; yield return null;
+			}
+			swaps[r] += mc.Swaps - s0; ScreenCapture.CaptureScreenshot(Path.Combine(dir, "near_" + (shot++).ToString("00") + (r == 1 ? "_view" : "_dist") + ".png")); yield return null;
+		}
+		Keys(0, 0); MetaHumanCast.ViewFirst = true; bp.cameraOverride = true; QualitySettings.vSyncCount = sync; Application.targetFrameRate = cap; foreach (List<float> l in ms) l.Sort();
+		for (int r = 0; r < 2; r++) Line((r == 0 ? "nearest first" : "in view first") + ": of " + N(all[r] / n[r]) + " people in view closer than 15 m, " + N(plain[r] / n[r]) + " without a detailed body; " + swaps[r] + " swaps in 15.6 s; frame time: middle " + N(ms[r][ms[r].Count / 2]) + " ms, slowest 1% from " + N(ms[r][ms[r].Count * 99 / 100]) + " ms");
+		Check("in view first is not worse", plain[1] / n[1] <= plain[0] / n[0] + 0.05f);
+	}
 	IEnumerator People()
 	{
 		three = false; bp.cameraOverride = true; yield return For(1f);
@@ -205,7 +227,7 @@ public class WalkFilmTaker : MonoBehaviour
 	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
-		if (measured == 0) { if (part != "people") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
+		if (measured == 0) { if (part != "people" && part != "near") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
 		if (snaps > 0) Line("  snaps: " + string.Join("; ", snapWhen.ToArray()));

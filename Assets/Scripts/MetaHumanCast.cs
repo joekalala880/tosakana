@@ -24,6 +24,16 @@ public class MetaHumanCast : MonoBehaviour
 	public float fullRange = 6f;           // V20: farther than this the light far body (MetaHumanFar) is drawn: same shape, clothes and steps
 	public static bool NoFar = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noFarBodies") >= 0;   // (to compare)
 	MetaHumanFar farLib;
+	// The people you can see come first. (Counted by distance alone, the vendors behind you had all the detailed bodies near a
+	// market, and a woman right in front of you had no face.) Very close people count from all sides: you turn round quickly.
+	public static bool ViewFirst = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-castNearestOnly") < 0;   // (-castNearestOnly: the old rule, for speed comparisons)
+	public int Swaps { get; private set; }   // how often a person got a detailed body (for the tests)
+	public static bool InView(Transform cam, float halfAngle, Vector3 at, float more)
+	{
+		Vector3 to = at + Vector3.up - cam.position; to = Vector3.ProjectOnPlane(to, cam.up);
+		return Vector3.Angle(Vector3.ProjectOnPlane(cam.forward, cam.up), to) < halfAngle + more;
+	}
+	public static float HalfWidth(Camera c) { return Mathf.Atan(Mathf.Tan(c.fieldOfView * 0.5f * Mathf.Deg2Rad) * c.aspect) * Mathf.Rad2Deg; }
 
 	class Look
 	{
@@ -435,7 +445,7 @@ public class MetaHumanCast : MonoBehaviour
 		FollowPlayer(eye);
 		SoftLight();
 
-		if (Time.time >= nextAssign) { nextAssign = Time.time + 0.2f; Assign(eye); }
+		if (Time.time >= nextAssign) { nextAssign = Time.time + 0.2f; Assign(eye, cam); }
 		int active = 0;
 		foreach (Slot s in slots)
 		{
@@ -518,9 +528,10 @@ public class MetaHumanCast : MonoBehaviour
 		s.go.transform.SetPositionAndRotation(at, t.rotation);
 	}
 
-	void Assign(Vector3 eye)
+	void Assign(Vector3 eye, Camera cam)
 	{
-		// the people who should wear a MetaHuman: the story people first, then the nearest
+		// the people who should wear a MetaHuman: the story people first, then the nearest in view, then the nearest behind you
+		float half = HalfWidth(cam);
 		List<KeyValuePair<float, Body>> want = new List<KeyValuePair<float, Body>>();
 		foreach (Body b in Body.All)
 		{
@@ -529,7 +540,8 @@ public class MetaHumanCast : MonoBehaviour
 			float d = Vector3.Distance(eye, b.transform.position);
 			float keep = i.slot != null ? range * 1.1f : range;   // a little stickiness, so nobody flickers at the edge
 			if (d > (i.cast ? 150f : keep)) continue;
-			want.Add(new KeyValuePair<float, Body>(i.cast ? d - 1000f : d, b));
+			float rank = d; if (ViewFirst && !i.cast && d > 5f && !InView(cam.transform, half, b.transform.position, i.slot != null ? 20f : 10f)) rank = d + range * 2f;   // (10 degrees early, 20 late: ready before you see them)
+			want.Add(new KeyValuePair<float, Body>(i.cast ? d - 1000f : rank, b));
 		}
 		want.Sort((a, c) => a.Key.CompareTo(c.Key));
 		int men = 0, women = 0;
@@ -557,7 +569,7 @@ public class MetaHumanCast : MonoBehaviour
 
 	void Attach(Slot s, Body b, Info i)
 	{
-		s.owner = b; s.info = i; i.slot = s; s.grounded = false;   // (a new person: forget the height of the last one, or on a hill the body slid there from metres away)
+		Swaps++; s.owner = b; s.info = i; i.slot = s; s.grounded = false;   // (a new person: forget the height of the last one, or on a hill the body slid there from metres away)
 		Wear(s, i.look);
 		s.go.SetActive(true);
 		Follow(s, b.transform, i.foot);
