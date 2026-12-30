@@ -18,6 +18,7 @@ public class HumanGait
 	public bool woman;
 	public bool airborne;            // jumping or falling (the player)
 	public float seed;
+	public static float FoldMin = 0.45f, FoldSoft = 0.15f, FoldLow = 0.40f;   // parts of the leg's length
 	public float upper = 1f;         // 0 = keep the arms and back of the clip (carrying a basin, fists up)
 
 	class Leg
@@ -395,6 +396,17 @@ public class HumanGait
 		Quaternion t1 = l.thigh.rotation, c1 = l.calf.rotation, f1 = l.foot.rotation;   // (mixed with the clip above)
 		Vector3 clipAnkle = l.foot.position;
 		Vector3 target = Vector3.Lerp(clipAnkle, l.ankle, w);
+		{	// a knee folds only so far (running up steps the foot came so close to the hip that the leg turned over): then the foot stays lower
+			float full = ((l.knee0 - l.hip0).magnitude + (l.ankle0 - l.knee0).magnitude) * size, min = full * FoldMin, soft = full * FoldSoft;
+			float low = l.thigh.position.y - target.y, most = full * FoldLow, ease = full * 0.12f;   // and never up at the hip
+			if (low < most + ease) { float x = Mathf.Clamp01((most + ease - low) / (2f * ease)); target.y = l.thigh.position.y - (low <= most - ease ? most : low + ease * x * x); }
+			Vector3 o = target - l.thigh.position; float len = o.magnitude;
+			if (len < min + soft)
+			{
+				float x = Mathf.Clamp01((min + soft - len) / (2f * soft)); float keep = len <= min - soft ? min : len + soft * x * x;   // (gently, from a little before)
+				float flat = o.x * o.x + o.z * o.z; if (flat < keep * keep) { target.y = l.thigh.position.y - Mathf.Sqrt(keep * keep - flat); }
+			}
+		}
 		for (int pass = 0; pass < 2; pass++)   // (people have slightly different widths and heights: the second pass takes out what that leaves)
 		{
 			Vector3 a = l.thigh.position; float la = (l.knee0 - l.hip0).magnitude * size, lb = (l.ankle0 - l.knee0).magnitude * size;

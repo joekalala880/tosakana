@@ -267,9 +267,7 @@ public static class MetaHumanSetup
 	{
 		Mesh m = Object.Instantiate(src);
 		m.name = Path.GetFileNameWithoutExtension(path);
-		Vector3[] v = m.vertices, n = m.normals;
-		for (int i = 0; i < v.Length && i < n.Length; i++) v[i] += n[i] * amount;
-		m.vertices = v;
+		m.vertices = MetaHumanClothes.Wider(src, amount);   // (seams stay closed; afterwards run Tools > Tosakana > Close Seams And Feet)
 		m.RecalculateBounds();
 		AssetDatabase.DeleteAsset(path);
 		AssetDatabase.CreateAsset(m, path);

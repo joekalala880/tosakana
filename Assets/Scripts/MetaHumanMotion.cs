@@ -286,7 +286,8 @@ public class MetaHumanMotion : MonoBehaviour
 		public void Move(Vector3 d) { for (int i = 0; i < b.Length; i++) b[i].position += d; }
 	}
 	Transform head;
-	Group jawG, lidL, lidR, lowL, lowR, browL, browR, cornL, cornR;
+	Group jawG, lidL, lidR, lowL, lowR, browL, browR, cornL, cornR, lipsG;
+	float[] lipSide; bool[] lipLow; Vector3[] lipKeep;
 	Vector3 headRight, headUp;   // the person's right / up in the head bone's space
 	float faceJaw, faceSmile, faceFrown, faceSquint;
 	VoiceSpeaker voice; AudioSource voiceSrc; float voiceLook, voiceLevel;
@@ -319,6 +320,49 @@ public class MetaHumanMotion : MonoBehaviour
 		voiceLevel = Mathf.Lerp(voiceLevel, target, 1f - Mathf.Exp(-(target > voiceLevel ? 40f : 18f) * dt));
 		return voiceLevel;
 	}
+
+	// The shape of the lips: read from the sentence itself (Lingala writes its vowels as it says them, French "ou", "au", "on" are round),
+	// by how far the recording is. The loudness still opens the jaw. x = round (o, u), y = wide (e, i), z = closed (m, b, p)
+	string shapeText; readonly System.Collections.Generic.List<Vector4> shapes = new System.Collections.Generic.List<Vector4>(); float lipRound, lipWide, lipShut;
+	public static void Shapes(string text, System.Collections.Generic.List<Vector4> to)
+	{
+		to.Clear(); if (string.IsNullOrEmpty(text)) return;
+		string s = text.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD); float at = 0f;
+		for (int i = 0; i < s.Length; i++)
+		{
+			char c = s[i], n = i + 1 < s.Length ? s[i + 1] : ' ';
+			if (c == '\u0301' || c == '\u0300' || c == '\u0302' || c == '\u030C' || c == '\u0308' || c == '\u0327') continue;   // accents
+			float len = 0f; Vector3 v = Vector3.zero;
+			if ((c == 'o' && (n == 'u' || n == 'n')) || (c == 'a' && n == 'u')) { v.x = 1f; len = 1.7f; i++; }
+			else if (c == 'o' || c == 'u' || c == '\u0254') { v.x = c == 'u' ? 1f : 0.8f; len = 1.5f; }
+			else if (c == 'w') { v.x = 0.9f; len = 0.7f; }
+			else if (c == 'i' || c == 'y') { v.y = 1f; len = c == 'i' ? 1.3f : 0.6f; }
+			else if (c == 'e' || c == '\u025B') { v.y = 0.6f; len = 1.4f; }
+			else if (c == 'a') len = 1.6f;
+			else if (c == 'm' || c == 'b' || c == 'p') { v.z = 1f; len = 0.8f; }
+			else if (c == '.' || c == '!' || c == '?') len = i > s.Length - 3 ? 0f : 3f;
+			else if (c == ',' || c == ';' || c == ':') len = 2f;
+			else if (char.IsLetter(c)) len = 0.6f;
+			else if (c == ' ') len = 0.25f;
+			if (len <= 0f) continue;
+			to.Add(new Vector4(at + len * 0.5f, v.x, v.y, v.z)); at += len;
+		}
+		for (int i = 0; i < to.Count; i++) { Vector4 q = to[i]; q.x /= Mathf.Max(0.01f, at); to[i] = q; }
+	}
+	void Lips(float dt, bool speaking)
+	{
+		Vector3 want = Vector3.zero;
+		if (speaking && voice != null && voiceSrc != null && voiceSrc.clip != null && voice.LastWasRecording)
+		{
+			if (shapeText != voice.LastLingala) { shapeText = voice.LastLingala; Shapes(shapeText, shapes); }
+			// (recordings begin and end with a short silence)
+			float len = voiceSrc.clip.length, p = Mathf.InverseLerp(0.06f, Mathf.Max(0.2f, len - 0.12f), voiceSrc.time), best = 9f;
+			foreach (Vector4 q in shapes) { float d = Mathf.Abs(q.x - p); if (d < best) { best = d; want = new Vector3(q.y, q.z, q.w); } }
+		}
+		float k = 1f - Mathf.Exp(-22f * dt); lipRound = Mathf.Lerp(lipRound, want.x, k); lipWide = Mathf.Lerp(lipWide, want.y, k); lipShut = Mathf.Lerp(lipShut, want.z, 1f - Mathf.Exp(-40f * dt));
+	}
+	// for the pictures and the checks
+	public void SetLips(float round, float wide, float shut) { lipRound = round; lipWide = wide; lipShut = shut; }
 
 	void Awake() { Init(); seed = Random.value * 100f; }
 
@@ -382,6 +426,9 @@ public class MetaHumanMotion : MonoBehaviour
 			Group corn = G(null, n => n.StartsWith(pre) && n.Contains("LipCorner"));
 			if (side == "L") { lidL = up; lowL = low; browL = brow; cornL = corn; } else { lidR = up; lowR = low; browR = brow; cornR = corn; }
 		}
+		lipsG = G(null, n => (n.Contains("LipUpper") || n.Contains("LipLower")) && !n.Contains("Corner"));   // (moves on top of the jaw: never reset by itself)
+		Vector3 mid = Vector3.zero; foreach (Transform b in lipsG.b) mid += b.position; if (lipsG.b.Length > 0) mid /= lipsG.b.Length;
+		lipSide = new float[lipsG.b.Length]; lipLow = new bool[lipsG.b.Length]; lipKeep = new Vector3[lipsG.b.Length]; for (int i = 0; i < lipSide.Length; i++) { lipSide[i] = Vector3.Dot(lipsG.b[i].position - mid, transform.right); lipKeep[i] = lipsG.b[i].localPosition; lipLow[i] = lipsG.b[i].name.Contains("LipLower"); }
 		headRight = head.InverseTransformDirection(transform.right);
 		headUp = head.InverseTransformDirection(transform.up);
 	}
@@ -694,6 +741,7 @@ public class MetaHumanMotion : MonoBehaviour
 		float spoken = VoiceOpen(dt);
 		if (spoken >= 0f) open = spoken;
 		else if (talking) open = Mathf.Clamp01(Mathf.PerlinNoise(t * 9f, seed) * 1.6f - 0.35f) * (0.6f + 0.4f * Mathf.Sin(t * 2.1f)) * 0.6f;
+		Lips(dt, spoken >= 0f); open *= 1f - 0.75f * lipShut;
 		if (m == Mood.Hurt && pose == Pose.Hit) open = Mathf.Max(open, 0.6f);
 		if (pose == Pose.Lie) squint = 1f;
 		float fk = 1f - Mathf.Exp(-14f * dt);
@@ -714,7 +762,12 @@ public class MetaHumanMotion : MonoBehaviour
 	{
 		if (head == null || jawG == null) return;
 		Vector3 right = head.TransformDirection(headRight), up = head.TransformDirection(headUp);
-		jawG.Reset(); jawG.Turn(Quaternion.AngleAxis(jawOpen * 9f, right));
+		for (int i = 0; i < lipKeep.Length; i++) lipsG.b[i].localPosition = lipKeep[i];
+		jawOpen *= 1f - lipShut; jawG.Reset(); jawG.Turn(Quaternion.AngleAxis(jawOpen * (5.6f - 2.2f * lipRound - 2f * lipWide), right));   // (people open their mouth much less than one thinks)
+		Vector3 ahead = Vector3.Cross(right, up);
+		if (jawOpen > 0.01f) for (int i = 0; i < lipSide.Length; i++) { float mid1 = 1f - Mathf.Clamp01(Mathf.Abs(lipSide[i]) / 0.028f); lipsG.b[i].position += up * (jawOpen * mid1 * (lipLow[i] ? 0.0032f : 0.0014f)); }   // the lower lip hides most of the lower teeth, the upper lip lifts a little
+		if (lipRound > 0.01f || lipWide > 0.01f)   // the lips: together and forward for "o", flat and wide for "i"
+			for (int i = 0; i < lipSide.Length; i++) lipsG.b[i].position += right * (lipSide[i] * (0.16f * lipWide - 0.30f * lipRound)) + ahead * (0.005f * lipRound - 0.001f * lipWide);
 		lidL.Reset(); lidL.Turn(Quaternion.AngleAxis(lid * 40f, right));
 		lidR.Reset(); lidR.Turn(Quaternion.AngleAxis(lid * 40f, right));
 		lowL.Reset(); lowL.Turn(Quaternion.AngleAxis(-squint * 9f, right));
@@ -723,7 +776,7 @@ public class MetaHumanMotion : MonoBehaviour
 		browL.Reset(); browL.Move((-up * 0.005f + right * 0.0025f) * frown);
 		browR.Reset(); browR.Move((-up * 0.005f - right * 0.0025f) * frown);
 		// mouth corners: up and out for a smile, down for a frown
-		cornL.Reset(); cornL.Move(up * (0.006f * smile - 0.004f * frown) - right * 0.004f * smile);
-		cornR.Reset(); cornR.Move(up * (0.006f * smile - 0.004f * frown) + right * 0.004f * smile);
+		cornL.Reset(); cornL.Move(up * (0.006f * smile - 0.004f * frown) - right * (0.004f * smile + 0.004f * lipWide - 0.0075f * lipRound) + ahead * 0.003f * lipRound);
+		cornR.Reset(); cornR.Move(up * (0.006f * smile - 0.004f * frown) + right * (0.004f * smile + 0.004f * lipWide - 0.0075f * lipRound) + ahead * 0.003f * lipRound);
 	}
 }
