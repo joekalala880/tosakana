@@ -323,6 +323,8 @@ public class KinshasaWorld : MonoBehaviour
 		// V20p: traffic and people on this tile's real streets (GombeLife had lanes for Gombe only)
 		if (r.lod == 0 && r.tile != null && GombeLife.Instance != null)
 			GombeLife.Instance.AddStreets(((long)t.ix << 32) ^ (uint)t.iz, r.tile, go.transform.position, YOffset);
+		// V20 step 6: real bus stops and markets outside Gombe (built from boxes, children of the tile)
+		if (r.lod == 0 && r.tile != null) StreetPlaces.Build(t.ix, t.iz, r.tile, go.transform, YOffset);
 		t.go = go; t.lod = r.lod; t.collider = false;
 		t.buildings = r.buildingCount; t.roads = r.roadCount; t.triangles = tris;
 	}

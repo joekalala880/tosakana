@@ -55,6 +55,15 @@ public class StreetCheckTaker : MonoBehaviour
 			string day = life.DensityReport() + "; " + life.Where(at, along); int cars, movingCars, people, movingPeople; life.CountLife(out cars, out movingCars, out people, out movingPeople); int wantC = life.CarsWanted, wantP = life.PeopleWanted; bool alive = life.enabled; int seenP, seenC, nearP; life.CountSeen(out seenP, out seenC, out nearP);
 			float ms = 0f; int n = 0; for (float t = 0; t < 2.5f; t += Time.unscaledDeltaTime) { ms += Time.unscaledDeltaTime; n++; yield return null; }
 			yield return new WaitForEndOfFrame(); Shot(cam, Path.Combine(folder, "street_" + p[0].Replace(" ", "_").Replace("'", "") + "_day.jpg"));
+			if (p.Length >= 5 && p[4].Trim() == "look")   // V20 step 6: a fixed view from the spot itself (markets and bus stops), 6 m up, looking along its yaw
+			{
+				Vector3 sp = real - FloatingOrigin.WorldOffset; RaycastHit g; float gy = Physics.Raycast(sp + Vector3.up * 600f, Vector3.down, out g, 1200f) ? g.point.y : at.y;
+				Vector3 keepP = cam.transform.position; Quaternion keepR = cam.transform.rotation;
+				cam.transform.SetPositionAndRotation(new Vector3(sp.x, gy + 6f, sp.z), Quaternion.Euler(16f, yaw, 0f));
+				yield return new WaitForSeconds(2f); yield return new WaitForEndOfFrame();
+				Shot(cam, Path.Combine(folder, "street_" + p[0].Replace(" ", "_").Replace("'", "") + "_look.jpg"));
+				cam.transform.SetPositionAndRotation(keepP, keepR);
+			}
 			if (Array.IndexOf(Environment.GetCommandLineArgs(), "-streetEye") >= 0)
 			{
 				// like the tour and like playing: at head height in the middle of the street, eight directions, with the frame limit on, then off

@@ -1,0 +1,212 @@
+stop 5227.4 -9283.3 Matete
+stop -5542.2 -11180.3 UPN
+stop -1762.1 -5182.9 Parking Moulaert
+stop -8727.3 -3209.8 Kinsuka Pompe
+stop -7334.5 -4498.6 
+stop 15548.4 -9647.9 Taxibus
+stop 7081.8 -9836.4 Don Dass
+stop 3826.6 -8426.2 Arrêt Ndala
+stop -9164.7 -18567.4 Arrêt douane Mitendi, Kinshasa, DRC
+stop -8825.6 -17919.1 Entrée Télécom, Mont Ngafula, Kinshasa - RDC
+stop -5754.4 -15364.9 Entrée Cité Maman Mobutu, Kinshasa - RDC
+stop 2363.9 -10716.6 Arrêt Tunnel
+stop -9096.6 -16821.7 Arrêt Ferme Béliar
+stop 4426.5 -9680.5 
+stop -4947.4 -4163.7 Alimentation Babylone
+stop -7427.3 -4959.2 Centre supérieur militaire
+stop -4855.2 -4485.6 Garage
+stop -8065.4 -4896.0 Vendôme
+stop -4824.4 -4473.7 
+stop -4706.9 -4579.3 Arret Ma Campagne
+stop -2843.2 -13774.0 depot
+stop -2942.5 -13979.2 Mere Cano
+stop -3270.2 -14646.3 Bel-Air
+stop -2523.4 -13074.9 Arrêt foulu
+stop -2487.3 -13003.6 Chambre Froide
+stop -2323.8 -12652.9 Habitat
+stop -2274.3 -12540.2 Liyolo
+stop -1965.9 -11875.5 Quado
+stop -1869.5 -11660.8 Commune
+stop -1528.7 -11259.4 Munongo
+stop -1279.9 -11074.0 Armé
+stop -924.3 -10684.8 Courant
+stop 182.8 -10044.0 Triangle Campus
+stop -4851.8 -15154.6 Premier Entré
+stop -9400.9 -19433.8 Mido
+stop -3496.2 -14775.0 Interface
+stop -2127.6 -12185.8 Terrasse
+stop -5320.3 -14307.3 Libulu
+stop 3579.2 -9755.8 Pharmacie
+stop 4323.5 -9253.1 Tchilombo
+stop 167.4 -12785.8 Trafic
+stop -2641.5 -13318.4 Fulu
+stop 629.0 -12639.6 Campus
+stop 1034.9 -10429.0 Chez les Copains
+stop 1016.9 -10238.0 Bim Soum
+stop 7268.7 -9351.5 
+stop 4155.3 -7158.6 Arrêt Motel Fikin
+stop 836.6 -12353.0 Rond point Mont Amba
+stop 3621.7 -6054.0 Arrêt 12ème Rue
+stop 4027.7 -6919.0 Arrêt 15eme Rue
+stop 1093.1 -4099.9 Arret Victoire
+stop 4840.9 -6152.4 14ème Rue
+stop -4161.0 -14958.2 Police
+stop -3104.1 -14332.4 Masanga Mbila
+stop -5400.9 -14824.5 Agence
+stop -5330.2 -14652.9 Église Saint-Ignace
+stop -5347.4 -13318.1 Wenze
+stop -5407.0 -11633.2 Kingu
+stop -5262.3 -10206.5 Kananga
+stop -5062.9 -9439.5 Peloustore
+stop -6043.2 -6971.1 Deuxieme Avenue
+stop -5117.9 -8696.7 Maternité
+stop -5486.3 -7783.3 Alimentation
+stop -5799.6 -7428.7 Meteo
+stop -5963.8 -6030.1 Haute tension
+stop -5969.0 -5843.9 Ambassade
+stop -5970.7 -4819.7 Allé Verte
+stop -5863.7 -4489.8 Erosion
+stop -5390.1 -3614.6 Entrée Mont Fleury
+stop -4311.8 -4554.2 Arrêt Maison Mbungu
+stop -5150.9 -12792.0 Zappé
+stop 915.6 -9499.2 Arrêt TRANSCO
+stop -9144.7 -16725.7 Entée du camp
+stop 2421.6 -3708.3 1ere rue
+stop 3323.4 -5482.6 8 eme Rue
+stop 5461.5 -11703.3 
+stop 5464.8 -11734.2 
+stop 1137.8 -11218.2 Trinité
+stop 1020.7 -12140.8 Intendance
+stop 11786.0 -11096.2 
+stop 8385.7 -7503.6 
+stop -10424.3 -5075.2 Pompage
+stop -7842.5 -4922.9 Cheraltown
+stop -8220.4 -4887.8 Sola
+stop -12499.8 -6324.5 Six portes
+stop -7270.2 -17719.8 Arrêt Pharmacie
+stop 4015.2 -9763.1 Arret de Bus Ngufu
+stop -5120.6 -8828.5 
+stop -7544.4 -5419.8 Arrêt DGC
+stop -5257.1 -15194.6 Triangle
+stop 2898.2 -9900.7 Station
+stop 24805.7 22915.8 Soutre
+stop -12210.3 -5989.8 Terminus Mbudi
+stop 6998.4 -12244.3 Wenze 6
+stop 7597.1 -11323.0 Station St Thérèse
+stop 7553.1 -11382.3 Arrêt Station
+stop 8185.0 -11954.9 De la foi
+stop 7830.6 -11616.9 Armée du salut
+stop 7781.6 -11582.5 PMU
+stop 7729.6 -11520.1 Arrêt sonas
+stop 7863.4 -11661.0 Papa Commandant
+stop 8011.0 -11796.8 Lufimi
+stop 2829.9 -5237.2 Classic Coach
+stop 3562.4 -6018.8 Arrêt 12eme Rue
+stop 12124.0 -14979.0 ARRET LA POLICE DIST EKOTI
+stop -9544.6 -5218.4 Arrêt  Chambre Froide
+stop 2423.4 -3820.1 Arrêt 1ere Rue
+stop 2686.0 -4324.7 Arrêt 2eme Rue
+stop 2784.2 -4428.2 Arrêt 2eme Rue
+stop 2956.3 -4756.5 Arrêt 5eme Rue
+stop 3014.7 -4960.6 Arrêt 5eme Rue
+stop 3196.3 -5318.4 Arrêt 8eme Rue
+stop 3305.8 -5435.5 Arrêt 8eme Rue
+stop 4154.0 -7075.5 Arrêt St. Joseph
+stop 22056.0 -5835.2 
+stop -6370.1 -3443.6 Arrêt Baobab
+stop -6451.0 -3450.1 Arrêt Ngaliema
+stop -7244.3 -4141.6 Arrêt Paillotte
+stop -5902.9 -2995.0 Arrêt Shamukwale
+stop -6714.1 -3524.7 Arrêt Tecnap
+stop -9785.1 -5246.5 Cabine
+stop -9685.4 -5249.8 Arrêt Antenne
+stop -9049.4 -4292.0 Arrêt Blandine
+stop -8943.3 -4387.6 Arrêt Maganga
+stop -8713.9 -4588.5 Arrêt Source
+stop -8931.3 -5268.7 Arrêt Camp Munganga
+stop -8678.8 -5494.3 Arrêt Étage
+stop -8799.9 -5379.3 Arrêt Eglise
+stop -6966.5 -6361.0 Gramalic
+stop -8469.2 -5532.7 Arrêt Mabaya
+stop -9629.5 -4381.4 Arrêt Brikin
+stop -9851.8 -4421.9 Arrêt Premier Virage
+stop -10339.1 -4720.5 Kiaku
+stop -9887.6 -4496.0 Arrêt 2 ęme Virage
+stop -10099.2 -4433.2 Arrêt Ceinture Verte
+stop -8268.2 -4318.3 Escorte
+stop -7725.3 -4499.6 Owen
+stop -7597.9 -6070.6 Mafuta
+stop 2046.1 -10869.2 Arrêt Terminus
+stop -3901.8 -14831.8 Auto Stop
+stop 7016.1 -10000.9 Quado
+stop 7019.0 -12434.3 Ndunga ndunga
+stop -865.2 -10626.3 Elengesa
+stop -7501.8 -5527.1 Marché DGC
+stop -7026.7 -6363.1 Arrêt Gramalic
+market -4768.6 -4063.6 15 Wenze
+market 363.7 -5727.7 15 Marché Kalé Banzazi
+market 7330.7 -10348.7 15 Marché Q7
+market -3211.7 -4073.0 15 
+market -5566.1 -11319.3 15 Marché UPN
+market 11718.0 -11097.8 15 
+market 7445.6 -9644.8 15 Marché Mitraille
+market 11830.6 -11557.2 15 Marche Wenzeyambila
+market 6363.0 -13513.9 15 Marché Cecomaf
+market 7070.4 -12244.2 15 Marche 6
+market 12636.6 -16441.1 15 
+market 12035.8 -13096.6 15 Marche de Mfu Nketo
+market 11971.4 -11165.4 15 Marché Kabila
+market 13975.2 -13478.7 15 Marche de la Police
+market 11926.1 -14960.7 15 
+market 10205.7 -14505.6 15 Marche Bayaka
+market 7863.8 -10312.6 15 Marché Mangobo
+market 11167.2 -13714.7 15 Marché Milagi
+market 11524.8 -12082.0 15 Marché
+market 10316.2 -12551.1 15 Marché Ferbois
+market 9965.0 -10706.2 15 
+market -1975.4 -4943.1 15 Marché Lumumba
+market 994.2 -9692.3 15 Alimentation de Kivu
+market -2493.2 -7714.0 15 Marché Selembao
+market 2906.9 -11126.5 15 Kale
+market 5454.3 -11943.9 15 
+market 5248.3 -4460.0 15 Songi Songi
+market 5150.0 -4088.9 15 Angenga
+market 447.5 -5376.3 15 Marché Mariano
+market 6876.4 -9368.9 15 Marché Songisongi
+market 8420.1 -9947.5 15 Le Marché de Bois
+market -10860.5 -21755.5 15 Marché de Mitendi
+market 7301.8 -7361.7 15 Marché Alivia
+market 3026.3 -5118.9 15 Marché Yolo
+market 17104.2 -17797.2 15 Marché de Buma
+market -1765.0 -12066.1 15 petit marché
+market -8381.8 -4706.2 15 Épicerie Chez Olivier
+market -8955.9 -5397.7 15 Marché Camp Munganga
+market -10427.7 -5129.2 15 Marché Pompage
+market -282.8 -15433.8 15 Marché du terrain
+market -2625.2 -14591.2 15 Masanga mbila kati
+market 346.5 -4390.9 85 Marché Gambela
+market 8663.0 -9669.7 120 Marché de la Liberté
+market -7320.4 -5556.8 39 Marché des Anciens Combattants
+market 22973.5 -1990.3 36 Marché de Kinkole
+market -3134.1 -18867.9 23 Marché
+market -5328.1 -15294.4 30 Marché Mayangi
+market 13054.8 -13951.2 54 
+market 2607.4 -9183.5 69 Marché de Lemba
+market 7201.6 -12126.7 19 Wenze ya 6
+market 2941.6 -9989.1 40 Marché Lemba
+market 4583.9 -9695.0 74 Marché de Matete
+market -6423.8 -15909.1 65 Matadi Kibala
+market -2512.8 -8941.5 17 
+market -3022.3 -14175.1 23 Marché Masanga-Mbila
+market 3510.6 -11702.5 15 Marché de Kisenso
+market 4359.8 -9412.8 15 Marché Tomba
+market 3736.7 -13110.2 15 Kadi
+market 1608.5 -4628.4 28 Marché Kauka
+market 3158.4 -12696.7 15 
+market 11099.8 -27332.6 23 Place du marché Dingi Dingi
+market -4593.9 -16450.1 15 cantines scolaires diabena
+market 26833.4 26701.9 41 
+market -1914.6 -5714.2 21 Marché Bambole
+market -9517.4 -6903.3 18 Wenze ya Kanza
+market 1137.7 -12554.5 59 Marché Mbanza lemba
+market 2481.6 -13108.1 39 Marché Babou
