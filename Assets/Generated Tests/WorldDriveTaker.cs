@@ -444,6 +444,7 @@ public class WorldDriveTaker : MonoBehaviour
 					bool on = GombeLife.Instance.enabled, lanes = GombeLife.Instance.LanesNear(cur - FloatingOrigin.WorldOffset, 150f);
 					if (!on && lanes) { lifeAsleep++; Log("street life check FAILED here: asleep with lanes near"); }
 					if (on && !InsideGombe(cur) && GombeLife.Instance.MovingCars > 0) lifeOutside++;
+					GombeLife g2 = GombeLife.Instance; Log("long vehicles so far: " + g2.LongSamples + " samples, " + g2.LongLifted + " off the lane by over 30 cm, worst " + g2.LongLiftMax.ToString("0.00", CultureInfo.InvariantCulture) + " m, back axle off at most " + g2.LongSwingMax.ToString("0.00", CultureInfo.InvariantCulture) + " m");
 				}
 				beat = now; beatFrames = frames;
 			}
@@ -459,6 +460,7 @@ public class WorldDriveTaker : MonoBehaviour
 		Log("player found out of the car (and put back): " + outOfCar);
 		Log("game stopped by a menu during the drive (and resumed): " + paused);
 		if (lifeBeats > 0) Log("street life check " + (lifeAsleep == 0 ? "OK" : "FAILED") + ": asleep with lanes near in " + lifeAsleep + " of " + lifeBeats + " heartbeats; cars moving outside Gombe in " + lifeOutside);
+		{ GombeLife gl = GombeLife.Instance; if (gl != null) Log("long vehicles " + (GombeLife.OneAxle ? "one axle (old)" : "two axles") + ": " + gl.LongSamples + " samples, body end off the lane by over 30 cm in " + gl.LongLifted + " (" + (gl.LongSamples > 0 ? (100f * gl.LongLifted / gl.LongSamples).ToString("0.0") : "0") + "%), worst " + gl.LongLiftMax.ToString("0.00") + " m; back axle off the lane at most " + gl.LongSwingMax.ToString("0.00") + " m"); }
 		Log("crowd check " + (crowdBad == 0 ? "OK" : "FAILED") + " (" + crowdChecks + " checks, " + crowdBad + " bad): " + crowdLast);
 		if (trafficN > 0) Log(string.Format(CultureInfo.InvariantCulture, "traffic (Gombe, averaged over the drive): {0:0} cars, {1:0}% moving, average car speed {2:0.0} km/h; {3:0} people, {4:0}% walking; police {5}",
 			carsSum / trafficN, 100 * movingSum / Math.Max(1, carsSum), speedSum / trafficN * 3.6, peopleSum / trafficN, 100 * walkingSum / Math.Max(1, peopleSum), life != null ? life.PoliceCount : 0));

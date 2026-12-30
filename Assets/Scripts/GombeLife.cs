@@ -218,6 +218,13 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 	public float AverageCarSpeed { get { float v = 0; foreach (Mover m in cars) v += m.speed; return cars.Count > 0 ? v / cars.Count : 0; } }
 	public int PeopleCount { get { return people.Count; } }
 	public int Recycled { get; private set; }
+	// long vehicles (half length 3 m and more: minibus, bus, truck): how far their body ends leave the lane, in metres.
+	// "lift" = height of a body end above or below the lane under it; "swing" = how far the back axle sits off the lane.
+	public float LongLiftMax, LongSwingMax; public int LongSamples, LongLifted;
+	public void ResetLongStats() { LongLiftMax = LongSwingMax = 0f; LongSamples = LongLifted = 0; }
+	// V20 (30 Dec): long vehicles ride on two axles that each follow the lane, so on hills and in bends the body tilts and turns
+	// like a real bus instead of pivoting about its middle. -oneAxle is the old way (for comparison).
+	public static readonly bool OneAxle = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-oneAxle") >= 0;
 	public int Vendors { get; private set; }
 
 	static readonly Color[] Clothes =
@@ -1058,12 +1065,21 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		}
 		Vector3 dir;
 		Vector3 p = Sample(lanePoints, laneStart[m.path], len, m.dist, out dir);
+		bool longOne = m.half >= 3f;
+		if (longOne && !OneAxle)
+		{
+			// axles at 60% of the half length from the middle; each one on the lane (clamped at the lane's ends)
+			float ax = m.half * 0.6f; Vector3 fd, bd2;
+			Vector3 fa = Sample(lanePoints, laneStart[m.path], len, m.dist + ax, out fd), ba = Sample(lanePoints, laneStart[m.path], len, m.dist - ax, out bd2);
+			Vector3 along = fa - ba;
+			if (along.sqrMagnitude > 1f) { p = (fa + ba) * 0.5f; dir = along.normalized; }
+		}
 		float latBefore = m.lat;
 		m.lat = Mathf.MoveTowards(m.lat, m.latWant, (wewa ? 1.6f : 0.8f) * dt);
 		p += Side(dir, m.lat);
 		// V20: the turn the body makes this frame, checked together with the move (a bus swinging round a corner
 		// could put its back end into the car beside it)
-		Quaternion rot = dir.sqrMagnitude > 0.01f ? Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f)) : m.t.rotation;
+		Quaternion rot = dir.sqrMagnitude > 0.01f ? (longOne && !OneAxle ? Quaternion.LookRotation(dir) : Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir), Mathf.Clamp01(dt * 6f))) : m.t.rotation;   // (two axles: the body points from the back axle to the front one)
 		// V20p: the last guard, whatever the rules above decided: never move into another vehicle's body
 		if ((m.speed > 0f || m.lat != latBefore) && WouldTouch(m, p, rot * Vector3.forward))   // (V20: sliding sideways too; a stopped car may still finish its turn, or corners would jam)
 		{
@@ -1071,6 +1087,18 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 			return;
 		}
 		m.t.position = p;
+		if (longOne && m.speed > 0.5f && m.dist > m.half && m.dist + m.half < len[len.Length - 1])   // (only where the whole body is on one lane: at a lane's ends the samples are clamped)
+		{
+			// how well the body sits on the lane: its two ends against the lane points under them, and the back axle's side offset
+			Vector3 fw = m.t.forward, d0; float ax = m.half * 0.6f;
+			Vector3 lf = Sample(lanePoints, laneStart[m.path], len, m.dist + m.half, out d0), lb = Sample(lanePoints, laneStart[m.path], len, m.dist - m.half, out d0);
+			Vector3 ef = p + fw * m.half, eb = p - fw * m.half;
+			float lift = Mathf.Max(Mathf.Abs(ef.y - lf.y), Mathf.Abs(eb.y - lb.y));
+			Vector3 lba = Sample(lanePoints, laneStart[m.path], len, m.dist - ax, out d0) + Side(d0, m.lat), rear = p - fw * ax;
+			float swing = new Vector2(rear.x - lba.x, rear.z - lba.z).magnitude;
+			LongSamples++; if (lift > 0.3f) LongLifted++;
+			if (lift > LongLiftMax) LongLiftMax = lift; if (swing > LongSwingMax) LongSwingMax = swing;
+		}
 		if (dir.sqrMagnitude > 0.01f)
 		{
 			float yaw = m.t.eulerAngles.y;
