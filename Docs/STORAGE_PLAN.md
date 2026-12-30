@@ -114,3 +114,8 @@ From now on `tidy.sh` also removes test folders and logs older than 3 days from 
 After the cleanup the game was rebuilt without Unity's old caches (1,356 MB, 219 of 219 checks, all 3 missions) and frozen as `V20_stable_2026-12-30` (tag `v20-preview.2`); the 26 Dec stable copy was removed. Final: 66 GB free; TOSAKANA folders 30 GB.
 
 **Incident, 30 Dec:** `tidy_old` used `ls -t <pattern>` in a delete loop. Once the cleanup had removed the last old test videos, the pattern matched nothing, `ls` listed the folder the build was started from, and 7 of Joel's school files in another project were deleted. All 7 were rebuilt from earlier Claude logs and a group document. The loop now uses zsh globs that stay empty, and the rule is: never feed `ls <pattern>` to `rm`.
+
+## How the game's size is measured (from 30 Dec 2026)
+One rule for every report: the **installed size** is the total size of the files in `Tosakana.app`, in decimal units (1 GB = 1,000,000,000 bytes), as Finder shows it under "Size". The space it takes on disk is also given, because the file system rounds every file up to whole blocks.
+
+On 30 Dec (V20p): **1.42 GB** of files, **1.49 GB** on disk. The 1,356 MB that the Unity build log prints is the same files counted in binary megabytes (1 MB = 1,048,576 bytes). Both stay under the 1.5 GB limit, but the disk figure leaves only about 10 MB, so any new asset must come with a matching saving.
