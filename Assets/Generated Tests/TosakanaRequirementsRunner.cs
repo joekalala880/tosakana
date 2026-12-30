@@ -1207,8 +1207,9 @@ public class TosakanaRequirementsRunner : MonoBehaviour
 		hitMe.transform.position = player.transform.position + player.transform.forward * 1.1f;
 		buddy.transform.position = player.transform.position + player.transform.forward * 3f + Vector3.forward * 1.5f;
 		yield return null;
-		fists.Punch();
+		Component punched = fists.Punch();
 		yield return null;
+		if (!buddy.FightingYou) Debug.Log("TOSAKANA-CHECK note: the punch hit " + (punched == null ? "nobody" : punched.name + " (" + punched.GetType().Name + ")") + ", the one placed in front was " + hitMe.name);
 		Check("Punch someone in the face: a friend standing close comes to fight you too", buddy.FightingYou);
 		Pedestrian.friendJoinChance = 0.35f;
 		hitMe.testHold = false; hitMe.testNoDodge = false;
