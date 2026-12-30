@@ -17,6 +17,17 @@ Shader "Tosakana/Ground"
 		Tags { "RenderType"="Opaque" "RenderPipeline"="UniversalPipeline" "Queue"="Geometry" }
 		LOD 300
 
+		HLSLINCLUDE   // the material settings, the same in every pass (the SRP batcher needs that)
+		#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+		CBUFFER_START(UnityPerMaterial)
+			float4 _Color;
+			float4 _MainTex_ST;
+			float _BumpScale;
+			float _Scale;
+			float _Smoothness;
+		CBUFFER_END
+		ENDHLSL
+
 		Pass
 		{
 			Name "ForwardLit"
@@ -38,13 +49,6 @@ Shader "Tosakana/Ground"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 			#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-			CBUFFER_START(UnityPerMaterial)
-				float4 _Color;
-				float4 _MainTex_ST;
-				float _BumpScale;
-				float _Scale;
-				float _Smoothness;
-			CBUFFER_END
 			TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 			TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
 
@@ -108,9 +112,49 @@ Shader "Tosakana/Ground"
 			ENDHLSL
 		}
 
-		UsePass "Universal Render Pipeline/Lit/SHADOWCASTER"
-		UsePass "Universal Render Pipeline/Lit/DEPTHONLY"
-		UsePass "Universal Render Pipeline/Lit/DEPTHNORMALS"
+		// (own passes, not UsePass from Lit: see SharedPasses.hlsl)
+		Pass
+		{
+			Name "ShadowCaster"
+			Tags { "LightMode"="ShadowCaster" }
+			ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
+			HLSLPROGRAM
+			#pragma target 3.0
+			#pragma vertex ShadowVert
+			#pragma fragment ShadowFrag
+			#pragma multi_compile_instancing
+			#pragma multi_compile_vertex _ _CASTING_PUNCTUAL_LIGHT_SHADOW
+			#define TOSAKANA_SHADOW
+			#include "SharedPasses.hlsl"
+			ENDHLSL
+		}
+		Pass
+		{
+			Name "DepthOnly"
+			Tags { "LightMode"="DepthOnly" }
+			ZWrite On ColorMask R Cull [_Cull]
+			HLSLPROGRAM
+			#pragma target 3.0
+			#pragma vertex DepthVert
+			#pragma fragment DepthFrag
+			#pragma multi_compile_instancing
+			#include "SharedPasses.hlsl"
+			ENDHLSL
+		}
+		Pass
+		{
+			Name "DepthNormals"
+			Tags { "LightMode"="DepthNormals" }
+			ZWrite On Cull [_Cull]
+			HLSLPROGRAM
+			#pragma target 3.0
+			#pragma vertex NormalsVert
+			#pragma fragment NormalsFrag
+			#pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
+			#pragma multi_compile_instancing
+			#include "SharedPasses.hlsl"
+			ENDHLSL
+		}
 	}
 	FallBack "Hidden/Universal Render Pipeline/FallbackError"
 }

@@ -40,7 +40,7 @@ public class StreetCheckTaker : MonoBehaviour
 		{
 			string[] p = l.Split('|'); if (p.Length < 4 || (only != "" && Array.IndexOf(only.Split(','), p[0]) < 0)) continue;
 			Vector3 real = new Vector3(float.Parse(p[1], CultureInfo.InvariantCulture), 0, float.Parse(p[2], CultureInfo.InvariantCulture)); float yaw = float.Parse(p[3], CultureInfo.InvariantCulture);
-			dn.SetHour(8f); bp.cameraOverride = true; bp.player.enabled = false;
+			dn.SetHour(float.Parse(Arg("-streetHour", "8"), CultureInfo.InvariantCulture)); bp.cameraOverride = true; bp.player.enabled = false;
 			bp.player.Teleport(real - FloatingOrigin.WorldOffset + Vector3.up * 3f, yaw); cam.transform.position = bp.player.transform.position + Vector3.up * 3f;
 			yield return new WaitForSeconds(1.5f);   // (the map must first notice the jump: "Settled" is still true from the last place)
 			float t0 = Time.realtimeSinceStartup; while (!world.Settled && Time.realtimeSinceStartup - t0 < 45f) yield return null; float loaded = Time.realtimeSinceStartup - t0;
@@ -215,14 +215,16 @@ public class StreetCheckTaker : MonoBehaviour
 			if (!found) { bad++; Line("FAIL " + p[0] + ": no street near the spot"); while (Time.realtimeSinceStartup < leave) yield return null; continue; }
 			bp.player.Teleport(at + Vector3.up * 0.2f, Quaternion.LookRotation(along).eulerAngles.y); visits++; been.Add(p[0]);
 			if (census) Census(k, p[0]);
-			float next = Time.realtimeSinceStartup + 15f, ms = 0f, worst = 0f; int n = 0; float turn = 0f; Vector3 eye = at + Vector3.up * 2.2f;
+			float next = Time.realtimeSinceStartup + 15f, ms = 0f, worst = 0f; int n = 0; float turn = 0f; Vector3 eye = at + Vector3.up * 2.2f; int late = 0, fn = 0; double fm = 0, fd = 0, fg = 0; FrameTiming[] ft = new FrameTiming[1]; PerfClock.Report(1);
 			while (Time.realtimeSinceStartup < leave)
 			{
-				yield return null; float u = Time.unscaledDeltaTime; ms += u; worst = Mathf.Max(worst, u); n++; turn += u * 6f; eye = bp.player.transform.position + Vector3.up * 2f; cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(4f, Quaternion.LookRotation(along).eulerAngles.y + turn, 0f));   // (looks slowly around)
+				yield return null; float u = Time.unscaledDeltaTime; ms += u; if (u > 0.025f) late++; if (FrameTimingManager.GetLatestTimings(1, ft) > 0) { fm += ft[0].cpuMainThreadFrameTime - ft[0].cpuMainThreadPresentWaitTime; fd += ft[0].cpuRenderThreadFrameTime; fg += ft[0].gpuFrameTime; fn++; } worst = Mathf.Max(worst, u); n++; turn += u * 6f; eye = bp.player.transform.position + Vector3.up * 2f; cam.transform.SetPositionAndRotation(eye, Quaternion.Euler(4f, Quaternion.LookRotation(along).eulerAngles.y + turn, 0f));   // (looks slowly around)
 				if (Time.realtimeSinceStartup < next) continue; next += 30f;
 				int cars, mc, people, mp, sp, sc, near; life.CountLife(out cars, out mc, out people, out mp); life.CountSeen(out sp, out sc, out near); bool good = true; string c = MetaHumanCast.Instance != null ? MetaHumanCast.Instance.CheckCrowd(out good) : "no detailed people"; int wc = life.CarsWanted, wp = life.PeopleWanted;
 				bool few = cars < wc * 0.8f - 3 || people < wp * 0.75f - 3, many = cars > wc * 1.3f + 8 || people > wp * 1.3f + 8; checks++; if (few) thin++; if (many) crowded++; if (!good) feet++;
 				Line("TOUR " + ((Time.realtimeSinceStartup - start) / 60f).ToString("0.0", CultureInfo.InvariantCulture) + " min " + p[0] + " at " + dn.hour.ToString("0.0", CultureInfo.InvariantCulture) + " h: cars " + cars + "/" + wc + ", people " + people + "/" + wp + ", in sight " + sp + ", within 60 m " + near + (few ? " TOO FEW" : "") + (many ? " TOO MANY" : "") + "; frame " + (ms / n * 1000f).ToString("0.0", CultureInfo.InvariantCulture) + " ms, worst " + (worst * 1000f).ToString("0", CultureInfo.InvariantCulture) + "; memory MB C# used " + (UnityEngine.Profiling.Profiler.GetMonoUsedSizeLong() >> 20) + " of " + (UnityEngine.Profiling.Profiler.GetMonoHeapSizeLong() >> 20) + ", Unity " + (UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong() >> 20) + ", graphics " + (UnityEngine.Profiling.Profiler.GetAllocatedMemoryForGraphicsDriver() >> 20) + "; " + (good ? "" : "FEET ") + c);
+				fn = Mathf.Max(1, fn); Debug.Log(string.Format(CultureInfo.InvariantCulture, "TOSAKANA-STREETCHECK TIMES {0}: late {1} of {2}; work {3:0.0}, drawing {4:0.0}, graphics chip {5:0.0} ms; looking {6:0}; street tiles {7}, lanes {8}; [{9}]", p[0], late, n, fm / fn, fd / fn, fg / fn, turn % 360f, life.StreetTiles, life.Lanes, PerfClock.Report(n)));
+				late = fn = 0; fm = fd = fg = 0;
 				ms = worst = 0f; n = 0;
 			}
 		}
