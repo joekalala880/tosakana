@@ -48,6 +48,7 @@ public class WalkFilmTaker : MonoBehaviour
 		Time.captureFramerate = 60; StartCoroutine(Awake2()); StartCoroutine(Camera2());
 		Vector3 spawn = you.position; float spawnYaw = you.eulerAngles.y;
 		{ Vector3 at; float y1; if (FindObjectOfType<GombeLife>().LongWalk(you.position, 48f, out at, out y1)) { spawn = at + Vector3.up * 0.15f; spawnYaw = y1; Line("a clear sidewalk at " + at.ToString("0")); } else Line("no long clear sidewalk: from the start"); } string only = Arg("-walkOnly", "straight,turns,ground,fight,car,play,people"), whoArg = Arg("-walkWho", "joel,nzola");
+		clearAt = spawn; clearYaw = spawnYaw;
 		foreach (string who in whoArg.Split(','))
 		{
 			LookChoice l = Appearance.Current; l.woman = who == "nzola"; Appearance.Current = l;
@@ -122,16 +123,10 @@ public class WalkFilmTaker : MonoBehaviour
 		Keys(0, -1, true); yield return For(MetaHumanMotion.OldMotion ? 2.2f : 4.2f); Keys(0, 0); yield return For(1f); on = false; foreach (GameObject g in built) Destroy(g); built.Clear();
 	}
 
-	bool CarNear(Vector3 at, Vector3 ahead)
-	{
-		foreach (Collider c in Physics.OverlapCapsule(at + Vector3.up * 0.9f - ahead * 7f, at + Vector3.up * 0.9f + ahead * 7f, 1.4f)) if (!c.isTrigger && c.transform != you && !c.transform.IsChildOf(you) && c.GetComponentInParent<Body>() == null && c.bounds.size.y < 5f) return true;
-		return false;
-	}
 	IEnumerator Fight()
 	{
 		three = false; GombeFight gf = FindObjectOfType<GombeFight>(); GombeLife lf = FindObjectOfType<GombeLife>(); Transform road = bp.car.transform;
-		Vector3 spot = road.position - road.right * 5f; for (float w = 0; w < 20f && CarNear(spot, road.forward); w += Time.deltaTime) yield return null;   // (once the test stood on the hood of a taxi that drove by)
-		bp.player.Teleport(road.position - road.right * 5f + Vector3.up * 0.1f, road.eulerAngles.y); mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
+		bp.player.Teleport(clearAt, clearYaw);   // (on the clear sidewalk: on the street the test stood on the roof of a passing car) mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
 		Keys(0, 1); yield return For(1f); List<Transform> foes = lf.SpawnEnemies(you.position + you.forward * 4f, 1); int h0 = gf.Hits; yield return For(0.6f); Keys(0, 0); float next = 0f;
 		for (float t = 0; t < 7f; t += Time.deltaTime)
 		{
@@ -205,13 +200,14 @@ public class WalkFilmTaker : MonoBehaviour
 	Body lastSeen;
 
 	// ---- every frame, after everything has moved: measure, then film ----
-	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; int plantFast; readonly List<string> plantWhen = new List<string>(); readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
-	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
+	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; int plantFast; readonly List<string> plantWhen = new List<string>(); readonly List<string> snapWhen = new List<string>(); Vector3 clearAt; float clearYaw; readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
+	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
 		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
+		if (snaps > 0) Line("  snaps: " + string.Join("; ", snapWhen.ToArray()));
 		if (plantFast > 0) Line("  planted foot faster than 0.35 m/s: " + plantFast + " of " + plantN + ": " + string.Join("; ", plantWhen.ToArray()));
 	}
 	void Measure()
@@ -223,7 +219,7 @@ public class WalkFilmTaker : MonoBehaviour
 		for (int i = 0; i < bones.Count; i++)
 		{
 			float a; Vector3 ax; (bones[i].rotation * Quaternion.Inverse(lq[i])).ToAngleAxis(out a, out ax); if (a > 180f) a -= 360f; Vector3 w = ax * (a / dt); if (float.IsNaN(w.x) || float.IsInfinity(w.x)) w = Vector3.zero;
-			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame + ", going " + N(flatSpeed, "0.0") + " m/s, " + mo.FightMove; } } lw[i] = w; lq[i] = bones[i].rotation;
+			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (snapWhen.Count < 8) snapWhen.Add("f" + frame + " " + bones[i].name + " " + N(ch, "0") + " L " + mo.Gait.State(0) + " R " + mo.Gait.State(1)); if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame + ", going " + N(flatSpeed, "0.0") + " m/s, " + mo.FightMove; } } lw[i] = w; lq[i] = bones[i].rotation;
 		}
 		Animator ani = mo.GetComponent<Animator>(); float root = mo.transform.position.y;
 		for (int k = 0; k < 2; k++)

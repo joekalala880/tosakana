@@ -321,7 +321,7 @@ public class MetaHumanMotion : MonoBehaviour
 		for (int i = 0; i < voiceBuf.Length; i++) sum += voiceBuf[i] * voiceBuf[i];
 		float rms = Mathf.Sqrt(sum / voiceBuf.Length) / vol;
 		// syllables: open quickly on a loud sound, close a little slower
-		float target = Mathf.Clamp01((rms - 0.015f) * 7f);
+		float target = Mathf.Clamp01((rms - 0.015f) * 5f);
 		voiceLevel = Mathf.Lerp(voiceLevel, target, 1f - Mathf.Exp(-(target > voiceLevel ? 40f : 18f) * dt));
 		return voiceLevel;
 	}

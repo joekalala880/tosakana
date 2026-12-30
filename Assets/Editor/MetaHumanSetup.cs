@@ -72,7 +72,7 @@ public static class MetaHumanSetup
 		// the face has 9 pieces: 0 skin, 1 teeth, 2 saliva, 3 left eye, 4 right eye, 5 eye shell (clear),
 		// 6 eyelashes, 7 eye edge (clear), 8 cartilage (skin)
 		Material eyes = Lit(dir, person + " Eyes", Tex(dir, "DCC_Eyes_Color") ?? Tex(dir, "T_EyeScleraL_BC"), null, 0.85f);
-		Material teeth = Lit(dir, person + " Teeth", Tex(dir, "DCC_Teeth_Color"), null, 0.6f);
+		Material teeth = Lit(dir, person + " Teeth", Tex(dir, "DCC_Teeth_Color"), null, 0.35f); teeth.SetColor("_BaseColor", new Color(0.58f, 0.575f, 0.56f));   // (inside the mouth there is less light: pure white teeth glowed in the shade)
 		Material lashes = HairCards(dir, person + " Eyelashes", Tex(dir, "DCC_Eyelashes_Color"));
 		Material clear = Lit(dir, person + " Clear", null, null, 0f);
 		clear.SetFloat("_Surface", 1f);

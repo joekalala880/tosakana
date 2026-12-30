@@ -355,6 +355,8 @@ public class HumanGait
 		return pos + Quaternion.Euler(0, yaw, 0) * new Vector3(l.side * half, 0, (l.side > 0f ? 0.025f : -0.02f) * size);
 	}
 
+	// for the film test: what a leg is doing
+	public string State(int i) { Leg l = legs[i]; return (l.planted ? "down" : "air") + " u" + l.u.ToString("0.00") + " p" + l.p.ToString("0.00") + " off" + l.off.ToString("0.00") + " pitch" + l.pitch.ToString("0") + " knee" + l.knee.ToString("0"); }
 	void Lift(Leg l) { l.planted = false; l.lift = l.at.y; l.from = l.ankle; l.fromPitch = l.pitch; l.spin = 0f; l.spinAt = l.yaw; l.u = 0f; l.goal = l.at; l.goalYaw = l.yaw; l.goalNormal = l.normal; }
 
 	void Aim(Leg l, Vector3 g, float yaw)
