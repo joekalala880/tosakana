@@ -79,8 +79,51 @@ public class MetaHumanMotion : MonoBehaviour
 	public string FightMove { get { return fNow.ToString(); } }
 	bool Punching { get { return fNow == F.Jab || fNow == F.Cross || fNow == F.Hook; } }
 
+	// Punches and hits start and stop sharply in the clips: here the upper body follows them through two soft steps, so no joint
+	// changes its speed at once. The delay this costs (SoftLag) is taken off when a punch starts: the fist still lands on time.
+	public static float SoftTime = 0.025f;
+	static readonly float[] SoftLag = { 0f, 0f, 0.05f, 0.02f, 0.01f, 0f, 0f, 0f, 0f, 0f };   // per move (F), measured
+	static readonly HumanBodyBones[] SoftBones = { HumanBodyBones.Spine, HumanBodyBones.Chest, HumanBodyBones.UpperChest, HumanBodyBones.Neck, HumanBodyBones.Head, HumanBodyBones.LeftShoulder, HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm,
+		HumanBodyBones.LeftHand, HumanBodyBones.RightShoulder, HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand };
+	Transform[] softB; Quaternion[] soft1, soft2; float softW, softUntil;
+	void SoftStart()
+	{
+		softUntil = clock + 0.9f;
+		if (softB == null)
+		{
+			System.Collections.Generic.List<Transform> l = new System.Collections.Generic.List<Transform>();
+			foreach (HumanBodyBones h in SoftBones) { Transform b = anim.GetBoneTransform(h); if (b != null) l.Add(b); }
+			softB = l.ToArray(); soft1 = new Quaternion[softB.Length]; soft2 = new Quaternion[softB.Length];
+		}
+		if (softW <= 0f) for (int i = 0; i < softB.Length; i++) soft1[i] = soft2[i] = softB[i].localRotation;   // (still the pose of the frame before)
+		softW = 1f;
+	}
+	void Soften(float dt)
+	{
+		if (softW <= 0f || softB == null) return;
+		if (clock > softUntil) softW = Mathf.MoveTowards(softW, 0f, dt * 4f);
+		if (softW <= 0f) return;
+		float k = 1f - Mathf.Exp(-dt / Mathf.Max(0.0005f, SoftTime * softW));
+		for (int i = 0; i < softB.Length; i++)
+		{
+			soft1[i] = Quaternion.Slerp(soft1[i], softB[i].localRotation, k); soft2[i] = Quaternion.Slerp(soft2[i], soft1[i], k);
+			softB[i].localRotation = soft2[i];
+		}
+	}
+
+	// The steps between the car door and the street: turn towards the car, walk to the door, turn to the seat (and back when getting out)
+	public const float DoorSeconds = 1.2f, DoorShare = 0.45f;   // the whole way; the part of it on foot
+	public static void DoorPath(float w, bool entering, Vector3 from, Quaternion fromRot, Vector3 door, Quaternion seatRot, out Vector3 at, out Quaternion rot)
+	{
+		at = Vector3.Lerp(from, door, Mathf.Lerp(w, Mathf.SmoothStep(0f, 1f, w), 0.6f)); Vector3 dir = door - from; dir.y = 0f;
+		if (dir.sqrMagnitude <= 0.04f) { rot = Quaternion.Slerp(fromRot, seatRot, Mathf.SmoothStep(0f, 1f, w)); return; }
+		Quaternion walk = Quaternion.LookRotation(entering ? dir : -dir);
+		rot = Quaternion.Slerp(Quaternion.Slerp(fromRot, walk, Mathf.SmoothStep(0f, 1f, w / 0.6f)), seatRot, Mathf.SmoothStep(0f, 1f, (w - 0.4f) / 0.6f));
+	}
+
 	void Play(F f, float reachIn, float fade)
 	{
+		SoftStart(); if (FReach[(int)f] > 0f) reachIn = Mathf.Max(0.05f, reachIn - SoftLag[(int)f]);
 		float v = 1f, from = 0f;
 		if (FReach[(int)f] > 0f) { v = Mathf.Clamp(FReach[(int)f] / Mathf.Max(0.05f, reachIn), 0.8f, 1.3f); from = Mathf.Max(0f, FReach[(int)f] - reachIn * v); }
 		anim.SetFloat("FightSpeed", v); anim.SetInteger("Act", 50);
@@ -389,7 +432,7 @@ public class MetaHumanMotion : MonoBehaviour
 	}
 
 	// Jump straight to the new pose (after a teleport or when this body is handed to another person)
-	public void Snap() { snap = true; hasLast = false; measured = 0f; fNow = F.None; down = false; lastStrike = lastHit = -99f; armsW = 0f; Lunge = 0f; if (gait != null) gait.Reset(); }
+	public void Snap() { snap = true; hasLast = false; measured = 0f; fNow = F.None; down = false; lastStrike = lastHit = -99f; armsW = 0f; Lunge = 0f; softW = 0f; if (gait != null) gait.Reset(); }
 
 	// Body calls this
 	public void SetPose(Pose p, float t = 0f)
@@ -625,7 +668,7 @@ public class MetaHumanMotion : MonoBehaviour
 			if (gaitW > 0.001f) gait.Apply(dt, Mathf.SmoothStep(0f, 1f, gaitW), pose == Pose.Idle || still); else gait.Reset();
 		}
 		else if (ikW > 0.001f) FootIK(dt);
-		if (canFight && Mocap) { LungeStep(dt); Fists(dt, !down && (clock - lastStrike < 1.6f || pose == Pose.Guard || pose == Pose.Block)); }
+		if (canFight && Mocap) { if (down && fNow == F.Knock) softW = 0f; Soften(dt); LungeStep(dt); Fists(dt, !down && (clock - lastStrike < 1.6f || pose == Pose.Guard || pose == Pose.Block)); }
 		snap = false;
 
 		if (faceOn) Face(dt, t);

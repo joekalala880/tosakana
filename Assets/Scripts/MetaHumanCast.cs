@@ -597,34 +597,32 @@ public class MetaHumanCast : MonoBehaviour
 		Seat(seatCar, out seat, out seatRot);
 		if (carT >= 0f)
 		{
-			carT += Time.deltaTime / 0.9f;
+			carT += Time.deltaTime / MetaHumanMotion.DoorSeconds;
 			float k = Mathf.Clamp01(carT);
 			float u = entering ? k : 1f - k;          // 0 = at the door, 1 = in the seat
+			if (!entering && playerBody.gameObject.activeInHierarchy) { doorPos = playerBody.transform.TransformPoint(new Vector3(0, -playerInfo.foot, 0)); doorRot = playerBody.transform.rotation; }   // (you may already walk away)
 			// first the steps to the door (walking), then the slide in onto the seat (sitting down)
 			Vector3 door = seatCar != null ? seat - seatCar.right * 0.85f : doorPos;
 			door.y = doorPos.y;
 			Vector3 at; Quaternion rot;
-			if (u < 0.35f)
+			if (u < MetaHumanMotion.DoorShare)
 			{
-				float w = u / 0.35f;
-				at = Vector3.Lerp(doorPos, door, w);
-				Vector3 dir = door - doorPos; dir.y = 0f;
-				rot = dir.sqrMagnitude > 0.04f ? Quaternion.Slerp(Quaternion.LookRotation(entering ? dir : -dir), seatRot, w * w) : Quaternion.Slerp(doorRot, seatRot, w);
+				MetaHumanMotion.DoorPath(u / MetaHumanMotion.DoorShare, entering, doorPos, doorRot, door, seatRot, out at, out rot);
 				player.mo.speed = -1f;
 			}
 			else
 			{
-				float w = Mathf.SmoothStep(0f, 1f, (u - 0.35f) / 0.65f);
+				float w = Mathf.SmoothStep(0f, 1f, (u - MetaHumanMotion.DoorShare) / (1f - MetaHumanMotion.DoorShare));
 				at = Vector3.Lerp(door, seat, w);
 				rot = seatRot;
 				player.mo.speed = 0f;
 			}
 			player.go.transform.SetPositionAndRotation(at, rot);
-			player.mo.SetPose(u > 0.45f ? MetaHumanMotion.Pose.Drive : MetaHumanMotion.Pose.Walk);
+			player.mo.SetPose(u > MetaHumanMotion.DoorShare + 0.07f ? MetaHumanMotion.Pose.Drive : MetaHumanMotion.Pose.Walk);
 			if (carT >= 1f)
 			{
 				carT = -1f;
-				if (!entering) { seatCar = null; player.mo.speed = -1f; player.mo.Snap(); }
+				if (!entering) { seatCar = null; player.mo.speed = -1f; }   // (no reset: the walk goes on from here)
 			}
 			return;
 		}

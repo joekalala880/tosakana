@@ -174,7 +174,7 @@ public class WalkFilmTaker : MonoBehaviour
 	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
-		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion && part != "fight" && part != "car";
+		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
 	}
@@ -187,7 +187,7 @@ public class WalkFilmTaker : MonoBehaviour
 		for (int i = 0; i < bones.Count; i++)
 		{
 			float a; Vector3 ax; (bones[i].rotation * Quaternion.Inverse(lq[i])).ToAngleAxis(out a, out ax); if (a > 180f) a -= 360f; Vector3 w = ax * (a / dt); if (float.IsNaN(w.x) || float.IsInfinity(w.x)) w = Vector3.zero;
-			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s at frame " + frame; } } lw[i] = w; lq[i] = bones[i].rotation;
+			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame; } } lw[i] = w; lq[i] = bones[i].rotation;
 		}
 		Animator ani = mo.GetComponent<Animator>(); float root = mo.transform.position.y;
 		for (int k = 0; k < 2; k++)
