@@ -5,7 +5,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 ## The 13 major steps
 - [x] 1. Performance: 1% low at least 30 fps under normal conditions (26 Dec: 32–33 in two 2 km drives; 27 Dec: 30 over an 80 km drive through 8 communes, 0 falls, 0 holes). The paused V19c/V19d bus rounds move to step 3
 - [x] 2. All 219 gameplay checks re-run on the V20 build, failures fixed (26 Dec: 219 of 219; the one failure, background talk blocking answers to you, was fixed)
-- [ ] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers (models done, my own; bus physics still open)
+- [x] 3. Minibus, city bus and wewa models; bus physics in heavy traffic; basic passengers (models done, my own; passengers are simple shapes behind tinted glass; 30 Dec: buses ride on two axles, on the hill route the back axle stays within 0.86 m of its lane, old way 2.02 m, and a body end is more than 30 cm off the lane in 0.02% of samples)
 - [x] 4. Real buildings for Gombe; a recognizable look per commune (facade shader, Gombe tower shapes and commune looks done; the looks are my own reading of the city, not a survey)
 - [x] 5. Better distant crowd; better fighting moves (MetaHuman crowd with real shapes far away, mocap fighting, faces lit against the sun, attackers in different shirts; 219 of 219 checks, film 59.7 fps. Still open: up close everyone shares two faces)
 - [ ] 6. Taxi pickups, minibus stops, markets built from real props (27 Dec: people wave down taxis and minibuses, which pull over, let them in and let passengers off; tested in a 6 km drive; 28 Dec: the 1,639 market stalls in Gombe are solid). Still to do: market props outside Gombe, bus-stop places

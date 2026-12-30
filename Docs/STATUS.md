@@ -26,7 +26,6 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Traffic: in jams two stopped cars sometimes touch by 0.3–0.8 m at a crossroads (about 1 check in 10 during a 12 km drive; never while moving).
 - Traffic: in Ngaliema (Avenue de l'OUA, Avenue Cataractes) jams can still hold the test car for 45 s.
 - The test autopilot gets stuck about once per km (9.8 per 10 km over 80 km): buildings 33, road seams 22, traffic 10, curbs 5 (test driver only).
-- The city bus lifts and slides in heavy traffic (V19c test).
 - Outside Gombe with traffic the game runs at 35-51 fps, not 60 (28 Dec drive in Ngaliema and Kintambo). Until 28 Dec traffic and people switched off outside Gombe, so the earlier 60 fps figures there were measured on empty streets. The traffic code costs about 1.5 ms a frame; the rest is drawing the cars and people. On 29 Dec far buildings were changed to draw with one material; with everything on, Makala went from 20.2 to 15.9 ms a frame, Ngaba from 23.1 to 17.8 ms and Kalamu from 17.2 to 15.6 ms (5 alternating runs each). Ngaba is still just under 60 fps. In the 29 Dec two-hour tour 21 of 24 communes averaged 60 fps with traffic and people (see below).
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.
 
@@ -43,6 +42,8 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Police that sometimes never came (1 run of the checks in 4): police cars were stuck behind traffic queues or started facing away. Fixed in 1f10ce4: an officer came in 120 of 120 test chases, after 17 s at most; 219 of 219 checks pass.
 - Busy streets hold 60 fps: six of the game's shaders could not be batched by Unity. Fixed in 25742e6; in Ngaba and Limete at their busy hours the old build had 90 late frames of 4,264 (slowest view 40 fps), the new one 0 of 4,344. Same look by day and night; 219 of 219 checks pass.
 - Two-hour tour of all 24 communes on 25742e6 (29-30 Dec): every commune averaged 60 fps, including Ngaba, Limete and Bumbu; 105 late frames of 369,052; memory level at about 2.1 GB; 231 checks right, no feet in the ground, no errors.
+- Buses and minibuses ride on two axles (30 Dec): on the hill route the back axle stays within 0.86 m of its lane (2.02 m before). The old lifting and sliding came from the V19c physics traffic.
+- Characters (30 Dec, from the MetaHumans session): smoother punches and car doors (snapping joints in car entry 49 -> 0), no leg flips on stairs, no open seams or skin through shoes, mouths follow the sentence. Open: Joel's planted foot slides 0.118 m/s in fights (limit 0.10).
 - Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
 
 ## Still open
