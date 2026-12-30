@@ -27,7 +27,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Traffic: in Ngaliema (Avenue de l'OUA, Avenue Cataractes) jams can still hold the test car for 45 s.
 - The test autopilot gets stuck about once per km (9.8 per 10 km over 80 km): buildings 33, road seams 22, traffic 10, curbs 5 (test driver only).
 - The city bus lifts and slides in heavy traffic (V19c test).
-- Outside Gombe with traffic the game runs at 35-51 fps, not 60 (28 Dec drive in Ngaliema and Kintambo). Until 28 Dec traffic and people switched off outside Gombe, so the earlier 60 fps figures there were measured on empty streets. The traffic code costs about 1.5 ms a frame; the rest is drawing the cars and people. On 29 Dec far buildings were changed to draw with one material; with everything on, Makala went from 20.2 to 15.9 ms a frame, Ngaba from 23.1 to 17.8 ms and Kalamu from 17.2 to 15.6 ms (5 alternating runs each). Ngaba is still just under 60 fps.
+- Outside Gombe with traffic the game runs at 35-51 fps, not 60 (28 Dec drive in Ngaliema and Kintambo). Until 28 Dec traffic and people switched off outside Gombe, so the earlier 60 fps figures there were measured on empty streets. The traffic code costs about 1.5 ms a frame; the rest is drawing the cars and people. On 29 Dec far buildings were changed to draw with one material; with everything on, Makala went from 20.2 to 15.9 ms a frame, Ngaba from 23.1 to 17.8 ms and Kalamu from 17.2 to 15.6 ms (5 alternating runs each). Ngaba is still just under 60 fps. In the 29 Dec two-hour tour 21 of 24 communes averaged 60 fps with traffic and people (see below).
 - Speed tests are unreliable on battery with the 20 W charger, or while macOS scans the disk.
 
 ## Fixed on 29 Dec (checked in the game)
@@ -36,14 +36,15 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Ngaliema's empty street: people were placed before the nearby streets loaded. Now 32 people within 60 m and 8 in view.
 - Far buildings draw with one material (frame times above).
 - 219 of 219 checks and all 3 missions pass on that build.
-- Two-hour tour of all 24 communes with the normal day and night clock: 0 freezes over 250 ms, 0 errors, 231 checks with no commune too empty or too crowded.
-
+- Two-hour tour of all 24 communes with traffic, people and the normal day and night clock (29 Dec, build becbe19): 231 checks, no commune too empty or too crowded, no feet off the ground, 0 freezes over 250 ms (the freeze watch was only really on from this tour), 0 errors, no crash. Average frame 16.7 ms (60 fps) in 21 communes; Ngaba 17.9 ms, Limete 17.5, Bumbu 16.9.
+- Memory: Gombe's map pieces now free their meshes and sky maps when they unload. The game used 2,046-2,278 MB through the two hours, against 2,401-3,174 MB before this fix.
+- People's feet at Gombe's edge: the ground there dropped up to 2.6 m into a hidden hole; the biggest step is now 22 cm, and nobody walks under the street in Kinshasa commune.
+- People share one soft light instead of one per map piece (a1271e5), part of reaching 60 fps on busy streets.
 - Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
 
 ## Still open
-- People's feet: in the two-hour tour, 3 of 231 checks found one person 34-60 cm too high, all on one visit to Kinshasa commune where two road pieces join.
-- Memory in the two-hour tour rose from 1,784 MB (first 10 min) to 2,581 MB (last 10 min), highest 2,656 MB. It grew fast in the first round of communes and slowly in the second; it may be levelling off, but that is not proven. A 44-minute split (17 communes, 29 Dec) found C# memory only 50-83 MB with all 1.1 million street points loaded, and Unity's own memory 467-650 MB, flat after minute 20; the rest is probably graphics and is not measured yet.
-- Slowest communes in the tour (average frame, 16.7 ms = 60 fps): Bumbu 22.8 ms, Kintambo and Masina 20.8, Matete 19.6, Lemba 19.5, Kinshasa 19.3. Mont Ngafula, Kalamu, Gombe, Nsele, Maluku, Ngaliema and Selembao held 60 fps.
+- Ngaba (17.9 ms) and Limete (17.5 ms) are still just under 60 fps.
+- One run of the 219 checks in 4 had 4 linked police failures in the old city scene (no officer came within 40 s); the cause is not found yet.
 
 ## Backup and recovery
 1. **Source code, docs, tools:** this GitHub repository. Pushed after every verified milestone; stable milestones are tagged.
