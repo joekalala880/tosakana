@@ -93,7 +93,7 @@ Inside `~/Tosakana_Data`:
 Map data, backups, MetaHuman files and Unity Hub stay.
 
 ## 4. Cleanup on 30 Dec 2026 (measured)
-Free space went from 52 GB to 66 GB (460 GB disk). TOSAKANA development folders went from 44 GB to 30 GB.
+Free space went from 52 GB to 66 GB (460 GB disk). TOSAKANA development folders went from 40 GB to 30 GB.
 
 | Removed | Size |
 |---|---|
