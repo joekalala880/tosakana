@@ -18,6 +18,7 @@ public class HumanGait
 	public bool woman;
 	public bool airborne;            // jumping or falling (the player)
 	public float seed;
+	public Vector3 aside; Vector3 lastAside;   // how far the body is shown away from where the person really is (the step into a punch): not walking
 	public static float FoldMin = 0.45f, FoldSoft = 0.15f, FoldLow = 0.40f;   // parts of the leg's length
 	public float upper = 1f;         // 0 = keep the arms and back of the clip (carrying a basin, fists up)
 
@@ -137,7 +138,7 @@ public class HumanGait
 		if (!fresh && (pos - lastRoot).sqrMagnitude > 4f) fresh = true;    // moved far in one frame: a teleport, or the whole world shifted
 		if (fresh)
 		{
-			vel = lastVel = accel = Vector3.zero; yawRate = 0f; lastYaw = yaw; lastRoot = pos; baseY = pos.y; dip = dipV = 0f; moving = false; moveW = 0f; pelvisV = 0f; pelvisY = -999f; airT = 0f; slope = 0f; still = 0f;
+			vel = lastVel = accel = Vector3.zero; yawRate = 0f; lastYaw = yaw; lastRoot = pos; baseY = pos.y; lastAside = aside; dip = dipV = 0f; moving = false; moveW = 0f; pelvisV = 0f; pelvisY = -999f; airT = 0f; slope = 0f; still = 0f;
 			foreach (Leg l in legs) { Plant(l, Neutral(l, pos, yaw, 1f), yaw + l.side * 8f); }
 			phase = seed % 1f; fresh = false;
 		}
@@ -145,7 +146,7 @@ public class HumanGait
 		float size = Mathf.Max(0.5f, root.lossyScale.y), L = legLen * size;
 
 		// ---- speed, speeding up, turning ----
-		Vector3 moved = pos - lastRoot, raw = moved / dt; raw.y = 0f; lastRoot = pos;
+		Vector3 moved = pos - lastRoot, raw = (moved - (aside - lastAside)) / dt; raw.y = 0f; lastRoot = pos; lastAside = aside;
 		if (raw.magnitude > 14f) raw = vel;
 		vel = Vector3.Lerp(vel, raw, 1f - Mathf.Exp(-18f * dt));
 		Vector3 ac = (vel - lastVel) / dt; lastVel = vel;

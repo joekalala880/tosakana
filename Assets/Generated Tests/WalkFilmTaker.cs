@@ -170,13 +170,14 @@ public class WalkFilmTaker : MonoBehaviour
 	Body lastSeen;
 
 	// ---- every frame, after everything has moved: measure, then film ----
-	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
-	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
+	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; int plantFast; readonly List<string> plantWhen = new List<string>(); readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
+	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
 		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
+		if (plantFast > 0) Line("  planted foot faster than 0.35 m/s: " + plantFast + " of " + plantN + ": " + string.Join("; ", plantWhen.ToArray()));
 	}
 	void Measure()
 	{
@@ -187,14 +188,14 @@ public class WalkFilmTaker : MonoBehaviour
 		for (int i = 0; i < bones.Count; i++)
 		{
 			float a; Vector3 ax; (bones[i].rotation * Quaternion.Inverse(lq[i])).ToAngleAxis(out a, out ax); if (a > 180f) a -= 360f; Vector3 w = ax * (a / dt); if (float.IsNaN(w.x) || float.IsInfinity(w.x)) w = Vector3.zero;
-			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame; } } lw[i] = w; lq[i] = bones[i].rotation;
+			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame + ", going " + N(flatSpeed, "0.0") + " m/s, " + mo.FightMove; } } lw[i] = w; lq[i] = bones[i].rotation;
 		}
 		Animator ani = mo.GetComponent<Animator>(); float root = mo.transform.position.y;
 		for (int k = 0; k < 2; k++)
 		{
 			Transform t = ani.GetBoneTransform(k == 0 ? HumanBodyBones.LeftToes : HumanBodyBones.RightToes); if (t == null) continue; float g; bool onG = MetaHumanCast.GroundOf(t.position, out g) && t.position.y - g < 0.045f;
 			if (onG && wasOn[k]) { Vector3 m = t.position - lastFoot[k]; m.y = 0; float v = m.magnitude / dt; if (v < 12f) { slide += v; slideN++; slideMax = Mathf.Max(slideMax, v); } } wasOn[k] = onG;
-			if (mo.Walks && mo.GaitShown > 0.98f) { bool pl = mo.Gait.Planted(k); if (pl && wasPl[k]) { Vector3 m = t.position - lastFoot[k]; m.y = 0; if (m.magnitude / dt < 12f) { plant += m.magnitude / dt; plantN++; } } wasPl[k] = pl; }
+			if (mo.Walks && mo.GaitShown > 0.98f) { bool pl = mo.Gait.Planted(k); if (pl && wasPl[k]) { Vector3 m = t.position - lastFoot[k]; m.y = 0; if (m.magnitude / dt < 12f) { float pv = m.magnitude / dt; plant += pv; plantN++; if (pv > 0.35f) { plantFast++; if (plantWhen.Count < 14) plantWhen.Add("f" + frame + (k == 0 ? "L " : "R ") + N(pv, "0.0") + " (" + mo.FightMove + ", going " + N(flatSpeed, "0.0") + ", step " + N(mo.Lunge, "0.0") + ")"); } } } wasPl[k] = pl; }
 			lastFoot[k] = t.position;
 		}
 	}

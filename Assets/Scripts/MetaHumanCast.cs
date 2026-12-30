@@ -514,7 +514,7 @@ public class MetaHumanCast : MonoBehaviour
 			}
 		}
 		else s.grounded = false;
-		if (s.mo != null && s.mo.Lunge > 0f) at += t.forward * (0.3f * Mathf.SmoothStep(0f, 1f, s.mo.Lunge));   // a step into the punch (the picture only)
+		if (s.mo != null) { s.mo.aside = s.mo.Lunge > 0f ? t.forward * (0.3f * Mathf.SmoothStep(0f, 1f, s.mo.Lunge)) : Vector3.zero; at += s.mo.aside; }   // a step into the punch (the picture only)
 		s.go.transform.SetPositionAndRotation(at, t.rotation);
 	}
 

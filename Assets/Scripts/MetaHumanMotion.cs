@@ -190,6 +190,8 @@ public class MetaHumanMotion : MonoBehaviour
 
 	// Stepping into the punch: 0 .. 1, highest when the fist is out (MetaHumanCast moves the person that much closer for a moment)
 	public float Lunge { get; private set; }
+	public Vector3 aside;   // the same step as MetaHumanCast put it into the position this frame: the legs must not take it for running
+	Vector3 lastAside;
 	void LungeStep(float dt)
 	{
 		bool into = (Punching && fAge < 0.24f) || (pose == Pose.Kick && poseTime < 0.6f);
@@ -509,11 +511,11 @@ public class MetaHumanMotion : MonoBehaviour
 		Vector3 p = transform.position;
 		if (hasLast && dt > 0f)
 		{
-			Vector3 v = p - lastPos; v.y = 0f;
+			Vector3 v = p - lastPos - (aside - lastAside); v.y = 0f;
 			float s = v.magnitude / dt;
 			if (s < 25f) measured = Mathf.Lerp(measured, s, 1f - Mathf.Exp(-10f * dt));
 		}
-		lastPos = p; hasLast = true;
+		lastPos = p; hasLast = true; lastAside = aside;
 		float sp = speed >= 0f ? speed : measured;
 
 		System.Array.Copy(rest, target, rest.Length);
@@ -708,7 +710,7 @@ public class MetaHumanMotion : MonoBehaviour
 			bool clipArms = carry || armsW > 0.01f || (!still && forceAct > 0);
 			gaitUpper = Mathf.MoveTowards(gaitUpper, clipArms ? 0f : 1f, dt * 4f);
 			gait.stride = stepScale; gait.armSwing = armSwing; gait.sway = sway; gait.bounce = bounce; gait.lean = lean; gait.tempo = tempo; gait.woman = woman;
-			gait.upper = gaitUpper; gait.airborne = airborne;
+			gait.aside = aside; gait.upper = gaitUpper; gait.airborne = airborne;
 			if (snap) gait.Reset();
 			ikW = Mathf.Min(ikW, 1f - gaitW);
 			if (ikW > 0.001f) FootIK(dt);
