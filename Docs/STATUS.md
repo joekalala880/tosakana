@@ -42,6 +42,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Police that sometimes never came (1 run of the checks in 4): police cars were stuck behind traffic queues or started facing away. Fixed in 1f10ce4: an officer came in 120 of 120 test chases, after 17 s at most; 219 of 219 checks pass.
 - Busy streets hold 60 fps: six of the game's shaders could not be batched by Unity. Fixed in 25742e6; in Ngaba and Limete at their busy hours the old build had 90 late frames of 4,264 (slowest view 40 fps), the new one 0 of 4,344. Same look by day and night; 219 of 219 checks pass.
 - Two-hour tour of all 24 communes on 25742e6 (29-30 Dec): every commune averaged 60 fps, including Ngaba, Limete and Bumbu; 105 late frames of 369,052; memory level at about 2.1 GB; 231 checks right, no feet in the ground, no errors.
+- Windows build (30 Dec): builds on the Mac with 0 errors (Direct3D 11, Burst compiled), 1.39 GB installed, 607 MB as a zip. Not yet started on a Windows PC: that needs a real PC.
 - Bus stops and markets outside Gombe (30 Dec): 145 real stops have a shelter at the street edge, 67 real markets have rows of solid vendor stalls (Gambela, Matete, Lemba checked in pictures). 60 fps, no size added.
 - Fight walk-off measured in the game for the first time (30 Dec): planted foot 0.048 (Joel) and 0.058 m/s (Nzola), limit 0.10.
 - Buses and minibuses ride on two axles (30 Dec): on the hill route the back axle stays within 0.86 m of its lane (2.02 m before). The old lifting and sliding came from the V19c physics traffic.

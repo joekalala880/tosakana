@@ -12,7 +12,7 @@ Ticked only when a test or a recording proves it. Nothing is published without J
 - [ ] 7. Licensed or consented voices (or subtitles only); street conversations; mission dialogue stays clear
 - [ ] 8. The 3 story missions completable start to finish (automatic test) and fun (rated 4/5 or more)
 - [x] 9. In-game feedback (bug report, suggestion, rating) and graphics choice (26 Dec: F1 and pause menu; 27 Dec: Low / Medium / High change shadows, textures, anti-aliasing, view distance, houses, cars and people; the first start picks a level for the computer, the player can change it; automatic tests pass)
-- [ ] 10. Windows build, tested on at least 2 PCs
+- [ ] 10. Windows build, tested on at least 2 PCs (30 Dec: first Windows build made on the Mac, 0 errors, Direct3D 11, Burst compiled: 1.39 GB installed, 607 MB zip. Not yet run on a Windows PC)
 - [ ] 11. Licensing audit of everything shipped (MetaHuman terms, CC-BY credits, fonts, music, voices)
 - [ ] 12. Private test: 20–50 players, 2 weeks, then fixes
 - [ ] 13. Release package: trailer, screenshots, itch.io page (EN/FR), Joel's approval
