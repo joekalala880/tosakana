@@ -79,7 +79,7 @@ public class TrafficManager : MonoBehaviour
 	}
 
 	// A free spot in a lane, between minDistance and maxDistance from "awayFrom"
-	public bool FindSpot(Vector3 awayFrom, float minDistance, float maxDistance, out int a, out int b, out int h, out float t)
+	public bool FindSpot(Vector3 awayFrom, float minDistance, float maxDistance, out int a, out int b, out int h, out float t, bool towards = false)
 	{
 		for (int tries = 0; tries < 80; tries++)
 		{
@@ -94,6 +94,8 @@ public class TrafficManager : MonoBehaviour
 			float away = Vector3.Distance(p, awayFrom);
 			if (away < minDistance || away > maxDistance)
 				continue;
+			if (towards && tries < 60 && Vector3.Dot(Dir3(h), (awayFrom - p).normalized) < 0.3f)
+				continue;   // (a police car must come to you, not drive off)
 			bool free = true;
 			foreach (CarController c in CarController.All)
 				if (Vector3.Distance(c.transform.position, p) < 10f)
@@ -128,7 +130,7 @@ public class TrafficManager : MonoBehaviour
 		Vector3 focus = TosakanaGame.Instance != null ? TosakanaGame.Instance.Focus.position : Vector3.zero;
 		// A police car in a chase comes back near you; other cars go somewhere you can't see
 		bool chasing = driver.Chasing;
-		if (chasing ? FindSpot(focus, 60f, 140f, out a, out b, out h, out t) : FindSpot(focus, 70f, out a, out b, out h, out t))
+		if (chasing ? FindSpot(focus, 60f, 140f, out a, out b, out h, out t, !PoliceManager.TestOldChase) : FindSpot(focus, 70f, out a, out b, out h, out t))
 			driver.PlaceAt(a, b, h, t);
 	}
 

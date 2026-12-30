@@ -13,6 +13,7 @@ public class PoliceManager : MonoBehaviour
 	public GameObject officerPrefab;        // police on foot
 	public int maxOfficersOnFoot = 3;
 	public int patrolCars = 2;
+	public static bool TestOldChase;   // (PoliceChaseRunner compares)
 	public int maxStars = 5;
 	public float escapeDistance = 70f;
 	public float escapeBaseSeconds = 5f;    // seconds out of sight to lose the police...
@@ -139,7 +140,12 @@ public class PoliceManager : MonoBehaviour
 					d = fresh;
 			}
 			if (d != null)
+			{
 				d.SetChasing(true);
+				// it would drive away from you (cars don't turn round in a street): out of your sight it starts from a street that leads to you
+				Vector3 to = game.Focus.position - d.transform.position;
+				if (!TestOldChase && Flat(to) >= 60f && Vector3.Dot(d.transform.forward, to) < 0f) traffic.Respawn(d);
+			}
 			spawnTimer = 2f;
 		}
 
@@ -149,8 +155,9 @@ public class PoliceManager : MonoBehaviour
 			if (d.Chasing && Flat(d.transform.position - game.Focus.position) < escapeDistance)
 				near = true;
 		// You can only lose the police after they found you (or after 45 s if they never come; the city is big)
-		if (near)
-			Seen = true;
+		foreach (TrafficDriver d in Police)
+			if (d.Chasing && Flat(d.transform.position - game.Focus.position) < (TestOldChase ? escapeDistance : 50f))
+				Seen = true;   // (a police car that only just appeared, 60 m away, has not found you: you "lost" it without moving)
 		bool canEscape = Seen || Time.time - wantedSince > 45f;
 		escapeTimer = near || !canEscape ? 0 : escapeTimer + dt;
 		if (escapeTimer > EscapeTime)
@@ -159,13 +166,26 @@ public class PoliceManager : MonoBehaviour
 			return;
 		}
 
+		// A police car out of your sight that can't come: it creeps behind a queue of waiting cars (0.5 m a second is not "stuck"), or it has not
+		// found you yet and gets no closer. It comes from another street. (Once they found you, driving away from them works as before.)
+		foreach (TrafficDriver d in Police)
+		{
+			if (!d.Chasing || d.OfficerOut) continue;
+			float gap = Flat(d.transform.position - game.Focus.position);
+			if (gap < d.Closest - 3f) { d.Closest = gap; d.NoCloser = 0f; } else d.NoCloser += dt;
+			d.Creeping = Mathf.Abs(d.Car.Speed) < 2.5f ? d.Creeping + dt : 0f;
+			if (TestOldChase || gap < 60f || (d.Creeping < 4f && (Seen || d.NoCloser < 8f))) continue;
+			traffic.Respawn(d); d.Closest = float.MaxValue; d.NoCloser = d.Creeping = 0f;
+		}
+
 		// You are walking: officers get out of cars that are close and slow
 		if (!game.InVehicle && officerPrefab != null)
 			foreach (TrafficDriver d in Police)
 			{
 				if (!d.Chasing || d.OfficerOut || PoliceFoot.All.Count >= maxOfficersOnFoot)
 					continue;
-				if (Flat(d.transform.position - game.Focus.position) < 25f && Mathf.Abs(d.Car.Speed) < 6f)
+				float away = Flat(d.transform.position - game.Focus.position); bool held = !TestOldChase && d.NoCloser > 4f && away < 45f;   // (a house between you: on foot from there)
+				if ((away < 25f || held) && Mathf.Abs(d.Car.Speed) < 6f)
 				{
 					Transform t = d.transform;
 					Vector3 spot = t.position - t.right * 2.4f;
@@ -209,7 +229,7 @@ public class PoliceManager : MonoBehaviour
 		Vector3 focus = game != null ? game.Focus.position : Vector3.zero;
 		int a, b, h;
 		float t;
-		if (!traffic.FindSpot(focus, minDistance, maxDistance, out a, out b, out h, out t))
+		if (!traffic.FindSpot(focus, minDistance, maxDistance, out a, out b, out h, out t, !TestOldChase && maxDistance < 1000f))
 			return null;
 		GameObject go = Instantiate(policePrefab, traffic.LanePoint(a, b, h, t), Quaternion.Euler(0, h * 90f, 0));
 		go.name = "Police Car";

@@ -11,6 +11,7 @@ public class TrafficDriver : MonoBehaviour
 	public bool police;
 	[HideInInspector] public bool OfficerOut;   // a police officer got out on foot: the car waits
 	public bool Chasing { get; private set; }
+	[HideInInspector] public float Closest = float.MaxValue, NoCloser, Creeping;   // (a chase: the nearest it got to you, how long ago that was, how long it hardly moves)
 
 	public int TurnsMade { get; private set; }
 	public float LaneError { get; private set; }   // meters away from its lane
@@ -60,6 +61,7 @@ public class TrafficDriver : MonoBehaviour
 		if (Chasing == on)
 			return;
 		Chasing = on;
+		Closest = float.MaxValue; NoCloser = Creeping = 0f;
 		if (lights != null)
 			lights.Set(on);
 		if (!on && direct)
