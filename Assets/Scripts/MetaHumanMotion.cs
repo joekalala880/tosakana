@@ -364,6 +364,16 @@ public class MetaHumanMotion : MonoBehaviour
 		float k = 1f - Mathf.Exp(-22f * dt); lipRound = Mathf.Lerp(lipRound, want.x, k); lipWide = Mathf.Lerp(lipWide, want.y, k); lipShut = Mathf.Lerp(lipShut, want.z, 1f - Mathf.Exp(-40f * dt));
 	}
 	// for the pictures and the checks
+	// how far the lips are apart and how wide the mouth is, in mm, read from the face as it is now
+	public bool Mouth(out float gap, out float width)
+	{
+		gap = width = 0f; if (head == null || lipsG == null || cornL == null || cornR == null || cornL.b.Length == 0 || cornR.b.Length == 0) return false;
+		Vector3 up = head.TransformDirection(headUp), lo = Vector3.zero, hi = Vector3.zero, l = Vector3.zero, r = Vector3.zero; int nl = 0, nh = 0;
+		for (int i = 0; i < lipSide.Length; i++) if (Mathf.Abs(lipSide[i]) < 0.012f) { if (lipLow[i]) { lo += lipsG.b[i].position; nl++; } else { hi += lipsG.b[i].position; nh++; } }
+		if (nl == 0 || nh == 0) return false; gap = Vector3.Dot(hi / nh - lo / nl, up) * 1000f;
+		foreach (Transform t in cornL.b) l += t.position; foreach (Transform t in cornR.b) r += t.position; width = (l / cornL.b.Length - r / cornR.b.Length).magnitude * 1000f; return true;
+	}
+	public Transform Head { get { return head; } }
 	public void SetLips(float round, float wide, float shut) { lipRound = round; lipWide = wide; lipShut = shut; }
 
 	void Awake() { Init(); seed = Random.value * 100f; }

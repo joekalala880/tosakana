@@ -67,6 +67,7 @@ public class WalkFilmTaker : MonoBehaviour
 					case "fight": yield return Fight(); break;
 					case "car": yield return CarPart(); break;
 					case "play": yield return Play(); break;
+					case "talk": yield return Talk(); break;
 					case "people": if (who == "joel") yield return People(); break;
 				}
 				on = false; Stats(part);
@@ -157,6 +158,33 @@ public class WalkFilmTaker : MonoBehaviour
 		Keys(0, 1); yield return For(4f); Keys(0.7f, 0.7f); yield return For(1.6f); Keys(-0.7f, 0.7f); yield return For(1.6f); Keys(0, 1, true); yield return For(3f); Keys(0, 1, true, true); yield return For(2.5f); Keys(0, 0); yield return For(1.6f); bp.cameraOverride = true;
 	}
 
+	// the mouth while speaking the lines in the built game: closed for m/b/p, narrow for o/u, wide for i/e, still when silent; close pictures of the face
+	bool close;
+	IEnumerator Talk()
+	{
+		three = false; bp.cameraOverride = true; yield return For(1.5f); Body b = you.GetComponent<Body>(); if (b == null || b.mh == null) { Check("a face to look at", false); yield break; }
+		MetaHumanMotion mh = b.mh; Transform who = mh.speaker != null ? mh.speaker : you; VoiceSpeaker v = who.GetComponent<VoiceSpeaker>(); if (v == null) v = who.gameObject.AddComponent<VoiceSpeaker>();
+		string[] want = { "matondo_nzambe_azala_na_yo", "mokolo_ya_lelo_ezali_molunge", "bokomi_malamu_na_gombe", "somba_mbuma_na_ngai", "polisi_telema" }; float[] sum = new float[8]; int[] n = new int[8]; int said = 0; float g, w;
+		Time.captureFramerate = 0; close = true; watch = you; on = true;   // (sound runs in real time, so must the picture)
+		for (float t = 0; t < 1f; t += Time.deltaTime) { yield return new WaitForEndOfFrame(); if (mh.Mouth(out g, out w)) { sum[0] += g; n[0]++; sum[4] += w; n[4]++; } }
+		foreach (KeyValuePair<string, Lingala.Line> q in Lingala.AllSpoken())
+		{
+			if (Array.IndexOf(want, q.Value.Key) < 0) continue; List<Vector4> sh = new List<Vector4>(); MetaHumanMotion.Shapes(q.Value.lingala, sh); AudioSource src = null; int first = frame;
+			for (float wait = 0; wait < 12f && Voice.Busy; wait += Time.deltaTime) yield return null; v.Speak(q.Value, true);
+			for (float wait = 0; wait < 8f && !v.Speaking; wait += Time.deltaTime) yield return null; if (!v.Speaking) { Line("  not said: " + q.Value.lingala); continue; } said++;
+			foreach (AudioSource a in who.GetComponents<AudioSource>()) if (a.clip == v.CurrentClip) src = a;
+			while (v.Speaking && src != null)
+			{
+				yield return new WaitForEndOfFrame(); if (!mh.Mouth(out g, out w)) break; float p = Mathf.InverseLerp(0.06f, Mathf.Max(0.2f, src.clip.length - 0.12f), src.time - 0.04f), best = 9f; Vector4 s = Vector4.zero;
+				foreach (Vector4 e in sh) if (Mathf.Abs(e.x - p) < best) { best = Mathf.Abs(e.x - p); s = e; }
+				int k = s.w > 0.5f ? 1 : s.y > 0.7f ? 2 : s.z > 0.5f ? 3 : -1; if (k > 0) { sum[k] += g; n[k]++; sum[4 + k] += w; n[4 + k]++; }
+			}
+			Line("  said: " + q.Value.lingala + " (pictures " + first + " to " + frame + ")"); yield return For(0.4f);
+		}
+		on = false; close = false; Time.captureFramerate = 60; float[] m = new float[8]; for (int i = 0; i < 8; i++) m[i] = n[i] > 0 ? sum[i] / n[i] : 0f;
+		Line("  lips apart, mm: silent " + N(m[0], "0.0") + ", m/b/p " + N(m[1], "0.0") + ", o/u " + N(m[2], "0.0") + ", i/e " + N(m[3], "0.0") + "; mouth width, mm: silent " + N(m[4], "0.0") + ", o/u " + N(m[6], "0.0") + ", i/e " + N(m[7], "0.0") + "; frames " + n[1] + "/" + n[2] + "/" + n[3]);
+		Check("speaks " + said + " of " + want.Length + " lines", said == want.Length); Check("lips closer for m/b/p than for vowels", n[1] > 5 && m[1] < Mathf.Min(m[2], m[3])); Check("mouth narrower for o/u than for i/e", n[2] > 5 && n[3] > 5 && m[6] < m[7] - 0.5f);
+	}
 	IEnumerator People()
 	{
 		three = false; bp.cameraOverride = true; yield return For(1f);
@@ -210,7 +238,12 @@ public class WalkFilmTaker : MonoBehaviour
 		if (watch != null) { Vector3 p = watch.position; mid = new Vector3(p.x, Mathf.Lerp(mid.y, p.y, 0.25f), p.z); }
 		float feet = mid.y; float gy; if (watch != null && watch == you && MetaHumanCast.GroundOf(watch.position, out gy)) feet = Mathf.Min(feet, gy + 0.3f);
 		Vector3 pos0 = cam.transform.position; Quaternion rot0 = cam.transform.rotation; float fov = cam.fieldOfView; string file = Path.Combine(dir, "f" + (frame++).ToString("00000") + ".jpg");
-		if (three)
+		if (close && mo != null && mo.Head != null)
+		{
+			cam.fieldOfView = 24f; Vector3 look = mo.Head.position + Vector3.up * 0.05f, e = look + Quaternion.Euler(0, you.eulerAngles.y + 20f, 0) * Vector3.forward * 0.85f; float near = cam.nearClipPlane; cam.nearClipPlane = 0.05f; Shot(e, look, wide, wideTex, 0, 1280, 720); cam.nearClipPlane = near;
+			wideTex.Apply(); File.WriteAllBytes(file, wideTex.EncodeToJPG(88));
+		}
+		else if (three)
 		{
 			cam.fieldOfView = 34f; Vector3 look = new Vector3(mid.x, mid.y - lookDown, mid.z); float[] at = { 0f, 90f, 180f };
 			for (int c = 0; c < 3; c++) { Vector3 e = look + Quaternion.Euler(0, viewYaw + at[c], 0) * Vector3.forward * 4.1f + Vector3.up * 0.25f; Shot(e, look, rt, row, W * c, W, H); }

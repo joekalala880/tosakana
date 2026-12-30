@@ -32,8 +32,9 @@ public class HumanGait
 		public bool planted; public Vector3 at; public float yaw; public Vector3 normal = Vector3.up;   // the ground under the ankle, where this foot is
 		public float u, pitch, dur; public Vector3 from; public float fromPitch, fromYaw; public bool stepping;  // in the air
 		public float lift; public Vector3 goal; public float goalYaw; public Vector3 goalNormal = Vector3.up;
-		public float knee; public Vector3 ankle; public Quaternion rot; public float p, toeBend;
+		public float knee; public Vector3 ankle; public Quaternion rot; public float p, toeBend, off;   // off: the moment in the cycle when it left the ground (its swing is measured from there, whatever the speed does)
 	}
+	float shown, swRun, swStrike, swAmount;   // the speed that arms, hips and back show, and the shape of a step in the air: after running into a wall they need a moment to calm down
 	class Arm { public Transform clav, up, low, hand; public Quaternion clav0, up0, low0, hand0; public Vector3 upDir, lowDir; public float side; }
 
 	readonly Transform root;
@@ -153,6 +154,7 @@ public class HumanGait
 		accel = Vector3.Lerp(accel, Vector3.ClampMagnitude(ac, 9f), 1f - Mathf.Exp(-7f * dt));
 		yawRate = Mathf.Lerp(yawRate, Mathf.Clamp(Mathf.DeltaAngle(lastYaw, yaw) / dt, -400f, 400f), 1f - Mathf.Exp(-10f * dt)); lastYaw = yaw;
 		float v = vel.magnitude, run = Smooth(2.05f, 2.75f, v), fast = Smooth(3f, 7f, v);
+		shown = Mathf.Max(v, Mathf.MoveTowards(shown, 0f, dt * 13f));
 		Quaternion R = Quaternion.Euler(0, yaw, 0), inv = Quaternion.Inverse(R);
 		Vector3 fwd = R * Vector3.forward, right = R * Vector3.right;
 
@@ -180,7 +182,8 @@ public class HumanGait
 			// the first step: the foot that is further back swings first
 			float a = Vector3.Dot(legs[0].at - pos, vel), b = Vector3.Dot(legs[1].at - pos, vel);
 			int first = !legs[0].planted ? 0 : !legs[1].planted ? 1 : Mathf.Abs(a - b) < 0.03f ? (standSide > 0f ? 0 : 1) : a < b ? 0 : 1;
-			phase = first == 0 ? duty - 0.09f : duty - 0.09f + 0.5f;   // (the heel comes up first)
+			float start = duty - 0.09f; if (!legs[first].planted) { legs[first].off = duty; start = duty + legs[first].u * (1f - duty); }   // (already in the air: it goes on)
+			phase = first == 0 ? start : start + 0.5f;   // (the heel comes up first)
 			phase -= Mathf.Floor(phase);
 		}
 		moving = go;
@@ -188,7 +191,7 @@ public class HumanGait
 		// the body's own rhythm follows the feet softly (a step can be cut short; the hips and arms must not jump with it)
 		{ float e = phase - body; e -= Mathf.Round(e); body += moveW < 0.05f ? e : e * (1f - Mathf.Exp(-9f * dt)); body -= Mathf.Floor(body); }
 		moveW = Mathf.MoveTowards(moveW, moving ? 1f : 0f, dt * 5f);   // (the swinging of hips, shoulders and arms fades, it is never cut off)
-		float cyc = 2f / sps, swing = (1f - duty) * cyc, travel = v * duty * cyc;
+		float cyc = 2f / sps, travel = v * duty * cyc;
 		float width = Mathf.Lerp(woman ? 0.035f : 0.055f, woman ? 0.03f : 0.04f, run) * size, toeOut = Mathf.Lerp(woman ? 5f : 8f, 3f, run);
 		float strike = Mathf.Lerp(Mathf.Lerp(8f, 21f, Smooth(0.5f, 1.6f, v)), Mathf.Lerp(9f, 1f, fast), run);          // toes up when the heel lands
 		float push = Mathf.Lerp(Mathf.Lerp(26f, 56f, Smooth(0.4f, 1.7f, v)), Mathf.Lerp(52f, 66f, fast), run);          // heel up when the toes leave
@@ -201,7 +204,7 @@ public class HumanGait
 			l.p = phase + (i == 0 ? 0f : 0.5f); l.p -= Mathf.Floor(l.p);
 			if (airborne)
 			{
-				if (l.planted) { l.planted = false; l.from = l.ankle; l.fromPitch = l.pitch; }
+				if (l.planted) { l.planted = false; l.from = l.ankle; l.fromPitch = l.pitch; l.off = duty; }
 				float back1 = i == 0 ? 0.10f : -0.22f, up1 = i == 0 ? 0.24f : 0.10f, k = 1f - Mathf.Exp(-9f * dt);
 				Vector3 want = pos + right * l.side * 0.09f + fwd * (back1 * Mathf.Clamp01(0.4f + v * 0.25f)) + Vector3.up * (l.high * size + up1 * Smooth(0f, 0.25f, airT));
 				l.ankle = Vector3.Lerp(l.ankle + moved, want, k); l.pitch = Mathf.Lerp(l.pitch, -28f, k); l.rot = Quaternion.Euler(0, yaw, 0) * Quaternion.Euler(-l.pitch, 0, 0); l.toeBend = 0f;
@@ -209,14 +212,14 @@ public class HumanGait
 			}
 			if (moving)
 			{
-				bool down = l.p < duty;
+				bool down = l.p < (l.planted ? duty : l.off);
 				if (down && !l.planted) { float was1 = l.pitch; Plant(l, l.goal, l.goalYaw); l.pitch = was1; }
 				// the body ran away from the foot (a sharp turn, a push): lift it now
 				if (down && l.planted) { Vector3 d = l.at - pos; d.y = 0f; if (d.magnitude > L * 0.66f + 0.09f && l.p > duty * 0.4f) { down = false; phase += duty - l.p + 0.001f; phase -= Mathf.Floor(phase); l.p = duty + 0.001f; } }
-				if (!down && l.planted) Lift(l);
+				if (!down && l.planted) { Lift(l); l.off = Mathf.Min(l.p, 0.9f); }
 				if (!down)
 				{
-					l.u = Mathf.Clamp01((l.p - duty) / (1f - duty)); float left = (1f - l.u) * swing;
+					l.u = Mathf.Clamp01((l.p - l.off) / (1f - l.off)); float left = (1f - l.u) * (1f - l.off) * cyc;
 					float turn = Mathf.Clamp(yawRate * left, -50f, 50f);
 					Quaternion T = Quaternion.Euler(0, turn, 0);
 					Vector3 dir = v > 0.3f ? T * (vel / v) : T * fwd;
@@ -245,11 +248,12 @@ public class HumanGait
 				if (!l.planted)
 				{
 					if (!l.stepping) { l.stepping = true; l.dur = 0.34f; }
-					l.u = Mathf.Clamp01(l.u + dt / l.dur); Aim(l, n, ny);
+					l.u = Mathf.Clamp01(l.u + dt / l.dur); Vector3 g0 = l.goal; Aim(l, Vector3.MoveTowards(new Vector3(g0.x, n.y, g0.z), n, dt * 7f), ny);
 					if (l.u >= 1f) Plant(l, l.goal, l.goalYaw);
 				}
 			}
 			// the ankle
+			if (i == 0) { float q = moving ? 1000f : dt * 6f; swRun = Mathf.MoveTowards(swRun, moving ? run : 0f, q); swStrike = Mathf.MoveTowards(swStrike, moving ? strike : 4f, q * 20f); swAmount = Mathf.MoveTowards(swAmount, moving ? Mathf.Clamp01(v / 1.2f) : 0.35f, q); }
 			if (l.planted)
 			{
 				// the body turned a lot over this foot: it turns with it, on the ball (people do; a foot cannot point backwards)
@@ -263,11 +267,12 @@ public class HumanGait
 				l.ankle = AnkleOf(l, l.at, f, l.pitch, size); l.rot = f * Quaternion.Euler(-l.pitch, 0, 0);
 				l.toeBend = l.pitch < 0f ? -l.pitch : 0f;                      // the toes stay flat while the heel comes up
 			}
-			else { l.fromYaw = l.goalYaw + Mathf.Clamp(Mathf.DeltaAngle(l.goalYaw, l.fromYaw), -100f, 100f); SwingFoot(l, moving ? run : 0f, fast, moving ? strike : 4f, size, moving ? Mathf.Clamp01(v / 1.2f) : 0.35f); }
+			else { l.fromYaw = l.goalYaw + Mathf.Clamp(Mathf.DeltaAngle(l.goalYaw, l.fromYaw), -100f, 100f); SwingFoot(l, swRun, fast, swStrike, size, swAmount); }
 		}
 
 		// ---- the hips ----
 		// walking: highest over the standing leg, lowest when both feet are down. Running: the other way round, a spring.
+		v = shown; run = Smooth(2.05f, 2.75f, v); fast = Smooth(3f, 7f, v);   // (from here on only the body above the feet)
 		float m = Mathf.Clamp01(v / 1.1f), ph2 = body * 2f;
 		float bobW = -Mathf.Cos((ph2 - 0.10f) * Mathf.PI * 2f) * 0.021f * Mathf.Lerp(0.5f, 1.25f, Smooth(0.5f, 2f, v)) * m;
 		float bobR = -Mathf.Cos((ph2 - duty) * Mathf.PI * 2f) * Mathf.Lerp(0.042f, 0.030f, fast);
