@@ -91,3 +91,22 @@ Inside `~/Tosakana_Data`:
 - the Hugging Face cache 3.2 GB, after the voice decision.
 
 Map data, backups, MetaHuman files and Unity Hub stay.
+
+## 4. Cleanup on 30 Dec 2026 (measured)
+Free space went from 52 GB to 66 GB (460 GB disk). TOSAKANA development folders went from 44 GB to 30 GB.
+
+| Removed | Size |
+|---|---|
+| VoiceTest, a full project copy for one voice test | 6.1 GB |
+| Unity caches of the motion and look-dev lab projects, and the motion lab's old films | 3.7 GB |
+| Unreal's shared cache (Zen) and the projects' Intermediate, DerivedDataCache and Saved folders | 3.4 GB |
+| Unity's package download cache and editor cache | 2.3 GB |
+| Three old source archives (26 Dec and November), replaced by a new verified one | 1.6 GB |
+| Old test renders and logs in the preview build folder | 1.0 GB |
+| pip download cache | 1.0 GB |
+
+Kept: the source (GitHub plus the 30 Dec archive, 84,033 files compared with the originals), the build project, the latest build and one stable copy, the world and map data, the Unreal Content folders, MetaHuman exports, all voice files and voice models.
+
+Still large and kept on purpose: the AI voice experiments (voice models and their Python environments, about 10 GB), the Hugging Face model cache (3.2 GB) and Unreal Engine 5.7 (42 GB, in /Users/Shared). Removing any of these is Joel's decision.
+
+From now on `tidy.sh` also removes test folders and logs older than 3 days from the preview build folder, test pictures and videos older than 7 days, and Blender `.blend1` copies. It runs after every build, test round, street check and test drive.
