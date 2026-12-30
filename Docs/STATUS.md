@@ -41,10 +41,11 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - People's feet at Gombe's edge: the ground there dropped up to 2.6 m into a hidden hole; the biggest step is now 22 cm, and nobody walks under the street in Kinshasa commune.
 - People share one soft light instead of one per map piece (a1271e5), part of reaching 60 fps on busy streets.
 - Police that sometimes never came (1 run of the checks in 4): police cars were stuck behind traffic queues or started facing away. Fixed in 1f10ce4: an officer came in 120 of 120 test chases, after 17 s at most; 219 of 219 checks pass.
+- Busy streets hold 60 fps: six of the game's shaders could not be batched by Unity. Fixed in 25742e6; in Ngaba and Limete at their busy hours the old build had 90 late frames of 4,264 (slowest view 40 fps), the new one 0 of 4,344. Same look by day and night; 219 of 219 checks pass.
 - Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
 
 ## Still open
-- Ngaba (17.9 ms) and Limete (17.5 ms) are still just under 60 fps.
+- A last two-hour tour of all 24 communes with the steadier shaders (running, 29-30 Dec).
 
 ## Backup and recovery
 1. **Source code, docs, tools:** this GitHub repository. Pushed after every verified milestone; stable milestones are tagged.
