@@ -125,8 +125,9 @@ public class WalkFilmTaker : MonoBehaviour
 
 	IEnumerator Fight()
 	{
-		three = false; GombeFight gf = FindObjectOfType<GombeFight>(); GombeLife lf = FindObjectOfType<GombeLife>(); Transform road = bp.car.transform;
-		bp.player.Teleport(clearAt, clearYaw);   // (on the clear sidewalk: on the street the test stood on the roof of a passing car) mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
+		three = false; GombeFight gf = FindObjectOfType<GombeFight>(); GombeLife lf = FindObjectOfType<GombeLife>();
+		// (on the clear sidewalk: on the street the test stood on the roof of a passing car)
+		bp.player.Teleport(clearAt, clearYaw); mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
 		Keys(0, 1); yield return For(1f); List<Transform> foes = lf.SpawnEnemies(you.position + you.forward * 4f, 1); int h0 = gf.Hits; yield return For(0.6f); Keys(0, 0); float next = 0f;
 		for (float t = 0; t < 7f; t += Time.deltaTime)
 		{
@@ -204,7 +205,7 @@ public class WalkFilmTaker : MonoBehaviour
 	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
-		if (measured == 0) return; bool strict = !MetaHumanMotion.OldMotion;
+		if (measured == 0) { if (part != "people") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
 		if (snaps > 0) Line("  snaps: " + string.Join("; ", snapWhen.ToArray()));
