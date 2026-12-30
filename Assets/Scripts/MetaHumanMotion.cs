@@ -313,10 +313,13 @@ public class MetaHumanMotion : MonoBehaviour
 			foreach (AudioSource a in voice.GetComponents<AudioSource>()) if (a.clip == voice.CurrentClip) { voiceSrc = a; break; }
 			if (voiceSrc == null) return -1f;
 		}
-		voiceSrc.GetOutputData(voiceBuf, 0);
+		// (from the recording itself, at the place where it is now: what comes out of the source gets quieter with the distance, and the mouth
+		// hardly opened when the camera was some meters away)
+		AudioClip vc = voiceSrc.clip; float vol = 1f;
+		if (vc.loadType != AudioClipLoadType.DecompressOnLoad || vc.samples <= voiceBuf.Length || !vc.GetData(voiceBuf, Mathf.Clamp(voiceSrc.timeSamples, 0, vc.samples - voiceBuf.Length - 1))) { voiceSrc.GetOutputData(voiceBuf, 0); vol = Mathf.Max(0.05f, voiceSrc.volume); }
 		float sum = 0f;
 		for (int i = 0; i < voiceBuf.Length; i++) sum += voiceBuf[i] * voiceBuf[i];
-		float rms = Mathf.Sqrt(sum / voiceBuf.Length) / Mathf.Max(0.05f, voiceSrc.volume);
+		float rms = Mathf.Sqrt(sum / voiceBuf.Length) / vol;
 		// syllables: open quickly on a loud sound, close a little slower
 		float target = Mathf.Clamp01((rms - 0.015f) * 7f);
 		voiceLevel = Mathf.Lerp(voiceLevel, target, 1f - Mathf.Exp(-(target > voiceLevel ? 40f : 18f) * dt));

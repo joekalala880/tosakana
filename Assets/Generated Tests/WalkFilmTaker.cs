@@ -122,9 +122,15 @@ public class WalkFilmTaker : MonoBehaviour
 		Keys(0, -1, true); yield return For(MetaHumanMotion.OldMotion ? 2.2f : 4.2f); Keys(0, 0); yield return For(1f); on = false; foreach (GameObject g in built) Destroy(g); built.Clear();
 	}
 
+	bool CarNear(Vector3 at, Vector3 ahead)
+	{
+		foreach (Collider c in Physics.OverlapCapsule(at + Vector3.up * 0.9f - ahead * 7f, at + Vector3.up * 0.9f + ahead * 7f, 1.4f)) if (!c.isTrigger && c.transform != you && !c.transform.IsChildOf(you) && c.GetComponentInParent<Body>() == null && c.bounds.size.y < 5f) return true;
+		return false;
+	}
 	IEnumerator Fight()
 	{
 		three = false; GombeFight gf = FindObjectOfType<GombeFight>(); GombeLife lf = FindObjectOfType<GombeLife>(); Transform road = bp.car.transform;
+		Vector3 spot = road.position - road.right * 5f; for (float w = 0; w < 20f && CarNear(spot, road.forward); w += Time.deltaTime) yield return null;   // (once the test stood on the hood of a taxi that drove by)
 		bp.player.Teleport(road.position - road.right * 5f + Vector3.up * 0.1f, road.eulerAngles.y); mid = you.position; viewYaw = you.eulerAngles.y; yield return null; on = true;
 		Keys(0, 1); yield return For(1f); List<Transform> foes = lf.SpawnEnemies(you.position + you.forward * 4f, 1); int h0 = gf.Hits; yield return For(0.6f); Keys(0, 0); float next = 0f;
 		for (float t = 0; t < 7f; t += Time.deltaTime)
@@ -165,6 +171,7 @@ public class WalkFilmTaker : MonoBehaviour
 		three = false; bp.cameraOverride = true; yield return For(1.5f); Body b = you.GetComponent<Body>(); if (b == null || b.mh == null) { Check("a face to look at", false); yield break; }
 		MetaHumanMotion mh = b.mh; Transform who = mh.speaker != null ? mh.speaker : you; VoiceSpeaker v = who.GetComponent<VoiceSpeaker>(); if (v == null) v = who.gameObject.AddComponent<VoiceSpeaker>();
 		string[] want = { "matondo_nzambe_azala_na_yo", "mokolo_ya_lelo_ezali_molunge", "bokomi_malamu_na_gombe", "somba_mbuma_na_ngai", "polisi_telema" }; float[] sum = new float[8]; int[] n = new int[8]; int said = 0; float g, w;
+		float away = who.GetComponent<Body>() == b && b.mh.woman ? 9f : 4f; cam.transform.position = you.position - you.forward * away + Vector3.up * 1.7f; cam.transform.rotation = you.rotation; Line("  the player's camera is " + N(away, "0") + " m away");   // (the picture camera goes back here every time: faces are off when it is far)
 		Time.captureFramerate = 0; close = true; watch = you; on = true;   // (sound runs in real time, so must the picture)
 		for (float t = 0; t < 1f; t += Time.deltaTime) { yield return new WaitForEndOfFrame(); if (mh.Mouth(out g, out w)) { sum[0] += g; n[0]++; sum[4] += w; n[4]++; } }
 		foreach (KeyValuePair<string, Lingala.Line> q in Lingala.AllSpoken())
@@ -183,7 +190,7 @@ public class WalkFilmTaker : MonoBehaviour
 		}
 		on = false; close = false; Time.captureFramerate = 60; float[] m = new float[8]; for (int i = 0; i < 8; i++) m[i] = n[i] > 0 ? sum[i] / n[i] : 0f;
 		Line("  lips apart, mm: silent " + N(m[0], "0.0") + ", m/b/p " + N(m[1], "0.0") + ", o/u " + N(m[2], "0.0") + ", i/e " + N(m[3], "0.0") + "; mouth width, mm: silent " + N(m[4], "0.0") + ", o/u " + N(m[6], "0.0") + ", i/e " + N(m[7], "0.0") + "; frames " + n[1] + "/" + n[2] + "/" + n[3]);
-		Check("speaks " + said + " of " + want.Length + " lines", said == want.Length); Check("lips closer for m/b/p than for vowels", n[1] > 5 && m[1] < Mathf.Min(m[2], m[3])); Check("mouth narrower for o/u than for i/e", n[2] > 5 && n[3] > 5 && m[6] < m[7] - 0.5f);
+		Check("the mouth opens (vowels " + N(Mathf.Max(m[2], m[3]) - m[0], "0.0") + " mm more than silent)", Mathf.Max(m[2], m[3]) - m[0] > 2f); Check("speaks " + said + " of " + want.Length + " lines", said == want.Length); Check("lips closer for m/b/p than for vowels", n[1] > 5 && m[1] < Mathf.Min(m[2], m[3])); Check("mouth narrower for o/u than for i/e", n[2] > 5 && n[3] > 5 && m[6] < m[7] - 0.5f);
 	}
 	IEnumerator People()
 	{
