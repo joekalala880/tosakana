@@ -40,11 +40,11 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Memory: Gombe's map pieces now free their meshes and sky maps when they unload. The game used 2,046-2,278 MB through the two hours, against 2,401-3,174 MB before this fix.
 - People's feet at Gombe's edge: the ground there dropped up to 2.6 m into a hidden hole; the biggest step is now 22 cm, and nobody walks under the street in Kinshasa commune.
 - People share one soft light instead of one per map piece (a1271e5), part of reaching 60 fps on busy streets.
+- Police that sometimes never came (1 run of the checks in 4): police cars were stuck behind traffic queues or started facing away. Fixed in 1f10ce4: an officer came in 120 of 120 test chases, after 17 s at most; 219 of 219 checks pass.
 - Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
 
 ## Still open
 - Ngaba (17.9 ms) and Limete (17.5 ms) are still just under 60 fps.
-- One run of the 219 checks in 4 had 4 linked police failures in the old city scene (no officer came within 40 s); the cause is not found yet.
 
 ## Backup and recovery
 1. **Source code, docs, tools:** this GitHub repository. Pushed after every verified milestone; stable milestones are tagged.
