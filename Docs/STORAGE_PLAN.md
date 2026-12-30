@@ -110,3 +110,7 @@ Kept: the source (GitHub plus the 30 Dec archive, 84,033 files compared with the
 Still large and kept on purpose: the AI voice experiments (voice models and their Python environments, about 10 GB), the Hugging Face model cache (3.2 GB) and Unreal Engine 5.7 (42 GB, in /Users/Shared). Removing any of these is Joel's decision.
 
 From now on `tidy.sh` also removes test folders and logs older than 3 days from the preview build folder, test pictures and videos older than 7 days, and Blender `.blend1` copies. It runs after every build, test round, street check and test drive.
+
+After the cleanup the game was rebuilt without Unity's old caches (1,356 MB, 219 of 219 checks, all 3 missions) and frozen as `V20_stable_2026-12-30` (tag `v20-preview.2`); the 26 Dec stable copy was removed. Final: 66 GB free; TOSAKANA folders 30 GB.
+
+**Incident, 30 Dec:** `tidy_old` used `ls -t <pattern>` in a delete loop. Once the cleanup had removed the last old test videos, the pattern matched nothing, `ls` listed the folder the build was started from, and 7 of Joel's school files in another project were deleted. All 7 were rebuilt from earlier Claude logs and a group document. The loop now uses zsh globs that stay empty, and the rule is: never feed `ls <pattern>` to `rm`.
