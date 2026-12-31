@@ -67,6 +67,7 @@ public class WalkFilmTaker : MonoBehaviour
 					case "ground": yield return GroundPart(); break;
 					case "fight": yield return Fight(); break;
 					case "car": yield return CarPart(); break;
+					case "wheel": yield return Wheels(); break;
 					case "play": yield return Play(); break;
 					case "talk": yield return Talk(); break;
 					case "near": if (who == "joel") yield return Near(); break;
@@ -141,6 +142,34 @@ public class WalkFilmTaker : MonoBehaviour
 		}
 		Keys(0, 1, true); yield return For(1.6f); Keys(0, 1); yield return For(1.2f); Keys(0, 0); yield return For(1f); Check("walk, fight (" + (gf.Hits - h0) + " hits), jog away", gf.Hits > h0 && Flat() < 0.3f);
 		GombePolice gp = FindObjectOfType<GombePolice>(); if (gp != null) gp.ResetWanted(); lf.CalmEveryone();
+	}
+
+	// straight into the wheels of a long, a middle and a short vehicle, walking and jogging: does the player climb them, or stay stuck up there?
+	// (copies of the street's vehicles on an empty floor high over the city: down there they drive away and other cars come by)
+	IEnumerator Wheels()
+	{
+		List<CarController> cars = new List<CarController>(); foreach (CarController c in FindObjectsOfType<CarController>()) if (c.GetComponent<SphereCollider>() != null && c != bp.car) cars.Add(c);
+		cars.Sort((a, b) => b.GetComponent<BoxCollider>().size.z.CompareTo(a.GetComponent<BoxCollider>().size.z)); if (cars.Count > 3) cars = new List<CarController> { cars[0], cars[cars.Count / 2], cars[cars.Count - 1] };
+		Vector3 mid0 = clearAt + Vector3.up * 150f; GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube); floor.transform.position = mid0 - Vector3.up * 0.5f; floor.transform.localScale = new Vector3(50f, 1f, 50f);
+		int tries = 0, through = 0; float worstUp = 0f; bool left = false; float top = mid0.y;
+		foreach (CarController real in cars)
+		{
+			GameObject go = Instantiate(real.gameObject); CarController c = go.GetComponent<CarController>(); c.enabled = false; foreach (AudioSource s in go.GetComponentsInChildren<AudioSource>()) s.enabled = false;
+			Rigidbody rb = go.GetComponent<Rigidbody>(); rb.interpolation = RigidbodyInterpolation.None; rb.isKinematic = true; go.transform.SetPositionAndRotation(mid0, Quaternion.identity); rb.position = mid0; rb.rotation = Quaternion.identity; Physics.SyncTransforms(); yield return new WaitForFixedUpdate();
+			float length = go.GetComponent<BoxCollider>().size.z; Vector3 stood = go.transform.position;
+			foreach (SphereCollider w in go.GetComponents<SphereCollider>()) foreach (float beside in new[] { 0f, -0.35f, 0.35f }) foreach (bool jog in new[] { false, true })
+			{
+				if (w.center.x > 0.01f) continue;   // (one side is enough; a motorbike has its wheels in the middle)
+				Vector3 hub = go.transform.TransformPoint(w.center), from = new Vector3(hub.x - 3f, top + 0.05f, hub.z + beside);
+				on = false; Keys(0, 0); yield return null; bp.player.Teleport(from, 90f); mid = from; viewYaw = 0f; for (int i = 0; i < 20; i++) yield return null; mo = null; on = true;
+				float up = 0f; int first = frame; Keys(0, 1, jog); for (float t = 0; t < 2.2f; t += Time.deltaTime) { yield return null; up = Mathf.Max(up, you.position.y - top); }
+				Keys(0, 0); yield return For(0.4f); float end = you.position.y - top, past = you.position.x - hub.x; tries++; worstUp = Mathf.Max(worstUp, up); if (end > 0.15f) left = true; if (past > 0.3f) through++;
+				Line("  wheel of a vehicle of " + N(length, "0.0") + " m (ball " + N(w.radius) + ", " + N(beside) + " beside it) " + (jog ? "jogging" : "walking") + ": highest " + N(up) + " m, after it " + N(end) + " m, stopped " + N(-past) + " m before the hub, vehicle moved " + N((go.transform.position - stood).magnitude) + " m, slides " + pc.WheelSlides + ", pictures " + first + "-" + frame);
+			}
+			Destroy(go); yield return null;
+		}
+		on = false; Keys(0, 0); bp.player.Teleport(clearAt, clearYaw); Destroy(floor); yield return null;
+		Check("walked into wheels " + tries + " times, at most " + N(worstUp) + " m up, past the wheel " + through + " times" + (left ? ", and stayed up there" : ""), tries >= 12 && worstUp < 0.3f && !left);
 	}
 
 	IEnumerator CarPart()

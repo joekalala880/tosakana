@@ -23,6 +23,21 @@ public class PlayerController : MonoBehaviour
 	public float CurrentSpeed { get; private set; }
 
 	CharacterController cc;
+	// V20p: someone walking into the side of a bus climbed its wheel ball (0.82 m up, then stuck). The wheels stay as they
+	// are (balls inside the body made the cars stick on curbs more: 12+ stops in 6 km against 7); you slide off them instead.
+	static readonly bool ClimbWheels = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-climbWheels") >= 0;
+	Vector3 wheelPush;
+	public int WheelSlides { get; private set; }   // (for the tests)
+	void OnControllerColliderHit(ControllerColliderHit hit)
+	{
+		if (ClimbWheels || !(hit.collider is SphereCollider) || hit.collider.attachedRigidbody == null || hit.normal.y < 0.05f) return;
+		if (hit.collider.GetComponentInParent<CarController>() == null) return;
+		Vector3 away = hit.normal; away.y = 0f;
+		if (away.sqrMagnitude < 0.0001f) { away = transform.position - hit.collider.bounds.center; away.y = 0f; }
+		if (away.sqrMagnitude < 0.0001f) return;
+		if (wheelPush == Vector3.zero) WheelSlides++;
+		wheelPush = away.normalized * 2.5f + Vector3.down * 3f;
+	}
 	Body body;
 	float verticalSpeed;
 	float walkCycle;
@@ -161,6 +176,9 @@ public class PlayerController : MonoBehaviour
 			cc.Move((move * speed + Vector3.up * verticalSpeed) * dt);
 			CurrentSpeed = move.magnitude * speed;
 		}
+
+		// V20p: walking into a car's wheel (a ball that sticks out at the side) slides you off it instead of up it
+		if (wheelPush != Vector3.zero) { cc.Move(wheelPush * dt); wheelPush = Vector3.zero; }
 
 		// Swing arms and legs (with knees and elbows bending)
 		walkCycle += dt * CurrentSpeed * (MetaHumanMotion.OldMotion ? 1.7f : Mathf.Lerp(3.9f, 2.6f, CurrentSpeed / 6f));
