@@ -22,9 +22,20 @@ public class Body : MonoBehaviour
 		MetaHumanMotion.Pose.Kick, MetaHumanMotion.Pose.Block, MetaHumanMotion.Pose.Hit, MetaHumanMotion.Pose.Cheer, MetaHumanMotion.Pose.Windup,
 	};
 
+	// the step this person is in, also while a MetaHuman shows them (so that one picture of a person goes on where the other stopped)
+	float cycleNow, amountNow, cycleAdd; int walked = -9;
+	bool Walking { get { return Time.frameCount - walked < 3 && amountNow > 0.05f; } }
+	public float StepPhase { get { return Walking ? HumanGait.PhaseOf(cycleNow + cycleAdd) : -1f; } }
+	public void WalkOn(float phase)   // back to the simple body, in this step
+	{
+		if (phase >= 0f && Walking) cycleAdd = Mathf.Repeat(HumanGait.CycleOf(phase) - cycleNow, 2f * Mathf.PI);
+		if (Time.frameCount - walked < 3) Walk(cycleNow, amountNow);
+	}
+
 	// Walking / running. cycle = where in the step we are, amount = 0 standing .. 1 running
 	public void Walk(float cycle, float amount)
 	{
+		cycleNow = cycle; amountNow = amount; walked = Time.frameCount; cycle += cycleAdd;
 		if (mh != null) { mh.SetPose(MetaHumanMotion.Pose.Walk); return; }
 		float s = Mathf.Sin(cycle);
 		float leg = s * 34f * amount;

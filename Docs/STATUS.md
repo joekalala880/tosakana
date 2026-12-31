@@ -21,6 +21,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 | Publishing | 10% | no Windows build, trailer, itch.io page or private test yet |
 
 ## Known bugs
+- Walkers on one sidewalk can pass through each other, and through the player walking straight at them. A knocked-down simple person can float a little above the sidewalk.
 - The average is 57–58 fps, not yet a steady 60; short dips to 40–47 fps on Avenue Colonel Mondjiba.
 - A 1-second freeze, seen in the 80 km drive while the game window was not in front (probably the Mac switching apps), and once right after the test autopilot was put back on the road.
 - Traffic: in jams two stopped cars sometimes touch by 0.3–0.8 m at a crossroads (about 1 check in 10 during a 12 km drive; never while moving).
@@ -47,6 +48,7 @@ Target: private test late February 2027, public alpha around mid-March 2027 (cou
 - Fight walk-off measured in the game for the first time (30 Dec): planted foot 0.048 (Joel) and 0.058 m/s (Nzola), limit 0.10.
 - Buses and minibuses ride on two axles (30 Dec): on the hill route the back axle stays within 0.86 m of its lane (2.02 m before). The old lifting and sliding came from the V19c physics traffic.
 - Characters (30 Dec, from the MetaHumans session): smoother punches and car doors (snapping joints in car entry 49 -> 0), no leg flips on stairs, no open seams or skin through shoes, mouths follow the sentence. Open: Joel's planted foot slides 0.118 m/s in fights (limit 0.10).
+- People changing body (30 Dec, from the MetaHumans session): people keep their height, clothes and step when they change to the detailed body; women keep their pagne, head scarf and basin close up, walking, running, falling and lying. Costs about 0.3-0.5 ms a frame in a crowd (side-by-side with the old build). 219 of 219 checks and all 3 missions pass; traffic colours unchanged in the Gombe snapshot.
 - Movement (walk, jog, sprint, turning, camera) for Joel and Nzola: approved by Joel after playing build e43bd36. Leftovers: a few quick limb jerks in fights, on car entry and in Nzola's turns.
 
 ## Still open

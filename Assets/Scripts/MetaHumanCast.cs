@@ -27,6 +27,9 @@ public class MetaHumanCast : MonoBehaviour
 	// The people you can see come first. (Counted by distance alone, the vendors behind you had all the detailed bodies near a
 	// market, and a woman right in front of you had no face.) Very close people count from all sides: you turn round quickly.
 	public static bool ViewFirst = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-castNearestOnly") < 0;   // (-castNearestOnly: the old rule, for speed comparisons)
+	// Someone in view keeps their detailed body until another person is this much nearer (m): fewer changes while you watch.
+	public static float Stay = 3f;
+	public bool HasFarBody(Body b) { Info i; return b != null && infos.TryGetValue(b, out i) && i.slot != null && i.slot.isLight; }   // (for the tests)
 	public int Swaps { get; private set; }   // how often a person got a detailed body (for the tests)
 	public static bool InView(Transform cam, float halfAngle, Vector3 at, float more)
 	{
@@ -41,12 +44,13 @@ public class MetaHumanCast : MonoBehaviour
 		public Color skin = Color.white, top = Color.white, legs = new Color(0.12f, 0.13f, 0.17f);
 		public Vector3 scale = Vector3.one; public float nose = 1f, headSize = 1f;
 		public float step = 1f, arm = 1f, lean, bounce = 1f, sway = 1f, tempo = 1f;
+		public Color? pagne, scarf; public List<Renderer> load; public int print;   // the wax print skirt, the head scarf, the basin and its goods
 		public bool ownClothes;   // wear the outfit as designed (you: Joel's hoodie, jeans and sneakers; Nzola's techwear)
 	}
-	class Info { public Renderer[] simple; public float foot; public Look look; public Slot slot; public bool cast; public float seen; }
+	class Info { public Renderer[] simple; public float foot; public Look look; public Slot slot; public bool cast; public float seen; public Vector3 at, vel; public float atT = -9f; }
 	class Slot
 	{
-		public GameObject go; public MetaHumanMotion mo; public bool woman; public Body owner; public Info info;
+		public SkinnedMeshRenderer[] skins; public int shownAt; public bool redo; public MetaHumanWear.Set wear; public GameObject go; public MetaHumanMotion mo; public bool woman; public Body owner; public Info info;
 		public float groundY; public bool grounded; public int groundFrame;   // V20: where the feet really stand
 		public Renderer body, face, outfit; public int shirt = -1, trousers = -1;
 		public List<KeyValuePair<Renderer, int>> tops = new List<KeyValuePair<Renderer, int>>(), bottoms = new List<KeyValuePair<Renderer, int>>();
@@ -154,6 +158,8 @@ public class MetaHumanCast : MonoBehaviour
 		if (s.nose != null) s.noseS = s.nose.localScale;
 		PersonShader(go);
 		if (!isPlayer) MakeLight(s);
+		if (!isPlayer && s.bottoms.Count > 0) s.wear = MetaHumanWear.Make(go, s.bottoms[0].Key.sharedMaterials[s.bottoms[0].Value], s.head);
+		s.skins = go.GetComponentsInChildren<SkinnedMeshRenderer>(true);
 		go.SetActive(false);
 		return s;
 	}
@@ -213,6 +219,12 @@ public class MetaHumanCast : MonoBehaviour
 		{
 			foreach (var kv in s.tops) Cloth(kv.Key, kv.Value, l.top);
 			foreach (var kv in s.bottoms) Cloth(kv.Key, kv.Value, l.legs);
+		}
+		if (s.wear != null)
+		{
+			MetaHumanWear.Wear(s.wear, l.pagne, l.scarf, l.print, l.load); s.mo.level = s.wear.load.transform;
+			foreach (var kv in s.bottoms) MetaHumanWear.Shown(kv.Key.sharedMaterials[kv.Value], !l.pagne.HasValue);   // (no trousers under the pagne)
+			if (l.scarf.HasValue) { foreach (GameObject h in s.ownHair) h.SetActive(false); foreach (GameObject h in s.otherHair) h.SetActive(false); }
 		}
 		if (s.nose != null) s.nose.localScale = s.noseS * l.nose;
 		if (s.head != null) s.head.localScale = s.headS * l.headSize;
@@ -302,6 +314,30 @@ public class MetaHumanCast : MonoBehaviour
 		return new System.Random(b.GetInstanceID() * 7919 + 17).NextDouble() < 0.42;
 	}
 
+	// The same person in both bodies: height, hair, trousers and shoes (the simple crowd body, CrowdBaker, asks here).
+	static float Own(Body b, int what) { return (float)new System.Random(b.GetInstanceID() * 7919 + what).NextDouble(); }
+	public static float Tall(Body b) { return Mathf.Lerp(0.93f, 1.07f, Own(b, 101)); }
+	public static int HairOf(Body b, bool woman) { if (woman) return Own(b, 102) < 0.75f ? 0 : 1; int k = (int)(Own(b, 102) * 4f); return k == 0 ? 0 : k == 3 ? 1 : 2; }   // 2 = shaved
+	static readonly float[] standing = new float[2];
+	public static float HeightOf(Body b, bool woman)   // in metres, 0 = not known
+	{
+		int k = woman ? 1 : 0;
+		if (standing[k] == 0f)
+		{
+			MetaHumanLibrary l = Resources.Load<MetaHumanLibrary>("MetaHumanLibrary"); GameObject g = l == null ? null : woman ? l.woman : l.man; standing[k] = -1f;
+			if (g != null) foreach (Transform t in g.GetComponentsInChildren<Transform>(true)) if (t.name == "head") { standing[k] = g.transform.InverseTransformPoint(t.position).y + 0.205f; break; }
+		}
+		return standing[k] > 0f ? standing[k] * Tall(b) : 0f;
+	}
+	// the jeans have their own blue, the shoes their own color: how clothes of the color c look on the detailed body
+	static readonly Color Jeans = new Color(0.184f, 0.253f, 0.246f);   // (the average of the jeans' picture)
+	public static Color Seen(string part, bool woman, Color c)
+	{
+		if (part == "Shoes") return woman ? new Color(0.07f, 0.07f, 0.07f) : new Color(0.86f, 0.86f, 0.86f);
+		if (part == "Pants" && !woman) return (Jeans.linear * Color.Lerp(Color.white, c, 0.35f).linear).gamma;
+		return c;
+	}
+
 	Look LookFor(Body b, List<Renderer> rs)
 	{
 		System.Random rng = new System.Random(b.GetInstanceID() * 7919 + 17);
@@ -319,7 +355,8 @@ public class MetaHumanCast : MonoBehaviour
 		l.woman = IsWoman(b); if (!womanHint) rng.NextDouble();
 		if (!gotSkin) l.skin = SkinTint(Appearance.SkinColors[rng.Next(Appearance.SkinColors.Length)]);
 		l.hair = l.woman ? (rng.NextDouble() < 0.75 ? 0 : 1) : new[] { 0, 2, 2, 1 }[rng.Next(4)];
-		float h = R(0.93f, 1.07f), g = R(0.92f, 1.1f);
+		int hair = HairOf(b, l.woman); if (hair >= 0) l.hair = hair;
+		float h = R(0.93f, 1.07f); h = Tall(b); float g = R(0.92f, 1.1f);
 		l.scale = new Vector3(g, h, Mathf.Lerp(1f, g, 0.7f));
 		l.nose = R(0.88f, 1.15f); l.headSize = R(0.97f, 1.03f);
 		l.step = R(0.9f, 1.1f); l.arm = R(0.55f, 1.35f); l.lean = R(-0.04f, 0.12f); l.bounce = R(0.6f, 1.4f);
@@ -331,6 +368,13 @@ public class MetaHumanCast : MonoBehaviour
 		else if (name.Contains("Bozi")) { l.woman = false; l.hair = 0; l.scale = new Vector3(1.08f, 1.05f, 1.06f); l.arm = 1.35f; l.sway = 1.3f; l.lean = -0.03f; l.nose = 0.92f; }
 		else if (name.Contains("Mpiana")) { l.woman = false; l.hair = 1; l.scale = new Vector3(1f, 1.02f, 1f); }
 		else if (name.Contains("Thief") || name.Contains("Runner")) { l.woman = false; l.hair = 2; l.scale = new Vector3(0.92f, 1f, 0.92f); l.tempo = 1.1f; }
+		l.print = Mathf.Abs(b.GetInstanceID());
+		foreach (Renderer r in rs)
+		{
+			if (r.name == "Wrap") { l.pagne = ColorOf(r, mpb); l.legs = ColorOf(r, mpb) * MetaHumanWear.PrintMean; }   // (what shows under the hem has its color)
+			else if (r.name == "Scarf") l.scarf = ColorOf(r, mpb);
+			else if (r.name == "Basin" || r.name == "Goods") (l.load ?? (l.load = new List<Renderer>())).Add(r);
+		}
 		return l;
 	}
 
@@ -449,6 +493,7 @@ public class MetaHumanCast : MonoBehaviour
 		int active = 0;
 		foreach (Slot s in slots)
 		{
+			if (s.redo && Time.frameCount > s.shownAt + 1) Redo(s, false);
 			if (s.owner == null) continue;
 			if (!s.owner.isActiveAndEnabled) { Release(s); continue; }
 			Follow(s, s.owner.transform, s.info.foot);
@@ -538,9 +583,11 @@ public class MetaHumanCast : MonoBehaviour
 			if (b == null || b == playerBody) continue;
 			Info i = Learn(b);
 			float d = Vector3.Distance(eye, b.transform.position);
+			{ float gone = Time.time - i.atT; if (gone > 0.02f) { Vector3 v = (b.transform.position - i.at) / gone; v.y = 0f; i.vel = gone < 1f && v.magnitude < 9f ? v : Vector3.zero; i.at = b.transform.position; i.atT = Time.time; } }
 			float keep = i.slot != null ? range * 1.1f : range;   // a little stickiness, so nobody flickers at the edge
 			if (d > (i.cast ? 150f : keep)) continue;
 			float rank = d; if (ViewFirst && !i.cast && d > 5f && !InView(cam.transform, half, b.transform.position, i.slot != null ? 20f : 10f)) rank = d + range * 2f;   // (10 degrees early, 20 late: ready before you see them)
+			if (i.slot != null) rank -= Stay;
 			want.Add(new KeyValuePair<float, Body>(i.cast ? d - 1000f : rank, b));
 		}
 		want.Sort((a, c) => a.Key.CompareTo(c.Key));
@@ -554,21 +601,25 @@ public class MetaHumanCast : MonoBehaviour
 			chosen.Add(kv.Value);
 		}
 		foreach (Slot s in slots) if (s.owner != null && !chosen.Contains(s.owner)) Release(s);
+		bool one = false;
 		foreach (Body b in chosen)
 		{
 			Info i = infos[b];
 			if (i.slot != null) continue;
+			if (one && !i.cast) { nextAssign = 0f; break; }   // (one new body in a frame: the next one in the next frame, no hitch)
 			foreach (Slot s in slots)
 			{
 				if (s.owner != null || s.woman != i.look.woman) continue;
-				Attach(s, b, i);
+				Attach(s, b, i); one = true;
 				break;
 			}
 		}
 	}
 
+	public static float BeginMs;   // the slowest change of body so far (for the tests)
 	void Attach(Slot s, Body b, Info i)
 	{
+		float began = Time.realtimeSinceStartup;
 		Swaps++; s.owner = b; s.info = i; i.slot = s; s.grounded = false;   // (a new person: forget the height of the last one, or on a hill the body slid there from metres away)
 		Wear(s, i.look);
 		s.go.SetActive(true);
@@ -578,13 +629,20 @@ public class MetaHumanCast : MonoBehaviour
 		b.mh = s.mo;
 		s.mo.SetPerson(b.GetInstanceID(), b.name.Contains("Vendor") ? MetaHumanMotion.Role.Vendor : MetaHumanMotion.Role.Walker);
 		s.mo.speaker = b.transform;   // their Lingala recordings move this MetaHuman's mouth
-		if (b.transform.up.y < 0.5f) s.mo.LieAlready();   // (already knocked down when you came close)
-		Hide(i, true);
+		bool lies = b.transform.up.y < 0.5f; if (lies) s.mo.LieAlready();   // (already knocked down when you came close)
+		float step = b.StepPhase; s.mo.camDist = Vector3.Distance(Camera.main != null ? Camera.main.transform.position : b.transform.position, b.transform.position);
+		s.shownAt = Time.frameCount; Redo(s, true);
+		s.mo.Begin(!lies && step >= 0f ? i.vel : Vector3.zero, Mathf.Max(step, 0f));
+		if (i.look.pagne.HasValue && s.wear != null) s.wear.cloth.Follow();   // (the first picture too)
+		Hide(i, true); BeginMs = Mathf.Max(BeginMs, (Time.realtimeSinceStartup - began) * 1000f);
 	}
+
+	// a body that was hidden is drawn with its last pose for one picture; asked for its pose at drawing time, the first picture is right
+	static void Redo(Slot s, bool on) { foreach (SkinnedMeshRenderer r in s.skins) if (r != null) r.forceMatrixRecalculationPerRender = on; s.redo = on; }
 
 	void Release(Slot s)
 	{
-		if (s.owner != null) s.owner.mh = null;
+		if (s.owner != null) { s.owner.mh = null; if (s.owner.isActiveAndEnabled) s.owner.WalkOn(s.mo.StepPhase); }
 		if (s.info != null) { Hide(s.info, false); s.info.slot = null; }
 		s.owner = null; s.info = null;
 		s.mo.talking = false; s.mo.mood = MetaHumanMotion.Mood.Auto; s.mo.speaker = null;

@@ -97,6 +97,31 @@ public class HumanGait
 	// after a teleport, or when this body is given to another person
 	public void Reset() { fresh = true; }
 
+	// This body takes over from another picture of the same person, who is already walking: walk on from the same step instead of
+	// starting from standing. It takes some steps on paper (flat ground, no bones moved) until the step is the wanted one, and puts
+	// them under the person.
+	bool dry; Vector3 dryAt;
+	public void WalkOn(Vector3 v, float wantPhase)
+	{
+		if (!Ready || v.magnitude < 0.25f) return;
+		const float dt = 1f / 40f; Vector3 pos = root.position; dry = true; dryAt = pos; fresh = true; Apply(dt, 1f, false);
+		for (int n = 0; n < 140; n++)
+		{
+			dryAt += v * dt; float a = Mathf.Repeat(wantPhase - phase, 1f); Apply(dt, 1f, false); float b = Mathf.Repeat(wantPhase - phase, 1f);
+			if (n > 24 && b > a) break;   // (just past the wanted moment)
+		}
+		dry = false; Vector3 o = pos - v * Mathf.Max(Time.deltaTime, 0.001f) - dryAt; lastRoot += o;
+		foreach (Leg l in legs)
+		{
+			l.at += o; l.from += o; l.goal += o; l.ankle += o; l.lift += o.y; float y; Vector3 n;
+			if (GroundAt(l.at, out y, out n)) { float d = y - l.at.y; if (l.planted) { l.at.y += d; l.ankle.y += d; l.normal = n; } else { l.goal.y += d; l.goalNormal = n; l.at.y += d; } }
+		}
+	}
+	// which part of a step the simple body (Body.Walk) shows, and back: both know when a leg is furthest in front and behind
+	const float Down = 0.62f;
+	public static float PhaseOf(float cycle) { float c = Mathf.Repeat(cycle / (2f * Mathf.PI) - 0.75f, 1f); return c < 0.5f ? c * 2f * Down : Down + (c - 0.5f) * 2f * (1f - Down); }
+	public static float CycleOf(float phase) { float c = phase < Down ? phase / Down * 0.5f : 0.5f + (phase - Down) / (1f - Down) * 0.5f; return (c + 0.75f) * 2f * Mathf.PI; }
+
 	static float Smooth(float a, float b, float x) { return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, x)); }
 	static float Wave(float phase, float peak) { return Mathf.Cos((phase - peak) * Mathf.PI * 2f); }   // 1 at "peak", once per cycle (two steps)
 
@@ -112,6 +137,7 @@ public class HumanGait
 
 	bool GroundAt(Vector3 p, out float y, out Vector3 n)
 	{
+		if (dry) { y = dryAt.y; n = Vector3.up; return true; }
 		if (MetaHumanCast.GroundOf(new Vector3(p.x, root.position.y, p.z), out y, out n) && Mathf.Abs(y - root.position.y) < 0.55f) return true;
 		y = root.position.y; n = Vector3.up; return false;
 	}
@@ -136,7 +162,7 @@ public class HumanGait
 	public void Apply(float dt, float w, bool stand)
 	{
 		if (!Ready) return;
-		Vector3 pos = root.position; float yaw = root.eulerAngles.y;
+		Vector3 pos = dry ? dryAt : root.position; float yaw = root.eulerAngles.y;
 		if (!fresh && (pos - lastRoot).sqrMagnitude > 4f) fresh = true;    // moved far in one frame: a teleport, or the whole world shifted
 		if (fresh)
 		{
@@ -318,6 +344,7 @@ public class HumanGait
 		else pelvisY = Mathf.SmoothDamp(pelvisY, y, ref pelvisV, moving ? 0.05f : 0.08f, 20f, dt);   // (weight: the hips never change speed in one moment)
 		hp.y = pelvisY;
 
+		if (dry) return;
 		// ---- write the bones ----
 		Vector3 clipHips = hips.position;
 		bool mix = w < 0.999f || upper < 0.999f;

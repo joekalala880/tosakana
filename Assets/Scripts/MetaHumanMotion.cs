@@ -405,7 +405,7 @@ public class MetaHumanMotion : MonoBehaviour
 		if (!locoTried) { locoTried = true; loco = Resources.Load<RuntimeAnimatorController>("CrowdLocomotion"); }
 		if (loco != null && !MocapOff && !noMocap)
 		{
-			a.runtimeAnimatorController = loco; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+			a.runtimeAnimatorController = loco; a.applyRootMotion = false; a.cullingMode = AnimatorCullingMode.AlwaysAnimate;   // (not CullUpdateTransforms: when a person came into view, Unity wrote the clip's pose over ours for one picture)
 			if (idleKind < 0f) idleKind = Random.value < 0.55f ? 0f : Random.Range(1, 4);
 			a.SetFloat("IdleKind", idleKind);
 			anim = a; a.enabled = true; procW = 0f;
@@ -512,7 +512,23 @@ public class MetaHumanMotion : MonoBehaviour
 	void ArmFwd(bool left, float a) { Add(left ? K.LArmFwd : K.RArmFwd, -a); }
 	void Elbow(bool left, float bend) { Add(left ? K.LElbow : K.RElbow, -bend); }
 
-	void LateUpdate() { Apply(Time.deltaTime); }
+	// This body has just been given to a person who is walking at "v" (or stands), in the step "phase": the first picture is already
+	// right. (Before, it was shown for one picture without any pose, and then began to walk from standing.)
+	int begun = -1;
+	public void Begin(Vector3 v, float stepPhase)
+	{
+		if (handler == null) return;
+		v.y = 0f; float dt = Mathf.Max(Time.deltaTime, 0.001f);
+		if (anim != null && anim.enabled) { anim.SetFloat("Speed", v.magnitude); anim.Update(0f); }
+		gaitUpper = carry ? 0f : 1f; Apply(dt);              // (all weights at once)
+		if (Walks && gaitW > 0.5f) gait.WalkOn(v, stepPhase);
+		measured = v.magnitude; lastPos = transform.position - v * dt; hasLast = true;
+		if (anim != null && anim.enabled) anim.Update(0f);
+		Apply(dt); begun = Time.frameCount;
+	}
+	public float StepPhase { get { return Walks && gaitW > 0.5f && gait.Speed > 0.25f ? gait.Phase : -1f; } }   // -1: not walking
+
+	void LateUpdate() { if (begun != Time.frameCount) Apply(Time.deltaTime); }
 
 	public void Apply(float dt)
 	{
@@ -733,8 +749,10 @@ public class MetaHumanMotion : MonoBehaviour
 		if (canFight && Mocap) { if (down && fNow == F.Knock) softW = 0f; Soften(dt); LungeStep(dt); Fists(dt, !down && (clock - lastStrike < 1.6f || pose == Pose.Guard || pose == Pose.Block)); }
 		snap = false;
 
+		if (level != null && level.gameObject.activeSelf) level.rotation = transform.rotation;
 		if (faceOn) Face(dt, t);
 	}
+	[System.NonSerialized] public Transform level;   // what is carried on the head: it goes with the head but never tilts
 
 	// ---------- the face ----------
 	void Face(float dt, float t)

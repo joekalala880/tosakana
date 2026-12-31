@@ -28,6 +28,12 @@ public static class CrowdBaker
 		}
 	}
 
+	// people: the same material, but with the soft light of the detailed people (one more material for the whole crowd). Without it a
+	// person's clothes turned much darker when they changed from the detailed body to the simple one.
+	static Material people;
+	public static bool SoftPeople { set { PeopleMaterial.SetFloat("_People", value ? 1f : 0f); } }   // (for the tests)
+	static Material PeopleMaterial { get { if (people == null) { people = new Material(SharedMaterial) { name = "Crowd People (runtime)" }; people.SetFloat("_People", 1f); } return people; } }
+
 	public static int Fused { get; private set; }
 	static readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
 	static readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
@@ -138,24 +144,42 @@ public static class CrowdBaker
 		Quaternion[] pose = new Quaternion[bones.Count];
 		if (human != null) for (int i = 1; i < bones.Count; i++) { pose[i] = bones[i].localRotation; bones[i].localRotation = Quaternion.identity; }
 		Matrix4x4 toRoot = root.transform.worldToLocalMatrix;
+		float tall = 0f, floor = 0f, basinUp = 0f, scarfUp = 0f;
 		if (human != null)
 		{
-			Humans++;
+			Humans++; bool lady = MetaHumanCast.IsWoman(body); MeshRenderer pagne = parts.Find(x => x.name == "Wrap"), skinOf = parts.Find(x => x.name == "Skin");
 			for (int h = 0; h < HumanParts.Length; h++)
 			{
 				MeshRenderer like = parts.Find(x => x.name == HumanParts[h]);
 				if (like == null && h == 4) like = parts.Find(x => x.name == "Skin");   // (no hair: a bald head)
-				AppendHuman(human, h, like != null ? ColorOf(like, 0) : Color.gray);
+				Color col = like != null ? MetaHumanCast.Seen(HumanParts[h], lady, ColorOf(like, 0)) : Color.gray;
+				if (h == 2 && pagne != null) { col = ColorOf(pagne, 0); col = (col.linear * MetaHumanWear.PrintMean).gamma; }   // (what moves under the pagne has its color)
+				if (h == 4 && !lady && skinOf != null && MetaHumanCast.HairOf(body, false) == 2) col = ColorOf(skinOf, 0);             // (shaved, like the detailed body)
+				AppendHuman(human, h, col);
 			}
+			// the top of the head and the soles: for the height, the scarf and the basin
+			tall = float.MinValue; floor = float.MaxValue; foreach (Vector3 p in v) { tall = Mathf.Max(tall, p.y); floor = Mathf.Min(floor, p.y); }
+			MeshRenderer basin = parts.Find(x => x.name == "Basin"), scarf = parts.Find(x => x.name == "Scarf");
+			if (basin != null) basinUp = tall + 0.06f - toRoot.MultiplyPoint3x4(basin.transform.position).y; if (scarf != null) scarfUp = tall - 0.07f - toRoot.MultiplyPoint3x4(scarf.transform.position).y;
 		}
 		foreach (MeshRenderer r in parts)
 		{
 			if (human != null && Replaced.Contains(r.name)) continue;   // (what they carry and wear on top stays: basin, wrap, scarf, bandana)
+			if (human != null && r.name == "Wrap" && t.Count > 0)   // (the pagne: the same cloth as the detailed people wear, not a barrel)
+			{
+				Vector3 J(int k) { return toRoot.MultiplyPoint3x4(bones[k].position); }
+				int from = v.Count; Vector3 hipL = J(7), hipR = J(8); float ground = toRoot.MultiplyPoint3x4(r.transform.TransformPoint(new Vector3(0f, -1f, 0f))).y - 0.26f, up = hipL.y - ground;
+				MetaHumanWear.Skirt(new Vector3((hipL.x + hipR.x) * 0.5f, 0f, (hipL.z + hipR.z) * 0.5f), up, J(9).y - ground, 0.09f, 0f, v, n, null, w, t, new[] { 0, 7, 8, 9, 10 });
+				Color wrap = ColorOf(r, 0); Color32 wc = (QualitySettings.activeColorSpace == ColorSpace.Linear ? wrap.linear : wrap) * MetaHumanWear.PrintMean;
+				for (int i = from; i < v.Count; i++) { v[i] += Vector3.up * ground; c.Add(wc); }
+				continue;
+			}
 			// the closest joint above this part moves it
 			int bone = 0;
 			for (Transform p = r.transform; p != null && p != root.transform; p = p.parent) { int k = bones.IndexOf(p); if (k > 0) { bone = k; break; } }
 			Mesh m = r.GetComponent<MeshFilter>().sharedMesh;
-			Matrix4x4 toR = toRoot * r.transform.localToWorldMatrix;
+			Matrix4x4 toR = toRoot * r.transform.localToWorldMatrix; float lift = human == null ? 0f : r.name == "Basin" || r.name == "Goods" ? basinUp : r.name == "Scarf" ? scarfUp : 0f;
+			if (lift != 0f) toR = Matrix4x4.Translate(Vector3.up * lift) * toR;
 			for (int s = 0; s < m.subMeshCount; s++) Append(m, s, toR, ColorOf(r, s), bone);
 		}
 		Mesh mesh = new Mesh { name = root.name + " fused", indexFormat = v.Count > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
@@ -177,12 +201,13 @@ public static class CrowdBaker
 		smr.sharedMesh = mesh;
 		smr.bones = bones.ToArray();
 		smr.rootBone = root.transform;
-		smr.sharedMaterial = SharedMaterial;
+		smr.sharedMaterial = PeopleMaterial;
 		smr.quality = human != null ? SkinQuality.Bone2 : SkinQuality.Bone1;
 		smr.updateWhenOffscreen = false;
 		smr.localBounds = new Bounds(new Vector3(0, 1f, 0), new Vector3(2.5f, 3f, 2.5f));   // (stays valid when the person bends or lies down)
 		smr.shadowCastingMode = ShadowCastingMode.On;
 		foreach (MeshRenderer r in parts) { r.enabled = false; if (!b.parts.Contains(r)) b.parts.Add(r); }
+		if (human != null) { float want = MetaHumanCast.HeightOf(body, MetaHumanCast.IsWoman(body)); if (want > 1f && tall - floor > 1f) root.transform.localScale = Vector3.one * Mathf.Clamp(want / (tall - floor), 0.8f, 1.15f); }   // as tall as their detailed body
 		Fused++;
 	}
 

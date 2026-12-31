@@ -70,6 +70,9 @@ public class WalkFilmTaker : MonoBehaviour
 					case "play": yield return Play(); break;
 					case "talk": yield return Talk(); break;
 					case "near": if (who == "joel") yield return Near(); break;
+					case "swap": if (who == "joel") yield return SwapFilm(); break;
+					case "cost": if (who == "joel") yield return Cost(); break;
+					case "pagne": if (who == "joel") yield return Pagnes(); break;
 					case "people": if (who == "joel") yield return People(); break;
 				}
 				on = false; Stats(part);
@@ -210,6 +213,128 @@ public class WalkFilmTaker : MonoBehaviour
 		for (int r = 0; r < 2; r++) Line((r == 0 ? "nearest first" : "in view first") + ": of " + N(all[r] / n[r]) + " people in view closer than 15 m, " + N(plain[r] / n[r]) + " without a detailed body; " + swaps[r] + " swaps in 15.6 s; frame time: middle " + N(ms[r][ms[r].Count / 2]) + " ms, slowest 1% from " + N(ms[r][ms[r].Count * 99 / 100]) + " ms");
 		Check("in view first is not worse", plain[1] / n[1] <= plain[0] / n[0] + 0.05f);
 	}
+	// can you see somebody change to a detailed body (or back) while you look at them? Walks with the game's own camera, on the sidewalk and past the
+	// vendors, with three values of Stay; each change in view becomes a strip of 4 pictures (two before, two after), with its distance and size on the screen
+	class Change { public Body b; public string what; public float d, tall; public Vector2 at; public int frame, n; }
+	readonly Dictionary<Body, int> had = new Dictionary<Body, int>(); readonly List<Change> changes = new List<Change>(); RenderTexture[] ring; RenderTexture upright; bool swapOn; int strip;
+	static readonly float[] stays = { 0f, 3f, 6f }; int rule; readonly int[,] kinds = new int[3, 4]; readonly List<float>[] jump = { new List<float>(), new List<float>(), new List<float>() }; readonly int[] biggest = new int[3];
+	IEnumerator SwapFilm()
+	{
+		three = false; on = false; watch = null; MetaHumanCast mc = MetaHumanCast.Instance; float stay0 = MetaHumanCast.Stay; float[] plain = new float[3], all = new float[3], n = new float[3];
+		Vector3 best = you.position; int most = 0; foreach (Body a in Body.All) { if (a == null || !a.name.Contains("Vendor")) continue; int c = 0; foreach (Body b in Body.All) if (b != null && b.name.Contains("Vendor") && Vector3.Distance(a.transform.position, b.transform.position) < 25f) c++; if (c > most) { most = c; best = a.transform.position; } }
+		Vector3 market = clearAt; float marketYaw = clearYaw; { Vector3 at; float y1; if (most > 0 && FindObjectOfType<GombeLife>().LongWalk(best, 30f, out at, out y1)) { market = at + Vector3.up * 0.15f; marketYaw = y1; } } Line("most vendors together: " + most + ", walking there from " + market.ToString("0"));
+		ring = new RenderTexture[4]; for (int i = 0; i < 4; i++) ring[i] = new RenderTexture(Screen.width, Screen.height, 0); upright = new RenderTexture(Screen.width, Screen.height, 0); Coroutine film = StartCoroutine(SwapPictures());
+		for (int k = 0; k < 12; k++)
+		{
+			rule = k % 3; MetaHumanCast.Stay = stays[rule]; bool m = k / 3 % 2 == 1; float yaw = m ? marketYaw : clearYaw; swapOn = false; bp.cameraOverride = false; bp.player.Teleport(m ? market : clearAt, yaw); bp.rig.enabled = true; bp.rig.SetTarget(you, false); bp.rig.SetYaw(yaw); bp.rig.SetPitch(11f);
+			yield return For(1.5f); had.Clear(); swapOn = true;
+			for (float t = 0; t < 11f; t += Time.deltaTime)
+			{
+				Keys(t > 7f && t < 8.6f ? 0.7f : 0f, 1f, t > 3.5f && t < 6f); Camera c = Camera.main; float half = MetaHumanCast.HalfWidth(c);
+				foreach (Body b in Body.All) { if (b == null || b.transform == you || !b.isActiveAndEnabled || Vector3.Distance(c.transform.position, b.transform.position) > 15f || !MetaHumanCast.InView(c.transform, half, b.transform.position, 0f)) continue; all[rule]++; if (b.mh == null) plain[rule]++; }
+				n[rule]++; yield return null;
+			}
+			Keys(0, 0); swapOn = false; for (int i = 0; i < 4; i++) yield return null;
+		}
+		StopCoroutine(film); MetaHumanCast.Stay = stay0; bp.cameraOverride = true;
+		for (int r = 0; r < 3; r++) { jump[r].Sort(); Line("stay " + N(stays[r], "0") + " m: in 44 s and in plain view " + kinds[r, 0] + " got a detailed body, " + kinds[r, 1] + " lost it, " + kinds[r, 2] + " far to full, " + kinds[r, 3] + " full to far; tallest " + biggest[r] + " px; picture change against the frame before: middle " + (jump[r].Count > 0 ? N(jump[r][jump[r].Count / 2]) + "x, most " + N(jump[r][jump[r].Count - 1]) + "x" : "-") + "; closer than 15 m without a detailed body " + N(plain[r] / n[r]) + " of " + N(all[r] / n[r])); }
+		Check("the walks saw people", all[0] > 0 && all[1] > 0 && all[2] > 0);
+	}
+	void SwapWatch()
+	{
+		if (!swapOn) return; Camera c = Camera.main; float half = MetaHumanCast.HalfWidth(c);
+		foreach (Body b in Body.All)
+		{
+			if (b == null || b.transform == you || !b.isActiveAndEnabled) continue; int now = b.mh == null ? 0 : MetaHumanCast.Instance.HasFarBody(b) ? 1 : 2, was; bool known = had.TryGetValue(b, out was); had[b] = now; if (!known || was == now) continue;
+			Vector3 mid0 = b.transform.position + Vector3.up * 0.9f;   // (people stand on their own zero point)
+		 float d = Vector3.Distance(c.transform.position, mid0); if (!MetaHumanCast.InView(c.transform, half, mid0, 0f)) continue;
+			bool hidden = false; foreach (RaycastHit h in Physics.RaycastAll(c.transform.position, mid0 + Vector3.up * 0.4f - c.transform.position, Mathf.Max(0f, d - 0.4f), Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) if (h.collider.GetComponentInParent<Body>() == null) { hidden = true; break; } if (hidden) continue;
+			float tall = c.WorldToScreenPoint(mid0 + Vector3.up * 0.9f).y - c.WorldToScreenPoint(mid0 - Vector3.up * 0.9f).y; int kind = was == 0 ? 0 : now == 0 ? 1 : now == 2 ? 2 : 3; kinds[rule, kind]++; biggest[rule] = Mathf.Max(biggest[rule], (int)tall);
+			changes.Add(new Change { b = b, what = new[] { "gets", "loses", "full", "far" }[kind], d = d, tall = tall, at = c.WorldToScreenPoint(mid0), frame = Time.frameCount, n = rule });
+		}
+	}
+	IEnumerator SwapPictures()
+	{
+		WaitForEndOfFrame end = new WaitForEndOfFrame(); Texture2D whole = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+		while (true)
+		{
+			yield return end; ScreenCapture.CaptureScreenshotIntoRenderTexture(ring[Time.frameCount % 4]);
+			for (int i = changes.Count - 1; i >= 0; i--)
+			{
+				Change g = changes[i]; if (Time.frameCount < g.frame + 1) continue; changes.RemoveAt(i); if (Time.frameCount > g.frame + 1) continue;
+				int side = Mathf.Clamp((int)(g.tall * 1.3f), 64, Screen.height), x = Mathf.Clamp((int)g.at.x - side / 2, 0, Screen.width - side), y = Mathf.Clamp((int)g.at.y - side / 2, 0, Screen.height - side); Texture2D tex = new Texture2D(side * 4, side, TextureFormat.RGB24, false);
+				for (int k = 0; k < 4; k++) { RenderTexture from = ring[(g.frame - 2 + k) % 4]; if (SystemInfo.graphicsUVStartsAtTop) Graphics.Blit(from, upright, new Vector2(1, -1), new Vector2(0, 1)); else Graphics.Blit(from, upright); RenderTexture.active = upright; whole.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); RenderTexture.active = null; tex.SetPixels(side * k, 0, side, side, whole.GetPixels(x, y, side, side)); }
+				tex.Apply(); Color32[] p = tex.GetPixels32(); float a = 0f, b = 0f; for (int v = 0; v < side; v++) for (int u = 0; u < side; u++) { Color32 q0 = p[v * side * 4 + u], q1 = p[v * side * 4 + side + u], q2 = p[v * side * 4 + side * 2 + u]; a += Mathf.Abs(q1.r - q0.r) + Mathf.Abs(q1.g - q0.g) + Mathf.Abs(q1.b - q0.b); b += Mathf.Abs(q2.r - q1.r) + Mathf.Abs(q2.g - q1.g) + Mathf.Abs(q2.b - q1.b); }
+				float j = b / Mathf.Max(a, side * side * 0.3f); jump[g.n].Add(j); File.WriteAllBytes(Path.Combine(dir, "stay" + (int)stays[g.n] + "_" + g.what + "_" + g.d.ToString("00") + "m_" + (int)g.tall + "px_" + N(j, "0.0") + "x_" + (strip++).ToString("000") + ".png"), tex.EncodeToPNG()); Destroy(tex);
+			}
+		}
+	}
+	// women in a pagne, close by: walking, hurrying in the rain, knocked down and getting up again (nobody in a pagne sits in this game)
+	IEnumerator Pagnes()
+	{
+		three = false; bp.cameraOverride = true; GombeLife life = FindObjectOfType<GombeLife>(); int seen = 0; frameAll = frameHad = 0; yield return For(1f);
+		for (int k = 0; k < 2; k++)
+		{
+			Body best = null;
+			for (float wait = 0f; wait < 20f && best == null; wait += 0.5f)
+			{
+				yield return For(0.5f); float bd = 1e9f;
+				foreach (MetaHumanWear.Set s in MetaHumanWear.All)
+				{
+					if (s.skirt == null || !s.skirt.gameObject.activeInHierarchy) continue;
+					foreach (Body b in Body.All) { if (b == null || b.mh == null || b == lastSeen || b.name.Contains("Vendor") || b.mh.MeasuredSpeed < 0.5f || !s.skirt.transform.IsChildOf(b.mh.transform)) continue; float d = (b.transform.position - you.position).sqrMagnitude; if (d < bd) { bd = d; best = b; } }
+				}
+			}
+			if (best == null) { Line("no walking woman in a pagne near you now"); continue; }
+			seen++; lastSeen = best; watch = best.transform; mid = watch.position; viewYaw = watch.eulerAngles.y; Clear(); on = true; yield return Beside(best, 1.5f);
+			bool rain = Weather.Instance != null && Weather.Instance.raining; if (Weather.Instance != null) Weather.Instance.raining = true; yield return Beside(best, 1.5f); Clear(); if (Weather.Instance != null) Weather.Instance.raining = rain;
+			if (best != null) life.KnockDownTransform(best.transform); Line("knocked down at picture " + frame); yield return Beside(best, 9.5f); on = false; Line("of " + (frameAll) + " frames, she had the detailed body in " + frameHad);
+		}
+		Check("women in a pagne were filmed in the detailed body", seen > 0 && frameHad > frameAll * 0.95f);
+	}
+	int frameAll, frameHad;
+	// the game's own camera goes along with her, so she stays the nearest person in view and keeps the detailed body
+	IEnumerator Beside(Body b, float s)
+	{
+		for (float t = 0; t < s && b != null; t += Time.deltaTime)
+		{
+			Vector3 look = b.transform.position; cam.transform.position = look + Quaternion.Euler(0, viewYaw + 90f, 0) * Vector3.forward * 4.6f + Vector3.up * 0.6f; cam.transform.LookAt(look); frameAll++; if (b.mh != null) frameHad++; yield return null;
+		}
+	}
+	// a wall or a pole between her and the camera: film from the other side
+	void Clear()
+	{
+		if (watch == null) return; Vector3 p = watch.position + Vector3.up * 0.4f; float Free(float yaw) { float d = 5f; foreach (RaycastHit h in Physics.RaycastAll(p, Quaternion.Euler(0, yaw + 90f, 0) * Vector3.forward, 5f)) if (!h.collider.isTrigger && h.collider.GetComponentInParent<Body>() == null) d = Mathf.Min(d, h.distance); return d; }
+		if (Free(viewYaw + 180f) > Free(viewYaw) + 0.1f) viewYaw += 180f;
+	}
+	// what the pagnes (with the work on their cloth), scarves, basins and the crowd's soft light cost, and what it costs to move the
+	// detailed people out of view too: in turns, in the same walk (so a busy computer slows all three)
+	IEnumerator Cost()
+	{
+		three = false; on = false; bp.cameraOverride = false; string[] name = { "without the new clothes and light", "with them", "with them, people out of view not moved" }; List<float>[] ms = { new List<float>(), new List<float>(), new List<float>() }; int sync = QualitySettings.vSyncCount, cap = Application.targetFrameRate; QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1; int worn = 0, turns = 0, drawn = 0; PagneCloth.Ticks = 0; PagneCloth.Runs = 0;
+		for (int k = 0; k < 36; k++)
+		{
+			int r = (k + k / 3) % 3; CrowdBaker.SoftPeople = r > 0; Culled(r == 2);
+			Keys(0, k % 12 == 11 ? -1 : 1); float last = -1f; bool seen = false;
+			for (float t = 0; t < 1.6f; t += Time.unscaledDeltaTime)
+			{
+				if (Clothes(r > 0)) seen = true; if (r > 0) drawn++;
+				yield return null; float now = Time.realtimeSinceStartup; if (last >= 0f && t > 0.3f) ms[r].Add((now - last) * 1000f); last = now;
+			}
+			turns++; if (seen) worn++;
+		}
+		Keys(0, 0); CrowdBaker.SoftPeople = true; Culled(false); Clothes(true);
+		QualitySettings.vSyncCount = sync; Application.targetFrameRate = cap; bp.cameraOverride = true; foreach (List<float> l in ms) l.Sort(); float Mid(int r) { return ms[r][ms[r].Count / 2]; }
+		for (int r = 0; r < 3; r++) Line(name[r] + ": frame time middle " + N(Mid(r)) + " ms, slowest 1% from " + N(ms[r][ms[r].Count * 99 / 100]) + " ms (" + ms[r].Count + " frames)"); Line("one pagne takes " + N(PagneCloth.Runs == 0 ? 0f : (float)(PagneCloth.Ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / PagneCloth.Runs), "0.000") + " ms a frame; " + N(PagneCloth.Runs / Mathf.Max(drawn, 1f), "0.0") + " worn on detailed people at a time"); Line("pagnes worn near you in " + worn + " of " + turns + " turns; a new body takes at most " + N(MetaHumanCast.BeginMs) + " ms");
+		Check("the new clothes and light cost less than 0.5 ms", Mid(1) - Mid(0) < 0.5f); Check("moving people out of view costs less than 0.5 ms", Mid(1) - Mid(2) < 0.5f);
+	}
+	static bool Clothes(bool show)   // true = somebody wears a pagne
+	{
+		bool any = false;
+		foreach (MetaHumanWear.Set s in MetaHumanWear.All) if (s.skirt != null) { any |= s.skirt.gameObject.activeInHierarchy; s.skirt.enabled = show; s.cloth.enabled = show; foreach (Renderer x in s.scarfR) x.enabled = show; foreach (Renderer x in s.load.GetComponentsInChildren<Renderer>(true)) x.enabled = show; }
+		return any;
+	}
+	static void Culled(bool yes) { foreach (MetaHumanMotion m in Resources.FindObjectsOfTypeAll<MetaHumanMotion>()) if (m.gameObject.scene.IsValid() && !m.you) { Animator a = m.GetComponent<Animator>(); if (a != null) a.cullingMode = yes ? AnimatorCullingMode.CullUpdateTransforms : AnimatorCullingMode.AlwaysAnimate; } }
 	IEnumerator People()
 	{
 		three = false; bp.cameraOverride = true; yield return For(1f);
@@ -227,7 +352,7 @@ public class WalkFilmTaker : MonoBehaviour
 	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
-		if (measured == 0) { if (part != "people" && part != "near") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
+		if (measured == 0) { if (part != "people" && part != "near" && part != "swap" && part != "cost" && part != "pagne") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
 		if (snaps > 0) Line("  snaps: " + string.Join("; ", snapWhen.ToArray()));
@@ -255,7 +380,7 @@ public class WalkFilmTaker : MonoBehaviour
 	}
 	void LateUpdate()
 	{
-		Measure();
+		Measure(); SwapWatch();
 	}
 	// the picture is taken when the frame is finished: earlier, the skin still has the pose of the frame before (the hair sank into the head)
 	IEnumerator Camera2() { WaitForEndOfFrame end = new WaitForEndOfFrame(); while (true) { yield return end; if (on && Time.frameCount % 2 == 0) Picture(); } }

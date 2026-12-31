@@ -11,6 +11,7 @@ Shader "Tosakana/VertexColorLit"
 		_BumpScale ("Normal Strength", Float) = 1
 		_Scale ("Texture Size (1/meters)", Float) = 0.25
 		_Smoothness ("Smoothness", Range(0, 1)) = 0.1
+		_People ("A person: the soft light of the detailed people (0 or 1)", Float) = 0
 		[Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
 	}
 	SubShader
@@ -26,6 +27,7 @@ Shader "Tosakana/VertexColorLit"
 			float _BumpScale;
 			float _Scale;
 			float _Smoothness;
+			float _People;
 		CBUFFER_END
 		ENDHLSL
 
@@ -52,6 +54,14 @@ Shader "Tosakana/VertexColorLit"
 
 			TEXTURE2D(_MainTex); SAMPLER(sampler_MainTex);
 			TEXTURE2D(_BumpMap); SAMPLER(sampler_BumpMap);
+
+			// set by MetaHumanCast.SoftLight, the same values PersonLit takes
+			float4 _PeopleSHAr, _PeopleSHAg, _PeopleSHAb, _PeopleSHBr, _PeopleSHBg, _PeopleSHBb, _PeopleSHC;
+			half3 PeopleLight(float3 n)
+			{
+				float4 a = float4(n, 1), b = n.xyzz * n.yzzx;
+				return max(0, float3(dot(_PeopleSHAr, a), dot(_PeopleSHAg, a), dot(_PeopleSHAb, a)) + float3(dot(_PeopleSHBr, b), dot(_PeopleSHBg, b), dot(_PeopleSHBb, b)) + _PeopleSHC.rgb * (n.x * n.x - n.y * n.y));
+			}
 
 			struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; half4 color : COLOR; };
 			struct Varyings
@@ -88,7 +98,7 @@ Shader "Tosakana/VertexColorLit"
 				inputData.viewDirectionWS = GetWorldSpaceNormalizeViewDir(i.positionWS);
 				inputData.shadowCoord = TransformWorldToShadowCoord(i.positionWS);
 				inputData.fogCoord = i.fogFactor;
-				inputData.bakedGI = SampleSH(normalWS);
+				inputData.bakedGI = _People * _PeopleSHC.w > 0.5 ? PeopleLight(normalWS) : SampleSH(normalWS);
 				inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(i.positionCS);
 				inputData.shadowMask = half4(1, 1, 1, 1);
 
