@@ -244,9 +244,9 @@ def recut(out):
     todo = game_lines()
     for f in sorted(glob.glob(out + "/_raw/*.wav")):
         with wave.open(f) as w: a = array.array("h"); a.frombytes(w.readframes(w.getnframes()))
-        ks = [tuple(k) for k in json.load(open(f[:-4] + ".json"))]; done, doubt = cut(a, [todo[k][2] for k in ks]); print(os.path.basename(f)[:-4], doubt or "cut cleanly")
+        ks = [tuple(k) for k in json.load(open(f[:-4] + ".json"))]; done, doubt = cut(a, [todo[k[:2]][2] for k in ks]); print(os.path.basename(f)[:-4], doubt or "cut cleanly")
         for k, piece in zip(ks, done or []):
-            if not doubt: os.makedirs(f"{out}/{k[0]}", exist_ok=True); save(f"{out}/{k[0]}/{k[1]}.wav", piece)
+            if not doubt and len(k) == 2: os.makedirs(f"{out}/{k[0]}", exist_ok=True); save(f"{out}/{k[0]}/{k[1]}.wav", piece)
 
 
 def cut(a, texts):
@@ -261,7 +261,8 @@ def cut(a, texts):
     if G < n - 1: return None, f"only {G} pauses for {n} lines"
     size = [len(plain(t)) + 3.0 for t in texts]; said = [0]
     for x in e: said.append(said[-1] + (x >= quiet))
-    per = said[-1] / sum(size); start = [loud[0]] + [y for _, y in gaps]; end = [x for x, _ in gaps] + [loud[-1]]; INF = 1e9
+    per = said[-1] / sum(size); slow = n >= 4 and per * 0.02 > 0.08      # (normal: 0.04-0.07 s a letter; more: words were added or said twice)
+    start = [loud[0]] + [y for _, y in gaps]; end = [x for x, _ in gaps] + [loud[-1]]; INF = 1e9
     price = lambda k, i, j: 6 * math.log(max(1, said[end[j] + 1] - said[start[i]]) / (size[k] * per)) ** 2
     reward = lambda j: 1.2 * math.log((gaps[j][1] - gaps[j][0]) / 25) if j < G else 0      # (0.5 s: nothing; longer: better)
     best = [[INF] * (G + 1) for _ in range(n)]; frm = [[0] * (G + 1) for _ in range(n)]
@@ -280,6 +281,7 @@ def cut(a, texts):
         piece = a[max(0, (x - 3) * 480):min(len(a), (y + 6) * 480)]; f = min(240, len(piece) // 4)
         for z in range(f): piece[z] = piece[z] * z // f; piece[-1 - z] = piece[-1 - z] * z // f
         out.append(even(shorter(piece, quiet)))
+    if slow: doubt.append(f"{per * 0.02:.2f} s a letter: extra words")
     return out, "; ".join(doubt)
 
 
@@ -300,15 +302,20 @@ def batch(out, limit=99, size=12, only=None):
         for v in by.values(): n = max(1, -(-len(v) // size)); groups += [v[i::n] for i in range(n)]
     print(f"{len(left)} files to make in {len(groups)} requests", flush=True)
     for ks in groups[:limit]:
+        if sum(len(plain(todo[k][2])) for k in ks) / len(ks) < 12:      # (only tiny shouts: the voice starts to invent words; two longer finished lines go in front, and their new copies are thrown away)
+            done = sorted((k for k in todo if k[0] == ks[0][0] and k not in ks and os.path.exists(f"{out}/{k[0]}/{k[1]}.wav")), key=lambda k: -len(todo[k][2]))[:2]
+            ks = done + ks; extra = set(done)
+        else: extra = set()
         who = todo[ks[0]][0]; vid = voice(who, cast[who]); texts = [todo[k][2] for k in ks]
-        turns = [{"type": "text", "text": t + " <long pause>" * 3, "annotations": [{"type": "speech_metadata", "style": todo[k][1] + "; one separate line, natural Kinshasa street speech"}]} for k, t in zip(ks, texts)]
+        turns = [{"type": "text", "text": t + " <long pause>" * 3, "annotations": [{"type": "speech_metadata", "style": todo[k][1] + "; one separate line, said once, only these words, natural Kinshasa street speech"}]} for k, t in zip(ks, texts)]
         r = call("/interactions", {"model": MODEL, "input": [{"type": "user_input", "content": turns}], "response_format": {"type": "audio"}, "generation_config": {"speech_config": [{"voice": vid}]}})
         b = find_audio(r)
         if not b: raise RuntimeError("no audio in the answer: " + json.dumps(r)[:400])
-        a = pcm(b); made += 1; name = f"{ks[0][0]}__{ks[0][1]}__{len(ks)}"; save(f"{out}/_raw/{name}.wav", a); json.dump(ks, open(f"{out}/_raw/{name}.json", "w"))
+        a = pcm(b); made += 1; name = f"{ks[-1][0]}__{ks[len(extra)][1]}__{len(ks)}"; save(f"{out}/_raw/{name}.wav", a); json.dump([list(k) + ["extra"] * (k in extra) for k in ks], open(f"{out}/_raw/{name}.json", "w"))
         done, doubt = cut(a, texts)
         place = f"{out}/_doubt/{name}" if doubt else None
         for k, piece in zip(ks, done or []):
+            if k in extra: continue
             d = place or f"{out}/{k[0]}"; os.makedirs(d, exist_ok=True); save(f"{d}/{k[1]}.wav", piece)
         with open(log, "a") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{MODEL}\tfree tier\t{vid}\t{name}\t{len(ks)} lines\t{doubt or 'ok'}\n")
         print(f"{name}: {len(a) / RATE:.0f} s, {doubt or 'cut cleanly'}", flush=True)
@@ -346,6 +353,18 @@ def check(out, per=12, ears="gemini-3.8-flash"):
     print(f"{len(have)} of {len(todo)} files made, {len(old)} listened to, {len(low)} to look at" + "".join(f"\n  {c[1]} {c[0]}: {c[2]}  ->  {c[3]}" for c in sorted(low, key=lambda c: c[1])[:40]))
 
 
+def pack(out, to):
+    """All finished voices laid out the way the game loads them: <to>/<voice id>/<line>.wav and cast.json. Refuses while files are
+    missing. approved and license_ok are always written as false: only a person turns them on, after the user's yes and the licence check."""
+    import shutil
+    todo = game_lines(); g = json.load(open(HERE + "/game_voices.json", encoding="utf-8")); gone = [k for k in todo if not os.path.exists(f"{out}/{k[0]}/{k[1]}.wav")]
+    if gone: print(f"{len(gone)} of {len(todo)} files are still missing: nothing packed"); return
+    for k in todo: os.makedirs(f"{to}/{k[0]}", exist_ok=True); shutil.copyfile(f"{out}/{k[0]}/{k[1]}.wav", f"{to}/{k[0]}/{k[1]}.wav")
+    cast = [{"id": v["id"], "gender": v["gender"], "age": v["age"], "role": (v.get("speaks") or [""])[0], "speaks": v.get("speaks", []), "character": v.get("character", ""), "approved": False, "license_ok": False} for v in g["voices"]]
+    json.dump({"note": "A voice is used in the game only when approved (the user's yes) AND license_ok (commercial rights confirmed, Docs/AI_VOICE_LICENSING.md).", "voices": cast}, open(f"{to}/cast.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    print(f"{len(todo)} files and {len(cast)} voices packed, all switched off")
+
+
 def cost():
     for name, lines in (("7 sample conversations", 33), ("3,500 lines (the V20 plan)", 3500), ("10,000 lines", 10000)):
         s = lines * 4.0
@@ -359,5 +378,6 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["batch"]: batch(os.path.expanduser(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 99)
     elif sys.argv[1:2] == ["story"]: story(os.path.expanduser(sys.argv[2]), os.path.expanduser(sys.argv[3]), *sys.argv[4:5])
     elif sys.argv[1:2] == ["recut"]: recut(os.path.expanduser(sys.argv[2]))
+    elif sys.argv[1:2] == ["pack"]: pack(os.path.expanduser(sys.argv[2]), os.path.expanduser(sys.argv[3]))
     elif sys.argv[1:2] == ["check"]: check(os.path.expanduser(sys.argv[2]))
     else: cost()
