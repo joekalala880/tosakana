@@ -224,10 +224,10 @@ def shorter(a, quiet, most=30, keep=22):
     out.extend(a[n * 480:]); return out
 
 
-def story(out, to):
-    """the three missions as three recordings to listen to, from the finished files"""
+def story(out, to, script="story_scenes.json"):
+    """the scenes of a script (the three missions, or street_scenes.json) as recordings to listen to, from the finished files"""
     ids = {v["designed"]: v["id"] for v in json.load(open(HERE + "/game_voices.json", encoding="utf-8"))["voices"]}; os.makedirs(to, exist_ok=True)
-    for c in json.load(open(HERE + "/story_scenes.json", encoding="utf-8"))["conversations"]:
+    for c in json.load(open(HERE + "/" + script, encoding="utf-8"))["conversations"]:
         t = array.array("h"); missing = 0
         for who, style, text, en in c["lines"]:
             p = f"{out}/{ids[who]}/{line_key(text)}.wav"
@@ -357,7 +357,7 @@ if __name__ == "__main__":
     elif sys.argv[1:2] == ["scenes"]: scenes(os.path.expanduser(sys.argv[2]), *sys.argv[3:4])
     elif sys.argv[1:2] == ["game"]: game(os.path.expanduser(sys.argv[2]), "--make" in sys.argv)
     elif sys.argv[1:2] == ["batch"]: batch(os.path.expanduser(sys.argv[2]), int(sys.argv[3]) if len(sys.argv) > 3 else 99)
-    elif sys.argv[1:2] == ["story"]: story(os.path.expanduser(sys.argv[2]), os.path.expanduser(sys.argv[3]))
+    elif sys.argv[1:2] == ["story"]: story(os.path.expanduser(sys.argv[2]), os.path.expanduser(sys.argv[3]), *sys.argv[4:5])
     elif sys.argv[1:2] == ["recut"]: recut(os.path.expanduser(sys.argv[2]))
     elif sys.argv[1:2] == ["check"]: check(os.path.expanduser(sys.argv[2]))
     else: cost()

@@ -1,0 +1,43 @@
+{
+ "note": "Short street talks built only from lines the game already says (dialogue_table.tsv), to hear the voices together before anything goes into the game. No new recordings are needed.",
+ "conversations": [
+  {"id": "street_1_greeting", "lines": [
+   ["Joel", "", "Mbote!", "Hello!"],
+   ["Chargeur", "", "Mbote na yo, ndeko!", "Hello to you, friend!"],
+   ["Joel", "", "Sango nini?", "What's new?"],
+   ["Chargeur", "", "Sango te, nazali malamu.", "Nothing new, I'm fine."],
+   ["Joel", "", "Okei wapi?", "Where are you going?"],
+   ["Chargeur", "", "Nakei na mosala.", "I'm going to work."],
+   ["Joel", "", "Matondo, kende malamu!", "Thanks, go well!"],
+   ["Chargeur", "", "Tikala malamu!", "Stay well!"]]},
+  {"id": "street_2_market", "lines": [
+   ["Mama Nzola", "", "Mbuma ya sika, somba!", "Fresh fruit, buy!"],
+   ["Customer", "", "Mbote mingi!", "Many greetings!"],
+   ["Mama Nzola", "", "Mbote! Ozali malamu?", "Hello! Are you well?"],
+   ["Customer", "", "Makambo ezali malamu!", "Things are good!"],
+   ["Mama Nzola", "", "Somba mbuma na ngai!", "Buy my fruit!"],
+   ["Customer", "", "Boni?", "How much?"],
+   ["Customer", "", "Matondo mingi! Nzambe apambola yo!", "Thank you very much! God bless you!"],
+   ["Mama Nzola", "", "Kende malamu, ndeko!", "Go well, friend!"]]},
+  {"id": "street_3_heat", "lines": [
+   ["Customer", "", "Sango nini, ndeko?", "What's new, friend?"],
+   ["Mama Nzola", "", "Mokolo ya lelo ezali molunge!", "Today is hot!"],
+   ["Joel", "", "Okei wapi?", "Where are you going?"],
+   ["Customer", "", "Nakei na zando.", "I'm going to the market."],
+   ["Mama Nzola", "", "Nakei na ndako.", "I'm going home."],
+   ["Customer", "", "Tikala malamu!", "Stay well!"]]},
+  {"id": "street_4_thief", "lines": [
+   ["Customer", "", "Moyibi! Moyibi!", "Thief! Thief!"],
+   ["Mama Nzola", "", "Mama! Bosalisa!", "Mama! Help!"],
+   ["Chargeur", "", "Yaka! Tobunda!", "Come! Let's fight!"],
+   ["Moyibi", "", "Ozali kobeta ngai?", "You're hitting me?"],
+   ["Moyibi", "", "Bosalisa ngai!", "Help me!"],
+   ["Customer", "", "Matondo! Nzambe azala na yo!", "Thank you! God be with you!"]]},
+  {"id": "street_5_road", "lines": [
+   ["Chargeur", "", "Longwa na nzela!", "Get off the road!"],
+   ["Customer", "", "Aïe! Keba!", "Ow! Watch out!"],
+   ["Chargeur", "", "Keba na motuka!", "Watch the car!"],
+   ["Customer", "", "Ozali liboma?", "Are you crazy?"],
+   ["Chargeur", "", "Pesa nzela!", "Give way!"]]}
+ ]
+}
