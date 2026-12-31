@@ -48,7 +48,8 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		public float stuck, backing;   // V20p: no gridlock
 		public float lat, latWant, latHold; public bool giving;
 		// V20: taxis and minibuses pick people up: role 1 taxi, 2 minibus or bus; stopFor = the person they stop for
-		public int role; public float nextStop, dwell, stopTimer; public Mover stopFor, ride;   // V20: pulled to the side of the lane (to let someone pass, or a wewa through a gap)
+		public int role; public float nextStop, dwell, stopTimer; public Mover stopFor, ride;
+		public float side, sideWant, room = 1f;   // V20p: on foot, the step to the side (m, + = right) and the pace kept behind someone   // V20: pulled to the side of the lane (to let someone pass, or a wewa through a gap)
 	}
 	public int Dodged { get; private set; }
 	// for the checks: traffic vehicles closer than their own size (their bodies inside each other), worst case now
@@ -1167,9 +1168,72 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 			m.dir = Random.value < 0.5f ? 1 : -1;
 			if (spot && f != null && fromYou > 90f && Random.value < 0.6f) m.dir = Vector3.Dot(dir, f.position - p) >= 0f ? 1 : -1;   // (from far away, most come your way)
 			m.speed = Random.Range(1.1f, 1.6f);
+			m.side = m.sideWant = 0.3f; m.room = 1f; m.off = Vector3.zero;
 			m.t.SetPositionAndRotation(p, Quaternion.LookRotation(dir * m.dir));
 			return;
 		}
+	}
+
+	// the street or sidewalk under a point (cars and people don't count); the fallback when nothing is found
+	static readonly RaycastHit[] groundHits = new RaycastHit[8];
+	static float GroundY(Vector3 p, float fallback)
+	{
+		int n = Physics.RaycastNonAlloc(p + Vector3.up * 1.2f, Vector3.down, groundHits, 3.5f, ~0, QueryTriggerInteraction.Ignore);
+		float best = float.NegativeInfinity;
+		for (int i = 0; i < n; i++)
+			if (groundHits[i].collider.attachedRigidbody == null && groundHits[i].point.y < p.y + 0.6f && groundHits[i].point.y > best) best = groundHits[i].point.y;
+		return float.IsNegativeInfinity(best) ? fallback : best;
+	}
+
+	Vector3[] walkerAt = new Vector3[0];   // where everyone stood at the start of this frame (for making room)
+	public static bool NoRoom = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noMakeRoom") >= 0;   // (the old way, people walk through each other)
+	public int SideSteps { get; private set; }
+	// for the checks: walkers (and you) closer than 0.45 m to each other right now, i.e. bodies inside each other
+	public int WalkersInside()
+	{
+		int n = 0;
+		System.Collections.Generic.List<Vector3> at = new System.Collections.Generic.List<Vector3>();
+		foreach (Mover m in people) if (!m.down && m.mood == 0 && m.gawk <= 0f && m.dodge <= 0f && m.speed > 0.2f && m.t != null) at.Add(m.t.position);
+		if (play != null && !play.InCar && play.player != null) at.Add(play.player.transform.position);
+		for (int i = 0; i < at.Count; i++)
+			for (int j = i + 1; j < at.Count; j++)
+			{ Vector3 d = at[i] - at[j]; d.y = 0f; if (d.sqrMagnitude < 0.45f * 0.45f && Mathf.Abs(at[i].y - at[j].y) < 1.5f) n++; }
+		return n;
+	}   // for the checks: how often someone stepped aside for another walker or for you
+
+	// V20p: people on foot make room, like on a real sidewalk: they keep a little to the right, step aside for someone coming
+	// the other way (or for you), and slow down behind someone they can't pass. Before, they walked through each other.
+	void MakeRoom(Mover m, Vector3 centre, Vector3 fwd, float dt)
+	{
+		Vector3 right = new Vector3(fwd.z, 0f, -fwd.x);
+		Vector3 me = centre + right * m.side;
+		float want = 0.3f, room = 1f;
+		bool stepped = false;
+		for (int i = 0; i < people.Count; i++)
+		{
+			Mover o = people[i];
+			if (o == m || o.down || o.car) continue;
+			Vector3 d = walkerAt[i] - me; d.y = 0f;
+			if (d.sqrMagnitude > 9f) continue;
+			float ahead = Vector3.Dot(d, fwd), side = Vector3.Dot(d, right);
+			if (ahead < 0.05f || ahead > 2.6f || Mathf.Abs(side) > 0.85f) continue;
+			if (Vector3.Dot(o.t.forward, fwd) < 0.3f) { want = side > 0.05f ? -0.7f : 0.7f; stepped = true; }   // coming the other way (or standing across): pass on the free side
+			else if (ahead < 1.4f) { room = Mathf.Min(room, Mathf.Clamp01((ahead - 0.55f) / 0.85f)); if (m.speed > o.speed + 0.1f) { want = side > 0.05f ? -0.7f : 0.7f; stepped = true; } }   // same way, slower: overtake, or keep the pace
+		}
+		if (play != null && !play.InCar && play.player != null)
+		{
+			Vector3 d = play.player.transform.position - me; d.y = 0f;
+			float ahead = Vector3.Dot(d, fwd), side = Vector3.Dot(d, right);
+			if (ahead > 0.05f && ahead < 3f && Mathf.Abs(side) < 0.95f)
+			{
+				want = side > 0.05f ? -0.8f : 0.8f; stepped = true;
+				if (ahead < 0.9f && Mathf.Abs(side - m.side) < 0.6f) room = 0f;   // right in front: wait for the step aside
+			}
+		}
+		if (stepped && Mathf.Abs(m.sideWant - 0.3f) < 0.01f) SideSteps++;   // (counted once, when the step aside starts)
+		m.sideWant = want;
+		m.side = Mathf.MoveTowards(m.side, want, dt * 1.1f);
+		m.room = Mathf.MoveTowards(m.room, room, dt * 3f);
 	}
 
 	void WalkPerson(Mover m, float dt)
@@ -1209,6 +1273,7 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 			m.dodge = Mathf.Max(0f, m.dodge - dt);
 			m.off += m.dodgeDir * 5.5f * dt;
 			m.t.position += m.dodgeDir * 5.5f * dt;
+			{ Vector3 at = m.t.position; float cy = at.y - m.off.y, g = GroundY(at, at.y); m.off.y = g - cy; at.y = g; m.t.position = at; }   // (feet on the street when the jump goes off the curb)
 			m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(m.dodgeDir), Mathf.Clamp01(dt * 12f));
 			m.cycle += dt * 5.5f * 3.2f;
 			if (m.body != null) m.body.Walk(m.cycle, 1.3f);
@@ -1232,7 +1297,8 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		Sample(walkPoints, walkStart[m.path], len, m.dist, out dir);
 		float facing = dir.sqrMagnitude > 0.01f ? Mathf.Clamp01(Vector3.Dot(m.t.forward, dir * m.dir) * 1.25f) : 1f;
 		hurry *= facing;
-		m.dist += m.speed * hurry * m.dir * dt;
+		float pace = NoRoom ? 1f : m.room;
+		m.dist += m.speed * hurry * pace * m.dir * dt;
 		if (m.dist <= 0f) m.dir = 1; else if (m.dist >= len[len.Length - 1]) m.dir = -1;   // the end of the sidewalk: turn around
 		if (!StreetDensity.Off && (m.look -= dt) <= 0f)   // V20: a house stands on the sidewalk a little further on: turn around (they walked through its corner)
 		{
@@ -1247,10 +1313,11 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 			if (Random.value < 0.5f) Voice.Say(m.t.gameObject, Lingala.Pick(Lingala.Greetings), false);
 		}
 		m.off = Vector3.MoveTowards(m.off, Vector3.zero, dt * 0.8f);   // (back to the sidewalk slowly after a jump aside)
+		if (!NoRoom && dir.sqrMagnitude > 0.01f) { Vector3 fw = dir * m.dir; fw.y = 0f; fw.Normalize(); MakeRoom(m, p, fw, dt); p += new Vector3(fw.z, 0f, -fw.x) * m.side; }
 		m.t.position = p + m.off;
 		m.t.rotation = Quaternion.Slerp(m.t.rotation, Quaternion.LookRotation(dir * m.dir), Mathf.Clamp01(dt * 5f));
-		m.cycle += dt * m.speed * hurry * 3.2f;
-		if (m.body != null) m.body.Walk(m.cycle, hurry);
+		m.cycle += dt * m.speed * hurry * pace * 3.2f;
+		if (m.body != null) m.body.Walk(m.cycle, hurry * pace);
 	}
 
 	void KnockDown(Mover m, bool byCar = true)
@@ -1268,7 +1335,8 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		if (witness != null) Voice.Say(witness.t.gameObject, Lingala.Pick(Lingala.Help), false);
 		// lying on the back in the street
 		m.t.rotation = Quaternion.LookRotation(Vector3.up, -m.t.forward);
-		m.t.position += Vector3.up * 0.25f;
+		// (on the ground under them: someone who had jumped off the curb into the street used to lie at sidewalk height, floating)
+		Vector3 at = m.t.position; at.y = GroundY(at, at.y) + 0.25f; m.t.position = at;
 		KnockedDown++;
 		GameSound gs = FindObjectOfType<GameSound>();
 		if (gs != null) gs.PunchAt(m.t.position);
@@ -1663,6 +1731,8 @@ public partial class GombeLife : MonoBehaviour, IOriginShift   // (how many, by 
 		System.Diagnostics.Stopwatch tw = PerfClock.Start();
 		foreach (Mover m in cars) DriveCar(m, dt, f);
 		PerfClock.Add("traffic", tw); tw = PerfClock.Start();
+		if (walkerAt.Length < people.Count) walkerAt = new Vector3[people.Count * 2];
+		for (int i = 0; i < people.Count; i++) walkerAt[i] = people[i].t.position;
 		foreach (Mover m in people) WalkPerson(m, dt);
 		PerfClock.Add("people", tw);
 		if (f != null) foreach (Mover m in police) DrivePolice(m, dt, f);

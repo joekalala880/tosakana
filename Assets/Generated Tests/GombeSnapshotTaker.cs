@@ -68,6 +68,19 @@ public class GombeSnapshotTaker : MonoBehaviour
 		yield return new WaitForSeconds(3f);
 		Save(cam, rt, folder, "66_gombe_busy_street");
 		if (life != null) Debug.Log("TOSAKANA-GOMBE-LIFE cars " + life.CarCount + ", people " + life.PeopleCount + ", vendors " + life.Vendors + ", recycled " + life.Recycled);
+		if (life != null)
+		{
+			// V20p: people make room on the sidewalk: bodies inside each other, the old way and the new way, 8 s each
+			int[] inside = new int[2]; int steps0 = life.SideSteps;
+			for (int k = 0; k < 2; k++)
+			{
+				GombeLife.NoRoom = k == 0;
+				yield return new WaitForSeconds(2f);
+				for (int s = 0; s < 32; s++) { inside[k] += life.WalkersInside(); yield return new WaitForSeconds(0.25f); }
+			}
+			GombeLife.NoRoom = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-noMakeRoom") >= 0;
+			Debug.Log("TOSAKANA-GOMBE-ROOM pairs of walkers inside each other over 32 looks: old way " + inside[0] + ", making room " + inside[1] + "; side steps " + (life.SideSteps - steps0));
+		}
 		{
 			// V20 step 6: the vendors' stalls are solid (a ray down onto one stops at its collider, not the ground)
 			CapsuleCollider[] stalls = System.Array.FindAll(FindObjectsOfType<CapsuleCollider>(), c => c.name == StallColliders.Holder);
