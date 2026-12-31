@@ -125,6 +125,19 @@ public static class CrowdBaker
 		}
 	}
 
+	// The simple body's pagne: only two bones can move a point here, and the cloth folded between the legs (black, ragged). So it hangs
+	// from the hips, a little wider, and each side follows its own thigh only a little. What a leg shows in front has the same color.
+	static void Hang(int from, Vector3 hips, float ground)
+	{
+		float height = Mathf.Max(hips.y - ground, 0.1f);
+		for (int i = from; i < v.Count; i++)
+		{
+			Vector3 p = v[i]; float part = Mathf.Clamp01((hips.y - p.y) / height), side = Mathf.Clamp((p.x - hips.x) / 0.17f, -1f, 1f);
+			p.x = hips.x + (p.x - hips.x) * (1.10f + 0.10f * part); p.z = hips.z + (p.z - hips.z) * (1.14f + 0.55f * part); v[i] = p;
+			float leg = 0.45f * Mathf.SmoothStep(0f, 1f, part / 0.35f) * Mathf.Abs(side); w[i] = new BoneWeight { boneIndex0 = 0, weight0 = 1f - leg, boneIndex1 = side > 0f ? 8 : 7, weight1 = leg };
+		}
+	}
+
 	public static void BakePerson(GameObject root)
 	{
 		if (!PerfFlags.On("crowdbake") || SharedMaterial == null) return;
@@ -172,6 +185,7 @@ public static class CrowdBaker
 				MetaHumanWear.Skirt(new Vector3((hipL.x + hipR.x) * 0.5f, 0f, (hipL.z + hipR.z) * 0.5f), up, J(9).y - ground, 0.09f, 0f, v, n, null, w, t, new[] { 0, 7, 8, 9, 10 });
 				Color wrap = ColorOf(r, 0); Color32 wc = (QualitySettings.activeColorSpace == ColorSpace.Linear ? wrap.linear : wrap) * MetaHumanWear.PrintMean;
 				for (int i = from; i < v.Count; i++) { v[i] += Vector3.up * ground; c.Add(wc); }
+				Hang(from, (hipL + hipR) * 0.5f, ground);
 				continue;
 			}
 			// the closest joint above this part moves it

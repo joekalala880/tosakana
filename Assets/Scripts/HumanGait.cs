@@ -24,6 +24,7 @@ public class HumanGait
 
 	class Leg
 	{
+		public float full, mixed;   // (for the film test: how far the leg is stretched, how much of it is this gait)
 		public Transform thigh, calf, foot, toe;
 		public Quaternion thigh0, calf0, foot0, toe0;       // resting, seen from the root
 		public Vector3 hip0, knee0, ankle0;
@@ -35,6 +36,7 @@ public class HumanGait
 		public float knee; public Vector3 ankle; public Quaternion rot; public float spin, spinAt;   // how far the foot in the air still has to turn (it goes on the same way round, never the other way in one moment)
 		public float p, toeBend, off;   // off: the moment in the cycle when it left the ground (its swing is measured from there, whatever the speed does)
 	}
+	bool rush;   // both feet left the ground early: the next one comes down a little sooner
 	bool hasten; float shown, swRun, swStrike, swAmount;   // the speed that arms, hips and back show, and the shape of a step in the air: after running into a wall they need a moment to calm down
 	class Arm { public Transform clav, up, low, hand; public Quaternion clav0, up0, low0, hand0; public Vector3 upDir, lowDir; public float side; }
 
@@ -138,7 +140,12 @@ public class HumanGait
 	bool GroundAt(Vector3 p, out float y, out Vector3 n)
 	{
 		if (dry) { y = dryAt.y; n = Vector3.up; return true; }
-		if (MetaHumanCast.GroundOf(new Vector3(p.x, root.position.y, p.z), out y, out n) && Mathf.Abs(y - root.position.y) < 0.55f) return true;
+		if (MetaHumanCast.GroundOf(new Vector3(p.x, root.position.y, p.z), out y, out n) && y - root.position.y < 0.55f)
+		{
+			// far below the body (standing on something the feet do not see, like a car): the feet come up to the body little by little
+			// (they jumped half a metre at once when the street was 0.55 m below)
+			float below = root.position.y - y; if (below < 0.75f) { y = root.position.y - below * (1f - Smooth(0.45f, 0.75f, below)); return true; }
+		}
 		y = root.position.y; n = Vector3.up; return false;
 	}
 
@@ -214,7 +221,7 @@ public class HumanGait
 			phase -= Mathf.Floor(phase);
 		}
 		moving = go;
-		if (moving) { if (hasten) phase += dt * sps * 0.9f; hasten = false; phase += dt * sps * 0.5f; phase -= Mathf.Floor(phase); still = 0f; body += dt * sps * 0.5f; } else still += dt;
+		if (moving) { if (legs[0].planted || legs[1].planted) rush = false; if (hasten) phase += dt * sps * 0.9f; else if (rush) phase += dt * sps * 0.35f; hasten = false; phase += dt * sps * 0.5f; phase -= Mathf.Floor(phase); still = 0f; body += dt * sps * 0.5f; } else still += dt;
 		// the body's own rhythm follows the feet softly (a step can be cut short; the hips and arms must not jump with it)
 		{ float e = phase - body; e -= Mathf.Round(e); body += moveW < 0.05f ? e : e * (1f - Mathf.Exp(-9f * dt)); body -= Mathf.Floor(body); }
 		moveW = Mathf.MoveTowards(moveW, moving ? 1f : 0f, dt * 5f);   // (the swinging of hips, shoulders and arms fades, it is never cut off)
@@ -243,6 +250,7 @@ public class HumanGait
 				if (down && !l.planted) { float was1 = l.pitch; Plant(l, l.goal, l.goalYaw); l.pitch = was1; }
 				// the body ran away from the foot (a sharp turn, a push): lift it now
 				if (down && l.planted) { Vector3 d = l.at - pos; d.y = 0f; if (d.magnitude > L * 0.66f + 0.09f && l.p > duty * 0.4f && !legs[1 - i].planted && duty > 0.5f) hasten = true;   // (the other foot is still in the air: it comes down first, quicker; running, both feet are in the air anyway)
+					else if (d.magnitude > L * 0.66f + 0.09f && l.p > duty * 0.4f && !legs[1 - i].planted) { down = false; rush = true; }   // running: only this foot lifts early (skipping ahead in the step made the other leg, in the air, jump by 80 degrees)
 					else if (d.magnitude > L * 0.66f + 0.09f && l.p > duty * 0.4f) { down = false; phase += duty - l.p + 0.001f; phase -= Mathf.Floor(phase); l.p = duty + 0.001f; } }
 				if (!down && l.planted) { Lift(l); l.off = Mathf.Min(l.p, 0.9f); }
 				if (!down)
@@ -383,7 +391,9 @@ public class HumanGait
 	}
 
 	// for the film test: what a leg is doing
-	public string State(int i) { Leg l = legs[i]; return (l.planted ? "down" : "air") + " u" + l.u.ToString("0.00") + " p" + l.p.ToString("0.00") + " off" + l.off.ToString("0.00") + " pitch" + l.pitch.ToString("0") + " knee" + l.knee.ToString("0"); }
+	public string State(int i) { Leg l = legs[i]; return (l.planted ? "down" : "air") + " u" + l.u.ToString("0.00") + " p" + l.p.ToString("0.00") + " off" + l.off.ToString("0.00") + " pitch" + l.pitch.ToString("0") + " knee" + l.knee.ToString("0") + " full" + l.full.ToString("0.000") + " w" + l.mixed.ToString("0.00") + " hip" + (l.thigh.position.y - root.position.y).ToString("0.000") + " yaw" + root.eulerAngles.y.ToString("0") + " ankle" + (l.ankle.y - root.position.y).ToString("0.00") + " on" + ((l.planted ? l.at.y : l.goal.y) - root.position.y).ToString("0.00") + Under(l.planted ? l.at : l.goal); }
+	// (for the test too: what the foot stands on or will land on)
+	string Under(Vector3 p) { RaycastHit h; return Physics.Raycast(new Vector3(p.x, root.position.y + 1f, p.z), Vector3.down, out h, 2.6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? " " + h.collider.name.Replace(' ', '_') + "@" + (h.point.y - root.position.y).ToString("0.00") : " nothing"; }
 	void Lift(Leg l) { l.planted = false; l.lift = l.at.y; l.from = l.ankle; l.fromPitch = l.pitch; l.spin = 0f; l.spinAt = l.yaw; l.u = 0f; l.goal = l.at; l.goalYaw = l.yaw; l.goalNormal = l.normal; }
 
 	void Aim(Leg l, Vector3 g, float yaw)
@@ -448,7 +458,7 @@ public class HumanGait
 		{
 			Vector3 a = l.thigh.position; float la = (l.knee0 - l.hip0).magnitude * size, lb = (l.ankle0 - l.knee0).magnitude * size;
 			if (pass == 1) { la = (l.calf.position - l.thigh.position).magnitude; lb = (l.foot.position - l.calf.position).magnitude; }
-			Vector3 d = target - a; float len = Mathf.Clamp(d.magnitude, Mathf.Abs(la - lb) + 0.02f, (la + lb) * 0.9985f); d.Normalize();
+			Vector3 d = target - a; l.full = d.magnitude / (la + lb); l.mixed = w; float len = Mathf.Clamp(d.magnitude, Mathf.Abs(la - lb) + 0.02f, (la + lb) * 0.9985f); d.Normalize();
 			// the knee points where the foot points, a little outwards
 			float out1 = l.side * (woman ? 1f : 4f);
 			Vector3 axis = Quaternion.Euler(0, R.eulerAngles.y + l.knee + out1, 0) * Vector3.right;

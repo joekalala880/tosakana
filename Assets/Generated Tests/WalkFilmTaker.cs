@@ -58,7 +58,7 @@ public class WalkFilmTaker : MonoBehaviour
 				if (bp.InCar) bp.ToggleCar();
 				pc.testMove = Vector2.zero; pc.testRun = pc.testSprint = false; bp.cameraOverride = true;
 				bp.player.Teleport(spawn, spawnYaw); for (int i = 0; i < 30; i++) yield return null;
-				dir = Path.Combine(frames, who + "_" + part + "_" + old); Directory.CreateDirectory(dir); frame = 0; mid = you.position; viewYaw = spawnYaw; watch = you; three = true;
+				round++; dir = Path.Combine(frames, who + "_" + part + "_" + old + (part == "turns" ? "_" + round : "")); Directory.CreateDirectory(dir); frame = 0; mid = you.position; viewYaw = spawnYaw; watch = you; three = true;
 				ResetStats(); Line("---- " + who + " " + part + " (" + old + " movement)");
 				switch (part)
 				{
@@ -75,7 +75,8 @@ public class WalkFilmTaker : MonoBehaviour
 					case "pagne": if (who == "joel") yield return Pagnes(); break;
 					case "people": if (who == "joel") yield return People(); break;
 				}
-				on = false; Stats(part);
+				on = false; int badWas = bad; Stats(part);
+				if (part == "turns" && snaps == 0 && bad == badWas && lifted.Count == 0) Directory.Delete(dir, true);   // (only the rounds with trouble keep their pictures)
 			}
 		}
 		Line(bad == 0 ? "ALL CHECKS PASS" : bad + " CHECKS FAILED"); File.WriteAllText(Path.Combine(folder, "walk_report_" + old + ".txt"), report);
@@ -286,6 +287,11 @@ public class WalkFilmTaker : MonoBehaviour
 				}
 			}
 			if (best == null) { Line("no walking woman in a pagne near you now"); continue; }
+			if (k == 1)   // the same woman first in her simple body (the one seen from far away)
+			{
+				MetaHumanCast mc = MetaHumanCast.Instance; float range = mc.range; mc.range = 0f; watch = best.transform; mid = watch.position; viewYaw = watch.eulerAngles.y; Clear(); for (float t = 0; t < 1f && best.mh != null; t += Time.deltaTime) yield return null;
+				Line("simple body from picture " + frame + (best.mh == null ? "" : " (NOT simple)")); on = true; int a0 = frameAll, h0 = frameHad; for (int part = 0; part < 6; part++) { Clear(); yield return Beside(best, 0.5f); } on = false; frameAll = a0; frameHad = h0; mc.range = range; for (float t = 0; t < 3f && best != null && best.mh == null; t += Time.deltaTime) yield return Beside(best, 0.05f); frameAll = a0; frameHad = h0; if (best == null) continue;
+			}
 			seen++; lastSeen = best; watch = best.transform; mid = watch.position; viewYaw = watch.eulerAngles.y; Clear(); on = true; yield return Beside(best, 1.5f);
 			bool rain = Weather.Instance != null && Weather.Instance.raining; if (Weather.Instance != null) Weather.Instance.raining = true; yield return Beside(best, 1.5f); Clear(); if (Weather.Instance != null) Weather.Instance.raining = rain;
 			if (best != null) life.KnockDownTransform(best.transform); Line("knocked down at picture " + frame); yield return Beside(best, 9.5f); on = false; Line("of " + (frameAll) + " frames, she had the detailed body in " + frameHad);
@@ -349,26 +355,39 @@ public class WalkFilmTaker : MonoBehaviour
 
 	// ---- every frame, after everything has moved: measure, then film ----
 	float flatSpeed; Vector3 lastYou; readonly List<Transform> bones = new List<Transform>(); readonly List<Quaternion> lq = new List<Quaternion>(); readonly List<Vector3> lw = new List<Vector3>(); MetaHumanMotion mo; int snaps, measured, slideN, plantN; float plant; int plantFast; readonly List<string> plantWhen = new List<string>(); readonly List<string> snapWhen = new List<string>(); Vector3 clearAt; float clearYaw; readonly bool[] wasPl = new bool[2]; readonly Vector3[] lastAnk = new Vector3[2]; float worst, slide, slideMax, sink, high; string worstAt = ""; readonly Vector3[] lastFoot = new Vector3[2]; readonly bool[] wasOn = new bool[2];
-	void ResetStats() { snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
+	int round; readonly List<string> lifted = new List<string>(); static readonly Collider[] near = new Collider[32];
+	// the player far above the street, or pushing without getting on: what is there?
+	void Lifted()
+	{
+		float g; Vector3 p = you.position; if (!MetaHumanCast.GroundOf(p, out g)) return; bool up = p.y - g > 0.25f, stuck = pc.testMove.magnitude > 0.2f && flatSpeed < 0.1f;
+		if ((!up && !stuck) || frame % 5 != 0 || lifted.Count >= 24) return;
+		string what = ""; int n = Physics.OverlapCapsuleNonAlloc(p + Vector3.up * 0.3f, p + Vector3.up * 1.5f, 0.5f, near, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+		for (int i = 0; i < n; i++) { Collider c = near[i]; if (c.transform.IsChildOf(you)) continue; Bounds b = c.bounds; what += " [" + c.transform.root.name + "/" + c.name + " " + c.GetType().Name + (c.attachedRigidbody != null ? " body" : "") + " " + N(b.min.y - p.y) + ".." + N(b.max.y - p.y) + "]"; }
+		lifted.Add("f" + frame + (up ? " up " + N(p.y - g) : "") + (stuck ? " stuck" : "") + (pc.Grounded ? " stands" : " in the air") + " going " + N(flatSpeed, "0.0") + what);
+	}
+	void ResetStats() { lifted.Clear(); snaps = measured = slideN = plantN = 0; plant = 0f; plantFast = 0; plantWhen.Clear(); snapWhen.Clear(); worst = slide = slideMax = sink = high = 0f; worstAt = ""; }
 	void Stats(string part)
 	{
 		if (measured == 0) { if (part != "people" && part != "near" && part != "swap" && part != "cost" && part != "pagne") Check("something was measured in this part", false); return; } bool strict = !MetaHumanMotion.OldMotion;
 		string s = "joints that snap: " + snaps + " in " + measured + " frames" + (worstAt != "" ? " (worst " + worstAt + ")" : "") + "; standing foot slides " + N(slideN > 0 ? slide / slideN : 0f, "0.000") + " m/s on average (all moments near the ground), planted foot " + (plantN > 0 ? N(plant / plantN, "0.000") + " m/s" : "-");
 		if (strict) Check(s, snaps <= 6 && (plantN == 0 || plant / plantN < 0.1f)); else Line(s);
+		if (lifted.Count > 0) Line("  off the street: " + string.Join("; ", lifted.ToArray()));
 		if (snaps > 0) Line("  snaps: " + string.Join("; ", snapWhen.ToArray()));
 		if (plantFast > 0) Line("  planted foot faster than 0.35 m/s: " + plantFast + " of " + plantN + ": " + string.Join("; ", plantWhen.ToArray()));
 	}
+	string stateWas = ""; Vector3 Along(int i) { return bones[i].childCount > 0 ? bones[i].InverseTransformDirection(bones[i].GetChild(0).position - bones[i].position).normalized : Vector3.up; }   // (along the bone)
 	void Measure()
 	{
 		float dt = Time.deltaTime; if (dt <= 0f) return; Vector3 d = you.position - lastYou; d.y = 0; lastYou = you.position; float sp = d.magnitude / dt; flatSpeed = sp < 20f ? Mathf.Lerp(flatSpeed, sp, 0.5f) : 0f;
-		Body b = you.GetComponent<Body>(); if (b == null || b.mh == null || !on) return;
+		Body b = you.GetComponent<Body>(); if (b == null || b.mh == null || !on) return; Lifted();
 		if (mo != b.mh) { mo = b.mh; bones.Clear(); lq.Clear(); lw.Clear(); Animator an = mo.GetComponent<Animator>(); for (HumanBodyBones hb = 0; hb < HumanBodyBones.LeftThumbProximal; hb++) { Transform t = an.GetBoneTransform(hb); if (t == null || hb == HumanBodyBones.LeftEye || hb == HumanBodyBones.RightEye || hb == HumanBodyBones.Jaw) continue; bones.Add(t); lq.Add(t.rotation); lw.Add(Vector3.zero); } measured = 0; return; }
 		measured++;
 		for (int i = 0; i < bones.Count; i++)
 		{
 			float a; Vector3 ax; (bones[i].rotation * Quaternion.Inverse(lq[i])).ToAngleAxis(out a, out ax); if (a > 180f) a -= 360f; Vector3 w = ax * (a / dt); if (float.IsNaN(w.x) || float.IsInfinity(w.x)) w = Vector3.zero;
-			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (snapWhen.Count < 8) snapWhen.Add("f" + frame + " " + bones[i].name + " " + N(ch, "0") + " L " + mo.Gait.State(0) + " R " + mo.Gait.State(1)); if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame + ", going " + N(flatSpeed, "0.0") + " m/s, " + mo.FightMove; } } lw[i] = w; lq[i] = bones[i].rotation;
+			float ch = (w - lw[i]).magnitude; if (measured > 4 && ch > 2200f) { snaps++; if (snapWhen.Count < 16) snapWhen.Add("f" + frame + " " + bones[i].name + " " + N(ch, "0") + " turned " + N(a, "0") + " (its direction " + N(Vector3.Angle(lq[i] * Along(i), bones[i].rotation * Along(i)), "0") + ") BEFORE " + stateWas + " NOW L " + mo.Gait.State(0) + " R " + mo.Gait.State(1)); if (ch > worst) { worst = ch; worstAt = bones[i].name + " " + N(ch, "0") + " deg/s = " + N(ch * dt, "0.0") + " degrees in a frame of " + N(dt * 1000f, "0.0") + " ms, at frame " + frame + ", going " + N(flatSpeed, "0.0") + " m/s, " + mo.FightMove; } } lw[i] = w; lq[i] = bones[i].rotation;
 		}
+		stateWas = "L " + mo.Gait.State(0) + " R " + mo.Gait.State(1);
 		Animator ani = mo.GetComponent<Animator>(); float root = mo.transform.position.y;
 		for (int k = 0; k < 2; k++)
 		{
