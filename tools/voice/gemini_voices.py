@@ -327,7 +327,7 @@ def plain(t):
     t = unicodedata.normalize("NFD", re.sub(r"<[^>]*>|\[[^]]*\]", "", t.lower())); return re.sub(r"[^a-z0-9]", "", t)
 
 
-def check(out, per=12, ears="gemini-3.8-flash"):
+def check(out, per=20, ears="gemini-3.8-flash"):
     """Another model listens to every finished file without being told the text, and writes what it hears. heard.tsv has the
     likeness (1 = the same letters). A low number means: listen to it yourself. It says nothing about the accent."""
     import difflib
