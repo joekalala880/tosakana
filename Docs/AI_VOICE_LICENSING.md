@@ -55,7 +55,7 @@ This is research, not legal advice. Before release, a lawyer should read section
 **A clearer route to check: the same company's Google Cloud terms** (Service Specific Terms, last modified 20 Dec 2026, section 20):
 - Generated output counts as the customer's own data, and Google asserts no ownership of new intellectual property in it.
 - For paid services on Google's indemnified list, Google also covers some claims that the output copies someone else's work.
-- Not checked yet: whether this voice model, Lingala and our 16 designed voices are available there, whether the model is on that list, and the price. It needs a Cloud billing account: only with the user's OK.
+- Model, Lingala, designed voices and price: see "Google Cloud, checked later" below.
 
 **Where each point of the checklist stands:**
 
@@ -69,14 +69,27 @@ This is research, not legal advice. Before release, a lawyer should read section
 | AI credit and store pages | Steam asks for pre-made AI content, sound included, in its content survey. The other stores are not checked. The credit line is not in the game yet. |
 | No real person copied | all 16 voices are made from text descriptions |
 
-**Price since 1 Jan 2027** (live page): $18 per million audio tokens, $0.027 a minute. Making the 457 lines again, with the pauses between lines and a few repeats, is about 30 to 40 minutes of audio: **about $1 to $2, once**. The smallest amount Google lets you pay in is not checked.
+**Price since 1 Jan 2027** (live page): $18 per million audio tokens, $0.027 a minute. Making the 457 lines again, with the pauses between lines and a few repeats, is about 30 to 40 minutes of audio: **about $1 to $2, once**. Google AI Studio's billing page says the smallest prepayment is usually $5.
 
-**Question to send to Google (draft; only the user sends it):**
+**Google Cloud, checked later on 1 Jan 2027** (live pages, copies saved on the Mac; not legal advice). This now looks like the best route:
+- The same model is there, and its table lists Lingala. Our kind of voice, made from a description ("voice design"), is there as a **Preview**.
+- Google's voice design page says customers may use this Preview "for production or commercial purposes" and may pass the output to third parties. This is the clearest written permission found so far.
+- Previews come "as is" and **without** Google's protection against claims (Service Specific Terms, section 5). The under-18 rule is there too.
+- The price is the same as above. It needs a Cloud billing account: only with the user's OK. Our tool and our 16 voice descriptions are not tested there.
 
-> We are making a video game that will be sold in stores. We used gemini-3.8-flash-tts on the paid tier to create voice lines once, offline. The game contains only the finished audio files and never calls the API.
-> 1. May we keep these audio files permanently, and sell and distribute them inside the game, given section 5e of the Google APIs Terms of Service?
-> 2. Does the under-18 rule apply to a game that contains only finished audio files?
-> 3. Do you require any credit or label for the audio?
+**Where to send the question**
+- **Google AI developer forum: no use.** In four threads about selling this audio (one about finished files in an app, one about section 5e), Google staff answered that they "can't provide specific legal guidance on this forum".
+- **Google Cloud sales form: the best place found**, <https://cloud.google.com/contact/form?direct=true>. It takes 1,000 characters and asks for a company name and a business email. Step 2 was not opened. It is a sales team, so an answer on rights is not certain; keep any written answer. The same page has a chat, Monday 9 AM to Friday 7 PM, New York time.
+
+**Message (fits the form; only the user sends it):**
+
+> We are making a video game to sell in stores. We want to use gemini-3.8-flash-tts on the Gemini platform (Google Cloud, paid) with voices made by Voice design, to create about 460 short voice lines in Lingala and French, once, offline. The game ships only the finished audio files and never calls Google.
+>
+> Please answer in writing, or send this to the right team:
+> 1. Your Voice design page says customers may use this Preview for commercial purposes and disclose the output to third parties. Does that cover keeping the audio files permanently and selling them inside our game?
+> 2. Does the rule about users under 18 apply to a game that contains only finished audio files?
+> 3. Do you require a credit or label for the audio?
+> 4. If we make the same lines with a paid Gemini API key from AI Studio instead, does section 5e of the Google APIs Terms stop us from selling them in the game?
 
 Tool: `tools/voice/gemini_voices.py` (one designed voice per character, sample conversations, cost). The key stays in the Mac's Keychain.
 
