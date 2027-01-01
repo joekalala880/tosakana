@@ -29,7 +29,7 @@ This is research, not legal advice. Before release, a lawyer should read section
 **Still open:**
 - **The accent.** "Supports Lingala" does not mean "sounds Kinois". Only Joel and other Kinois can judge that, on the sample conversations.
 - **Free tier.** Google may use what is sent to improve its products, and its terms neither forbid nor clearly grant commercial use of free output. So: samples on the free tier, **game lines on the paid tier** (a few dollars, only with Joel's OK).
-- **Terms read again on 27 Dec 2026 (still not legal advice).** The ownership text is the same for the free and the paid tier. Nothing found forbids shipping the audio in a game that is sold, and no sentence clearly grants it either. On the free tier people at Google may review what is sent. The free daily limit for this model is shown only inside AI Studio, and no page gives Lingala's language code.
+- **Terms read again on 27 Dec 2026 (still not legal advice).** The ownership text is the same for the free and the paid tier. No sentence clearly grants shipping the audio in a game that is sold (see the correction of 1 Jan 2027 below). On the free tier people at Google may review what is sent. The free daily limit for this model is shown only inside AI Studio, and no page gives Lingala's language code.
 - **Age rule.** Google's terms forbid using the API in apps for under-18s. The game never calls the API (only finished audio files ship), but this should be in the legal check before release.
 - **No competing models.** The audio may not be used to train another voice model.
 - The price rows came from a page summary; check the live page before paying.
@@ -45,6 +45,38 @@ This is research, not legal advice. Before release, a lawyer should read section
 - [ ] The age rule and "no sentence clearly grants commercial use" looked at by a lawyer, or answered in writing by Google
 - [ ] The credits say that voices are AI-generated; the store pages say so where the store asks for it (check each store's own rule)
 - [ ] No designed voice copies a real person (all 16 are made from text descriptions only)
+
+### Read again on 1 Jan 2027 (Google's live pages; still not legal advice)
+
+**One correction.** On 27 Dec we wrote that nothing found forbids shipping the audio. That is too strong:
+- The general **Google APIs Terms, section 5e**, which also apply to the Gemini API, forbid keeping permanent copies of, selling or distributing "content returned from the APIs" unless the content owner or the law permits it.
+- The Gemini terms say Google won't claim ownership of generated content. That suggests the developer may allow it, but no sentence says so. **Google or a lawyer must answer this.**
+
+**A clearer route to check: the same company's Google Cloud terms** (Service Specific Terms, last modified 20 Dec 2026, section 20):
+- Generated output counts as the customer's own data, and Google asserts no ownership of new intellectual property in it.
+- For paid services on Google's indemnified list, Google also covers some claims that the output copies someone else's work.
+- Not checked yet: whether this voice model, Lingala and our 16 designed voices are available there, whether the model is on that list, and the price. It needs a Cloud billing account: only with the user's OK.
+
+**Where each point of the checklist stands:**
+
+| Point | State on 1 Jan 2027 |
+|---|---|
+| Lines made on the paid tier | open. All files so far are free-tier files, for judging only. |
+| Terms saved | saved on 1 Jan 2027 on the Mac (not in this repo). Save again on the day the paid lines are made. |
+| Prohibited Use Policy | read, with the version that starts **5 Jan 2027**. New there: no "misrepresenting the provenance of generated content", so always say the voices are AI. The policy also covers insults and violence; it allows exceptions for artistic work. The game's threats and insults ("Ozali liboma?") are story lines, but the lawyer should see them. |
+| Free samples not in the build | `pack` refuses files made on the free tier |
+| Age rule | open. Both sets of terms forbid using the service as part of an app likely to be used by people under 18. The game ships only finished audio and never calls Google, but ask. |
+| AI credit and store pages | Steam asks for pre-made AI content, sound included, in its content survey. The other stores are not checked. The credit line is not in the game yet. |
+| No real person copied | all 16 voices are made from text descriptions |
+
+**Price since 1 Jan 2027** (live page): $18 per million audio tokens, $0.027 a minute. Making the 457 lines again, with the pauses between lines and a few repeats, is about 30 to 40 minutes of audio: **about $1 to $2, once**. The smallest amount Google lets you pay in is not checked.
+
+**Question to send to Google (draft; only the user sends it):**
+
+> We are making a video game that will be sold in stores. We used gemini-3.8-flash-tts on the paid tier to create voice lines once, offline. The game contains only the finished audio files and never calls the API.
+> 1. May we keep these audio files permanently, and sell and distribute them inside the game, given section 5e of the Google APIs Terms of Service?
+> 2. Does the under-18 rule apply to a game that contains only finished audio files?
+> 3. Do you require any credit or label for the audio?
 
 Tool: `tools/voice/gemini_voices.py` (one designed voice per character, sample conversations, cost). The key stays in the Mac's Keychain.
 

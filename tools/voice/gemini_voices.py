@@ -317,7 +317,7 @@ def batch(out, limit=99, size=12, only=None):
         for k, piece in zip(ks, done or []):
             if k in extra: continue
             d = place or f"{out}/{k[0]}"; os.makedirs(d, exist_ok=True); save(f"{d}/{k[1]}.wav", piece)
-        with open(log, "a") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{MODEL}\tfree tier\t{vid}\t{name}\t{len(ks)} lines\t{doubt or 'ok'}\n")
+        with open(log, "a") as f: f.write(f"{time.strftime('%Y-%m-%d %H:%M')}\t{MODEL}\t{os.environ.get('VOICE_TIER', 'free tier')}\t{vid}\t{name}\t{len(ks)} lines\t{doubt or 'ok'}\n")
         print(f"{name}: {len(a) / RATE:.0f} s, {doubt or 'cut cleanly'}", flush=True)
     print(f"{made} requests made")
 
@@ -355,10 +355,13 @@ def check(out, per=20, ears="gemini-3.8-flash"):
 
 def pack(out, to):
     """All finished voices laid out the way the game loads them: <to>/<voice id>/<line>.wav and cast.json. Refuses while files are
-    missing. approved and license_ok are always written as false: only a person turns them on, after the user's yes and the licence check."""
+    missing, or when made.tsv has anything but "paid tier" (make the paid files in a new folder, with VOICE_TIER="paid tier"). approved and license_ok are always written as false: only a person turns them on, after the user's yes and the licence check."""
     import shutil
     todo = game_lines(); g = json.load(open(HERE + "/game_voices.json", encoding="utf-8")); gone = [k for k in todo if not os.path.exists(f"{out}/{k[0]}/{k[1]}.wav")]
     if gone: print(f"{len(gone)} of {len(todo)} files are still missing: nothing packed"); return
+    log = open(out + "/made.tsv", encoding="utf-8").read() if os.path.exists(out + "/made.tsv") else ""
+    if not log or any("\tpaid tier\t" not in l for l in log.splitlines()):      # (Docs/AI_VOICE_LICENSING.md: free-tier files are only for judging)
+        print("made.tsv does not say that every file was made on the paid tier: nothing packed"); return
     for k in todo: os.makedirs(f"{to}/{k[0]}", exist_ok=True); shutil.copyfile(f"{out}/{k[0]}/{k[1]}.wav", f"{to}/{k[0]}/{k[1]}.wav")
     cast = [{"id": v["id"], "gender": v["gender"], "age": v["age"], "role": (v.get("speaks") or [""])[0], "speaks": v.get("speaks", []), "character": v.get("character", ""), "approved": False, "license_ok": False} for v in g["voices"]]
     json.dump({"note": "A voice is used in the game only when approved (the user's yes) AND license_ok (commercial rights confirmed, Docs/AI_VOICE_LICENSING.md).", "voices": cast}, open(f"{to}/cast.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
